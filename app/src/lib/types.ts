@@ -239,6 +239,7 @@ export interface ManagedSubmission extends Omit<TeamSubmission, 'id' | 'event_id
 	team_name: string;
 }
 export interface PublicSubmission {
+	submission_id: string;
 	team_name: string;
 	title: string;
 	tagline: string;
@@ -247,4 +248,55 @@ export interface PublicSubmission {
 	demo_url: string;
 	technologies: string[];
 	submitted_at: string;
+}
+export interface JudgeEvent {
+	event_id: string;
+	title: string;
+	starts_at: string;
+	ends_at: string;
+	submissions: number;
+	scored: number;
+}
+export interface JudgeAssignment {
+	id: string;
+	kind: 'member' | 'invite';
+	full_name: string;
+	email: string;
+	created_at: string;
+}
+export interface JudgeSubmission {
+	submission_id: string;
+	team_id: string;
+	team_name: string;
+	title: string;
+	tagline: string;
+	description: string;
+	repository_url: string;
+	demo_url: string;
+	technologies: string[];
+	scores: Record<string, number> | null;
+	comment: string | null;
+	judged_at: string | null;
+}
+export interface JudgingResult {
+	submission_id: string;
+	team_name: string;
+	title: string;
+	raw_score: number | null;
+	normalized_score: number | null;
+	judge_count: number;
+}
+export interface JudgeFeedback {
+	submission_id: string;
+	judge_name: string;
+	scores: Record<string, number>;
+	comment: string;
+	updated_at: string;
+}
+export interface PeopleChoiceTally {
+	submission_id: string;
+	vote_count: number;
+	my_votes: number;
+	credits_remaining: number | null;
+	voting_open: boolean;
 }

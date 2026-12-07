@@ -24,6 +24,8 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `09_teams.sql` | Hackathon and competition teams, invite links, join requests and capacity-safe membership | Yes, after `08` |
 | `10_team_auto_match.sql` | Attendee opt-in, skill-balanced previews and organiser-confirmed team creation | Yes, after `09` |
 | `11_team_submissions.sql` | Team project drafts, deadline-aware submissions and public showcase | Yes, after `10` |
+| `12_judging.sql` | Event-scoped judge access, private weighted scorecards, conflicts and normalised results | Yes, after `11` |
+| `13_people_choice.sql` | Approved-attendee quadratic votes with 25 credits per event | Yes, after `12` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
@@ -42,6 +44,10 @@ delete from public.events where slug like 'demo-%';
 After `09_teams.sql`, run `10_team_auto_match.sql` to enable attendee opt-in and organiser-reviewed team matching. Existing projects that have already run `01` through `09` should run only `10_team_auto_match.sql`. Organisers can preview a skill-balanced grouping and confirm it; attendees are assigned only if they opted in and still have a confirmed place.
 
 After `10_team_auto_match.sql`, run `11_team_submissions.sql` to let confirmed team members save and submit a project before the event deadline. Existing projects that have already run `01` through `10` should run only `11_team_submissions.sql`. Organisers can review drafts and submissions in Studio. Submitted projects appear on the public event page.
+
+After `11_team_submissions.sql`, run `12_judging.sql` to enable event judge invitations, private scorecards, conflict declarations and organiser-only weighted results. Existing projects that have already run `01` through `11` should run only `12_judging.sql`. Organisers invite judges from the event's Judging tab; judges sign in and use **Studio â†’ My judging**.
+
+After `12_judging.sql`, run `13_people_choice.sql` to let confirmed attendees vote for submitted projects using 25 quadratic credits per event. Existing projects that have already run `01` through `12` should run only `13_people_choice.sql`. Voting opens when submissions close (or when the event starts if no submission deadline is set) and closes when the event ends.
 
 ## 3. Connect the app
 

@@ -17,6 +17,7 @@
 
 	const links = $derived([
 		{ href: '/studio', label: 'Overview', show: true, exact: true },
+		{ href: '/studio/judging', label: 'My judging', show: auth.roles.some((r) => r.role === 'judge'), exact: false },
 		{ href: '/studio/events', label: 'Events', show: true, exact: false },
 		{ href: '/studio/events/new', label: 'Create an event', show: canCreateEvents(), exact: true },
 		{ href: '/studio/review', label: 'Approvals', show: isAdmin(), exact: true },

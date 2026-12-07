@@ -7,11 +7,14 @@
 
 	let { e }: { e: UwlEvent } = $props();
 	let submissions = $state<ManagedSubmission[]>([]);
+	let voteTallies = $state<{ submission_id: string; vote_count: number }[]>([]);
 	let loading = $state(true);
 	let error = $state('');
 
 	onMount(async () => {
-		try { submissions = await api.eventSubmissions(e.id); }
+	try {
+		[submissions, voteTallies] = await Promise.all([api.eventSubmissions(e.id), api.peopleChoiceTallies(e.id)]);
+	}
 		catch (x) { error = errText(x); }
 		finally { loading = false; }
 	});
@@ -39,7 +42,7 @@
 						{#if item.repository_url}<a class="btn sm" href={item.repository_url} target="_blank" rel="noopener noreferrer">Repository<span class="sr"> (opens in a new tab)</span></a>{/if}
 						{#if item.demo_url}<a class="btn sm" href={item.demo_url} target="_blank" rel="noopener noreferrer">Demo<span class="sr"> (opens in a new tab)</span></a>{/if}
 					</div>
-					<p class="note">{item.status === 'submitted' && item.submitted_at ? `Submitted ${fDate(item.submitted_at)} at ${fTime(item.submitted_at)}` : `Last updated ${fDate(item.updated_at)} at ${fTime(item.updated_at)}`}</p>
+					<p class="note">{item.status === 'submitted' && item.submitted_at ? `Submitted ${fDate(item.submitted_at)} at ${fTime(item.submitted_at)}` : `Last updated ${fDate(item.updated_at)} at ${fTime(item.updated_at)}`}{#if item.status === 'submitted'} · {voteTallies.find((vote) => vote.submission_id === item.submission_id)?.vote_count ?? 0} people’s-choice votes{/if}</p>
 				</article>
 			{/each}
 		</div>

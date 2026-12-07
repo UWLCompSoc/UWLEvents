@@ -6,7 +6,7 @@
 	import { ago, fDate, fTime, fWhen, isLive, isPast, plural, download } from '$lib/format';
 	import { errText, mediaUrl } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { Announcement, Checkpoint, Criterion, PublicSubmission, Registration, Ticket, UwlEvent } from '$lib/types';
+	import type { Announcement, Checkpoint, Criterion, PeopleChoiceTally, PublicSubmission, Registration, Ticket, UwlEvent } from '$lib/types';
 	import Cover from '$lib/components/Cover.svelte';
 	import TypeTag from '$lib/components/TypeTag.svelte';
 	import Modal from '$lib/components/Modal.svelte';
@@ -24,6 +24,8 @@
 	let cps = $state<Checkpoint[]>([]);
 	let crit = $state<Criterion[]>([]);
 	let showcase = $state<PublicSubmission[]>([]);
+	let peopleChoice = $state<PeopleChoiceTally[]>([]);
+	let voteBusy = $state('');
 
 	let regOpen = $state(false);
 	let ticketOpen = $state(false);
@@ -40,18 +42,20 @@
 			e = await api.eventBySlug(slug);
 			if (!e) return;
 			const id = e.id;
-			const [g, a, c, k, projects] = await Promise.all([
+			const [g, a, c, k, projects, votes] = await Promise.all([
 				api.going([id]),
 				api.announcements(id).catch(() => []),
 				isCompetition(e.type) ? api.checkpoints(id) : Promise.resolve([]),
 				isCompetition(e.type) ? api.criteria(id) : Promise.resolve([]),
-				isCompetition(e.type) ? api.publicEventSubmissions(id) : Promise.resolve([])
+				isCompetition(e.type) ? api.publicEventSubmissions(id) : Promise.resolve([]),
+				isCompetition(e.type) ? api.peopleChoiceTallies(id).catch(() => []) : Promise.resolve([])
 			]);
 			taken = g[id] ?? 0;
 			anns = a;
 			cps = c;
 			crit = k;
 			showcase = projects;
+			peopleChoice = votes;
 		} catch (x) {
 			error = errText(x);
 		} finally {
@@ -60,9 +64,28 @@
 	}
 
 	async function loadMine() {
-		if (!e || !auth.user) { reg = null; ticket = null; return; }
+		if (!e || !auth.user) {
+			reg = null;
+			ticket = null;
+			if (e) peopleChoice = await api.peopleChoiceTallies(e.id).catch(() => peopleChoice);
+			return;
+		}
 		reg = await api.myRegistration(e.id, auth.user.id).catch(() => null);
 		ticket = reg && reg.status !== 'cancelled' ? await api.myTicket(e.id).catch(() => null) : null;
+		peopleChoice = await api.peopleChoiceTallies(e.id).catch(() => peopleChoice);
+	}
+
+	async function changeVote(submissionId: string, delta: number) {
+		const current = peopleChoice.find((row) => row.submission_id === submissionId);
+		if (!current || !auth.user || active?.status !== 'approved' || !current.voting_open) return;
+		const nextVotes = current.my_votes + delta;
+		if (nextVotes < 0 || nextVotes > 25) return;
+		voteBusy = submissionId;
+		try {
+			await api.setPeopleChoiceVotes(submissionId, nextVotes);
+			peopleChoice = await api.peopleChoiceTallies(e!.id);
+		} catch (x) { toast(errText(x), true); }
+		finally { voteBusy = ''; }
 	}
 
 	$effect(() => { load(page.params.slug!); });
@@ -77,6 +100,7 @@
 	const ended = $derived(e ? isPast(e) : false);
 	const active = $derived(reg && reg.status !== 'cancelled' ? reg : null);
 	const totalWeight = $derived(crit.reduce((s, c) => s + Number(c.weight), 0));
+	const creditsRemaining = $derived(peopleChoice[0]?.credits_remaining ?? null);
 	const logo = $derived(mediaUrl(e?.logo_path));
 	const paragraphs = $derived((e?.about ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean));
 
@@ -274,9 +298,12 @@
 
 			{#if isCompetition(e.type) && showcase.length}
 				<section class="sec" aria-labelledby="showcase-heading">
-						<h2 class="h3" id="showcase-heading">Project showcase</h2>
+						<div class="row showcase-head"><div class="grow"><h2 class="h3" id="showcase-heading">Project showcase</h2><p class="small muted">People’s choice uses quadratic voting: one vote costs 1 credit, two cost 4, three cost 9. Each confirmed attendee gets 25 credits for this event.</p></div>
+							{#if active?.status === 'approved' && creditsRemaining !== null}<span class="tag">{creditsRemaining} credits left</span>{/if}
+						</div>
 						<div class="showcase-grid">
 							{#each showcase as project (`${project.team_name}-${project.title}`)}
+								{@const ballot = peopleChoice.find((row) => row.submission_id === project.submission_id)}
 								<article class="card stack">
 									<div><p class="note">{project.team_name}</p><h3 class="h4">{project.title}</h3></div>
 									<p><b>{project.tagline}</b></p>
@@ -285,6 +312,18 @@
 									<div class="row">
 										{#if project.demo_url}<a class="btn sm pri" href={project.demo_url} target="_blank" rel="noopener noreferrer">View demo</a>{/if}
 										{#if project.repository_url}<a class="btn sm" href={project.repository_url} target="_blank" rel="noopener noreferrer">View code</a>{/if}
+									</div>
+									<div class="vote-row">
+										<div><b>{ballot?.vote_count ?? 0}</b><span class="note"> people’s-choice votes</span>{#if ballot?.my_votes}<small class="note"> · including your {ballot.my_votes}</small>{/if}</div>
+										{#if !auth.user}<a class="btn xs" href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in to vote</a>
+										{:else if active?.status !== 'approved'}<span class="note">A confirmed ticket is needed to vote.</span>
+										{:else if ballot?.voting_open}
+											<div class="row vote-controls">
+												<button class="btn xs" type="button" aria-label="Remove one vote from {project.title}" disabled={!!voteBusy || !ballot.my_votes} onclick={() => changeVote(project.submission_id, -1)}>−</button>
+												<span class="note">{ballot.my_votes} · next costs {(ballot.my_votes + 1) ** 2 - ballot.my_votes ** 2}</span>
+												<button class="btn xs pri" type="button" aria-label="Add one vote to {project.title}" disabled={!!voteBusy || (ballot.my_votes + 1) ** 2 - ballot.my_votes ** 2 > (ballot.credits_remaining ?? 0)} onclick={() => changeVote(project.submission_id, 1)}>+</button>
+											</div>
+										{:else}<span class="note">{ended ? 'People’s choice voting has closed.' : e.submission_deadline ? 'Voting opens when submissions close.' : 'Voting opens when the event starts.'}</span>{/if}
 									</div>
 								</article>
 							{/each}
@@ -395,6 +434,10 @@
 	.sp span { display: flex; flex-direction: column; line-height: 1.3; }
 	.sp small { color: var(--mute); }
 	.showcase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+	.showcase-head { align-items: flex-start; margin-bottom: 14px; }
+	.showcase-head .grow { display: grid; gap: 6px; }
+	.vote-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+	.vote-controls { gap: 8px; }
 	.prose { white-space: pre-line; }
 	.anns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 	.anns li { padding: 14px 16px; border-radius: var(--r); background: var(--skyl); }

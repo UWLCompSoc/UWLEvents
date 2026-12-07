@@ -2,7 +2,8 @@ import { supabase } from './supabase';
 import type {
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
 	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
-	TeamSubmission, ManagedSubmission, PublicSubmission
+	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
+	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -280,7 +281,40 @@ export async function eventSubmissions(eventId: string): Promise<ManagedSubmissi
 	return must(await supabase.rpc('event_submissions', { p_event: eventId })) as ManagedSubmission[];
 }
 export async function publicEventSubmissions(eventId: string): Promise<PublicSubmission[]> {
-	return must(await supabase.rpc('public_event_submissions', { p_event: eventId })) as PublicSubmission[];
+	return must(await supabase.rpc('public_event_showcase', { p_event: eventId })) as PublicSubmission[];
+}
+export async function myJudgingEvents(): Promise<JudgeEvent[]> {
+	return must(await supabase.rpc('my_judging_events')) as JudgeEvent[];
+}
+export async function judgeEventSubmissions(eventId: string): Promise<JudgeSubmission[]> {
+	return must(await supabase.rpc('judge_event_submissions', { p_event: eventId })) as JudgeSubmission[];
+}
+export async function submitJudgeScore(submissionId: string, scores: Record<string, number>, comment: string) {
+	must(await supabase.rpc('submit_judge_score', { p_submission: submissionId, p_scores: scores, p_comment: comment }));
+}
+export async function declareJudgeConflict(submissionId: string, reason: string) {
+	must(await supabase.rpc('declare_judge_conflict', { p_submission: submissionId, p_reason: reason }));
+}
+export async function inviteEventJudge(eventId: string, email: string): Promise<string> {
+	return must(await supabase.rpc('invite_event_judge', { p_event: eventId, p_email: email })) as string;
+}
+export async function eventJudges(eventId: string): Promise<JudgeAssignment[]> {
+	return must(await supabase.rpc('event_judges', { p_event: eventId })) as JudgeAssignment[];
+}
+export async function removeEventJudge(eventId: string, kind: JudgeAssignment['kind'], id: string) {
+	must(await supabase.rpc('remove_event_judge', { p_event: eventId, p_kind: kind, p_id: id }));
+}
+export async function judgingResults(eventId: string): Promise<JudgingResult[]> {
+	return must(await supabase.rpc('judging_results', { p_event: eventId })) as JudgingResult[];
+}
+export async function eventJudgeFeedback(eventId: string): Promise<JudgeFeedback[]> {
+	return must(await supabase.rpc('event_judge_feedback', { p_event: eventId })) as JudgeFeedback[];
+}
+export async function peopleChoiceTallies(eventId: string): Promise<PeopleChoiceTally[]> {
+	return must(await supabase.rpc('people_choice_tallies', { p_event: eventId })) as PeopleChoiceTally[];
+}
+export async function setPeopleChoiceVotes(submissionId: string, votes: number): Promise<number> {
+	return must(await supabase.rpc('set_people_choice_votes', { p_submission: submissionId, p_votes: votes })) as number;
 }
 export async function inviteMember(email: string, role: MemberRole, hostId: string | null, eventId: string | null) {
 	return must(await supabase.rpc('invite_member', { p_email: email, p_role: role, p_host: hostId, p_event: eventId })) as string;
