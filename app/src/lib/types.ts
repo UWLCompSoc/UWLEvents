@@ -176,3 +176,34 @@ export interface TeamRow {
 	event_title: string | null;
 	created_at: string;
 }
+
+export type TeamRequestStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'cancelled';
+export interface TeamPerson {
+	user_id: string;
+	full_name: string;
+	university: string;
+	course: string;
+	year_of_study: string;
+	skills: string[];
+	is_captain: boolean;
+}
+export interface TeamJoinRequest {
+	id: string;
+	user_id: string;
+	full_name: string;
+	message: string;
+	created_at: string;
+}
+export interface EventTeam {
+	id: string;
+	event_id: string;
+	name: string;
+	idea: string;
+	looking_for: string[];
+	captain_id: string;
+	invite_code: string | null;
+	members: TeamPerson[];
+	my_request_id: string | null;
+	my_request_status: TeamRequestStatus | null;
+	join_requests: TeamJoinRequest[];
+}

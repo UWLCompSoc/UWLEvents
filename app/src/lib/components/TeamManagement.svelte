@@ -1,0 +1,212 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import * as api from '$lib/api';
+	import { auth } from '$lib/auth.svelte';
+	import { errText } from '$lib/supabase';
+	import type { EventTeam, UwlEvent } from '$lib/types';
+
+	let { e }: { e: UwlEvent } = $props();
+	let teams = $state<EventTeam[]>([]);
+	let loading = $state(true);
+	let busy = $state(false);
+	let error = $state('');
+	let message = $state('');
+	let teamName = $state('');
+	let idea = $state('');
+	let skills = $state('');
+	let code = $state('');
+	let nextCaptain = $state('');
+
+	const mine = $derived(teams.find((t) => t.members.some((m) => m.user_id === auth.user?.id)) ?? null);
+	const myRequest = $derived(teams.find((t) => t.my_request_status === 'pending') ?? null);
+
+	async function refresh() {
+		const next = await api.eventTeams(e.id);
+		teams = next;
+		const own = next.find((t) => t.members.some((m) => m.user_id === auth.user?.id));
+		if (own) {
+			teamName = own.name;
+			idea = own.idea;
+			skills = own.looking_for.join(', ');
+			nextCaptain = own.members.find((m) => m.user_id !== auth.user?.id)?.user_id ?? '';
+		}
+	}
+
+	onMount(async () => {
+		code = page.url.searchParams.get('team') ?? '';
+		try { await refresh(); }
+		catch (x) { error = errText(x); }
+		finally { loading = false; }
+	});
+
+	function skillList() {
+		return skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 12);
+	}
+
+	async function run(action: () => Promise<unknown>, success: string) {
+		busy = true;
+		error = '';
+		message = '';
+		try {
+			await action();
+			await refresh();
+			message = success;
+		} catch (x) { error = errText(x); }
+		finally { busy = false; }
+	}
+
+	function create(ev: SubmitEvent) {
+		ev.preventDefault();
+		return run(() => api.createTeam(e.id, teamName, idea, skillList()), 'Team created. Share its invite code with another confirmed attendee.');
+	}
+
+	function join(ev: SubmitEvent) {
+		ev.preventDefault();
+		return run(() => api.joinTeamByCode(code), 'You joined the team.');
+	}
+
+	async function copyCode() {
+		if (!mine?.invite_code) return;
+		try {
+			await navigator.clipboard.writeText(mine.invite_code);
+			message = 'Invite code copied.';
+		} catch { error = 'Could not copy the invite code. Select and copy it instead.'; }
+	}
+
+	async function copyInviteLink() {
+		if (!mine?.invite_code) return;
+		try {
+			const link = new URL(`/events/${e.slug}?team=${encodeURIComponent(mine.invite_code)}`, location.origin).toString();
+			await navigator.clipboard.writeText(link);
+			message = 'Invite link copied.';
+		} catch { error = 'Could not copy the invite link.'; }
+	}
+</script>
+
+{#if loading}
+	<div class="loading" role="status"><span class="spinner" aria-hidden="true"></span> Loading teams</div>
+{:else if error && !teams.length}
+	<p class="notice bad" role="alert">{error}</p>
+{:else if mine}
+	<div class="stack">
+		<div class="card stack">
+			<div class="row">
+				<div class="grow"><h3 class="h3">{mine.name}</h3><p class="small muted">{mine.members.length} of {e.max_team_size} team members</p></div>
+				{#if mine.invite_code}
+					<code class="invite-code">{mine.invite_code}</code>
+					<button class="btn sm" type="button" disabled={busy} onclick={copyCode}>Copy invite code</button>
+					<button class="btn sm" type="button" disabled={busy} onclick={copyInviteLink}>Copy invite link</button>
+					{#if mine.captain_id === auth.user?.id}
+						<button class="btn sm ghost" type="button" disabled={busy} onclick={() => {
+							if (confirm('Create a new invite code? The old code and link will stop working.')) run(() => api.rotateTeamInvite(mine!.id), 'Invite code refreshed. Share the new code or link.');
+						}}>Refresh invite code</button>
+					{/if}
+				{/if}
+			</div>
+			{#if mine.idea}<p>{mine.idea}</p>{/if}
+			{#if mine.looking_for.length}<p class="small muted">Looking for: {mine.looking_for.join(', ')}</p>{/if}
+			<ul class="members" aria-label="Team members">
+				{#each mine.members as person (person.user_id)}
+					<li>
+						<b>{person.full_name || 'Attendee'}{#if person.user_id === auth.user?.id} <span class="tag grey">You</span>{/if}</b>
+						{#if person.is_captain}<span class="tag">Captain</span>{/if}
+						{#if person.skills.length}<span class="note">{person.skills.join(', ')}</span>{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
+
+		{#if mine.captain_id === auth.user?.id}
+			<form class="card stack" onsubmit={(ev) => { ev.preventDefault(); run(() => api.updateTeam(mine!.id, teamName, idea, skillList()), 'Team details saved.'); }}>
+				<h4 class="h4">Team details</h4>
+				<div class="field"><label for="team-name">Team name</label><input id="team-name" required minlength="2" maxlength="60" bind:value={teamName} /></div>
+				<div class="field"><label for="team-idea">Your idea <span class="hint">Optional</span></label><textarea id="team-idea" rows="3" maxlength="500" bind:value={idea}></textarea></div>
+				<div class="field"><label for="team-skills">Skills you’re looking for <span class="hint">Separate with commas</span></label><input id="team-skills" bind:value={skills} maxlength="500" /></div>
+				<div class="row">
+					<button class="btn pri" type="submit" disabled={busy}>Save team details</button>
+					{#if mine.members.length > 1}
+						<label class="sr" for="new-captain">Choose a new captain</label>
+						<select id="new-captain" bind:value={nextCaptain} aria-label="New team captain">
+							{#each mine.members.filter((m) => m.user_id !== auth.user?.id) as person (person.user_id)}
+								<option value={person.user_id}>{person.full_name || 'Attendee'}</option>
+							{/each}
+						</select>
+						<button class="btn" type="button" disabled={busy || !nextCaptain} onclick={() => run(() => api.transferTeamCaptain(mine!.id, nextCaptain), 'Captaincy transferred.')}>Transfer captaincy</button>
+					{/if}
+				</div>
+			</form>
+			{#if mine.join_requests.length}
+				<div class="card stack">
+					<h4 class="h4">Requests to join</h4>
+					{#each mine.join_requests as request (request.id)}
+						<div class="request row">
+							<div class="grow"><b>{request.full_name || 'Attendee'}</b>{#if request.message}<p class="small muted">{request.message}</p>{/if}</div>
+							<button class="btn xs" type="button" disabled={busy} onclick={() => run(() => api.decideTeamJoinRequest(request.id, false), 'Request declined.')}>Decline</button>
+							<button class="btn xs pri" type="button" disabled={busy || mine!.members.length >= (e.max_team_size ?? 0)} onclick={() => run(() => api.decideTeamJoinRequest(request.id, true), 'Attendee joined the team.')}>Accept</button>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		{/if}
+
+		<div class="row">
+			{#if mine.captain_id === auth.user?.id && mine.members.length > 1}
+				<p class="hint">Transfer captaincy before leaving this team.</p>
+			{:else}
+				<button class="btn danger" type="button" disabled={busy} onclick={() => {
+					if (confirm(mine!.members.length === 1 && mine!.captain_id === auth.user?.id ? 'Leave and disband this team?' : 'Leave this team?')) run(() => api.leaveTeam(mine!.id), 'You left the team.');
+				}}>Leave team</button>
+			{/if}
+		</div>
+	</div>
+{:else}
+	<div class="stack">
+		<div class="grid g2">
+			<form class="card stack" onsubmit={create}>
+				<h3 class="h3">Create a team</h3>
+				<div class="field"><label for="team-name">Team name</label><input id="team-name" required minlength="2" maxlength="60" bind:value={teamName} /></div>
+				<div class="field"><label for="team-idea">What are you working on? <span class="hint">Optional</span></label><textarea id="team-idea" rows="3" maxlength="500" bind:value={idea}></textarea></div>
+				<div class="field"><label for="team-skills">Skills you’re looking for <span class="hint">Separate with commas</span></label><input id="team-skills" bind:value={skills} maxlength="500" /></div>
+				<button class="btn pri" type="submit" disabled={busy}>Create team</button>
+			</form>
+			<form class="card stack" onsubmit={join}>
+				<h3 class="h3">Join with an invite code</h3>
+				<p class="small muted">Enter a code shared by a team member. You’ll join straight away if there’s a place.</p>
+				<div class="field"><label for="team-code">Invite code</label><input id="team-code" required autocomplete="off" autocapitalize="characters" bind:value={code} placeholder="JOIN-…" /></div>
+				<button class="btn" type="submit" disabled={busy}>Join team</button>
+			</form>
+		</div>
+		<div class="stack">
+			<h3 class="h3">Teams looking for members</h3>
+			{#if teams.length}
+				<div class="grid g2">
+					{#each teams as team (team.id)}
+						<div class="card stack">
+							<div><h4 class="h4">{team.name}</h4><p class="small muted">{team.members.length} of {e.max_team_size} members</p></div>
+							{#if team.idea}<p>{team.idea}</p>{/if}
+							{#if team.looking_for.length}<p class="small muted">Looking for: {team.looking_for.join(', ')}</p>{/if}
+							<p class="small">{team.members.map((m) => m.full_name || 'Attendee').join(', ')}</p>
+							{#if myRequest?.id === team.id}<span class="tag warn">Join request pending</span>
+							{:else if myRequest}<span class="tag grey">You have a request with another team</span>
+							{:else if team.members.length < (e.max_team_size ?? 0)}
+								<button class="btn sm pri" type="button" disabled={busy} onclick={() => run(() => api.requestTeamJoin(team.id), 'Your request was sent to the captain.')}>Request to join</button>
+							{:else}<span class="tag grey">Team full</span>{/if}
+						</div>
+					{/each}
+				</div>
+			{:else}<p class="empty">No teams yet. Create the first one.</p>{/if}
+			{#if myRequest?.my_request_id}<button class="btn sm" type="button" disabled={busy} onclick={() => run(() => api.withdrawTeamJoinRequest(myRequest!.my_request_id!), 'Your request was withdrawn.')}>Withdraw join request</button>{/if}
+		</div>
+	</div>
+{/if}
+
+{#if error}<p class="notice bad" role="alert" aria-live="assertive">{error}</p>{/if}
+{#if message}<p class="notice ok" role="status" aria-live="polite">{message}</p>{/if}
+
+<style>
+	.invite-code { font-size: 15px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; }
+	.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+	.members li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+	.request { padding-top: 10px; border-top: 1px solid var(--line); }
+</style>

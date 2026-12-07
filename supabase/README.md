@@ -21,12 +21,15 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `06_demo_events.sql` | Seven sample events dated around today, for demos | Optional |
 | `07_luma_guests.sql` | Secure Luma CSV guest import and verified sign-in matching | Yes, after `05` (and `06` if used) |
 | `08_calendar_feeds.sql` | Public and private calendar feed access with resettable user tokens | Yes, after `07` |
+| `09_teams.sql` | Hackathon and competition teams, invite links, join requests and capacity-safe membership | Yes, after `08` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
 If the project already has files `01`–`06`, run only `07_luma_guests.sql` in the SQL editor. It enables the Luma import button in Studio. Existing verified accounts get confirmed tickets marked as Luma imports; addresses without a verified account are held until that address signs in and verifies. Duplicate and invalid rows are skipped. The import accepts up to 500 guests at a time.
 
 After `07_luma_guests.sql`, run `08_calendar_feeds.sql` to enable calendar feed tokens. For an existing project that has already run `01`–`07`, run only `08_calendar_feeds.sql`.
+
+After `08_calendar_feeds.sql`, run `09_teams.sql` to enable team features. Existing projects that have already run `01` through `08` should run only `09_teams.sql`. Team membership is limited to confirmed attendees, and Supabase enforces each event’s configured maximum team size. Team invite codes can be rotated by the captain. Joining with a valid code is immediate; join requests from the event page need the captain or event organiser to accept them.
 
 To remove the demo events later:
 

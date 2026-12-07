@@ -10,6 +10,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Event pages with agenda, speakers and skills. Hackathons and competitions also show team size, checkpoints and judging criteria
 - Free tickets with capacity, a waitlist that moves people up automatically, and optional approval (UWL students can be confirmed straight away)
 - Signed QR tickets, saveable ticket images for offline access, per-event calendar downloads, subscribe to all events or a host, and a private feed for your confirmed tickets
+- Hackathon and competition teams: create a team, share an invite code or link, request to join, manage team details, and transfer captaincy. Confirmed places and the event’s team limit are checked by Supabase
 - My tickets, organiser updates, a profile and a skills record built from attended events
 - Sign in with a Microsoft UWL account (once IT sets it up), GitHub, Google or an email link
 - Light and dark themes. Works on phones
@@ -26,7 +27,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 
-Not in v1 yet, but in the prototype: team formation, project submissions, judging and scoring, people's choice voting, live Q&A and polls, the live screen, Open Badges certificates, email delivery.
+Not in v1 yet, but in the prototype: team auto-matching, project submissions, judging and scoring, people's choice voting, live Q&A and polls, the live screen, Open Badges certificates, email delivery.
 
 ## Run it locally
 

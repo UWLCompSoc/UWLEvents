@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import * as api from '$lib/api';
 	import { auth, displayName } from '$lib/auth.svelte';
-	import { REG_STATUS } from '$lib/eventTypes';
+	import { REG_STATUS, isCompetition } from '$lib/eventTypes';
 	import { ago, fWhen, isPast } from '$lib/format';
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
@@ -102,6 +102,7 @@
 							{:else}
 								<span class="tag {r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : 'warn'}">{REG_STATUS[r.status]}</span>
 								{#if r.status === 'approved'}<button class="btn sm pri" type="button" onclick={() => show(r)}>Ticket</button>{/if}
+								{#if r.status === 'approved' && isCompetition(r.event.type)}<a class="btn sm" href="/events/{r.event.slug}#team-management">Team</a>{/if}
 								{#if r.status !== 'declined'}<button class="btn sm ghost" type="button" onclick={() => cancel(r)}>Cancel</button>{/if}
 							{/if}
 						</div>

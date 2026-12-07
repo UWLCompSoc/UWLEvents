@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import type {
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
-	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience
+	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -217,6 +217,36 @@ export async function deleteCriterion(id: string) {
 // ---------- team ----------
 export async function teamList(): Promise<TeamRow[]> {
 	return must(await supabase.rpc('team_list')) as TeamRow[];
+}
+export async function eventTeams(eventId: string): Promise<EventTeam[]> {
+	return must(await supabase.rpc('event_teams', { p_event: eventId })) as EventTeam[];
+}
+export async function createTeam(eventId: string, name: string, idea: string, lookingFor: string[]) {
+	return must(await supabase.rpc('create_team', { p_event: eventId, p_name: name, p_idea: idea, p_looking_for: lookingFor })) as string;
+}
+export async function updateTeam(teamId: string, name: string, idea: string, lookingFor: string[]) {
+	must(await supabase.rpc('update_team', { p_team: teamId, p_name: name, p_idea: idea, p_looking_for: lookingFor }));
+}
+export async function rotateTeamInvite(teamId: string): Promise<string> {
+	return must(await supabase.rpc('rotate_team_invite', { p_team: teamId })) as string;
+}
+export async function joinTeamByCode(code: string): Promise<string> {
+	return must(await supabase.rpc('join_team_by_code', { p_code: code })) as string;
+}
+export async function requestTeamJoin(teamId: string, message = ''): Promise<string> {
+	return must(await supabase.rpc('request_team_join', { p_team: teamId, p_message: message })) as string;
+}
+export async function decideTeamJoinRequest(requestId: string, approve: boolean) {
+	must(await supabase.rpc('decide_team_join_request', { p_request: requestId, p_approve: approve }));
+}
+export async function withdrawTeamJoinRequest(requestId: string) {
+	must(await supabase.rpc('withdraw_team_join_request', { p_request: requestId }));
+}
+export async function transferTeamCaptain(teamId: string, userId: string) {
+	must(await supabase.rpc('transfer_team_captain', { p_team: teamId, p_new_captain: userId }));
+}
+export async function leaveTeam(teamId: string) {
+	must(await supabase.rpc('leave_team', { p_team: teamId }));
 }
 export async function inviteMember(email: string, role: MemberRole, hostId: string | null, eventId: string | null) {
 	return must(await supabase.rpc('invite_member', { p_email: email, p_role: role, p_host: hostId, p_event: eventId })) as string;

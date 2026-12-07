@@ -12,6 +12,7 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import TicketPass from '$lib/components/TicketPass.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import TeamManagement from '$lib/components/TeamManagement.svelte';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -265,6 +266,14 @@
 							</div>
 						{/if}
 					{/if}
+				</section>
+			{/if}
+
+			{#if isCompetition(e.type) && auth.user && active?.status === 'approved'}
+				<section class="sec" id="team-management" aria-labelledby="team-heading">
+					<h2 class="h3" id="team-heading">Your team</h2>
+					{#if e.max_team_size}<TeamManagement {e} />
+					{:else}<p class="muted">The organiser hasn’t set a team size yet, so team sign-up isn’t open.</p>{/if}
 				</section>
 			{/if}
 		</div>
