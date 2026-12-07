@@ -1,0 +1,104 @@
+# Supabase setup
+
+These files create the whole UWL Events database: tables, security rules, functions, image storage and starter data. Everything fits in Supabase's free plan.
+
+## 1. Create the project
+
+1. Sign in at [supabase.com](https://supabase.com) and create a new project. Pick the **London (eu-west-2)** region so data stays in the UK.
+2. Save the database password somewhere safe. The app never needs it.
+
+## 2. Run the SQL
+
+Open **SQL editor → New query**. Paste each file below, in order, and click **Run**. Wait for "Success" before moving on.
+
+| File | What it does | Required |
+| --- | --- | --- |
+| `01_schema.sql` | Tables, types and the private ticket-signing key | Yes |
+| `02_functions.sql` | Role checks, registration, waitlist, tickets, check-in, team management | Yes |
+| `03_policies.sql` | Row-level security on every table | Yes |
+| `04_storage.sql` | The `event-media` bucket for banners and logos | Yes |
+| `05_hosts.sql` | UWL schools, services and a few societies. Edit the list first if you like | Yes |
+| `06_demo_events.sql` | Seven sample events dated around today, for demos | Optional |
+
+Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
+
+To remove the demo events later:
+
+```sql
+delete from public.events where slug like 'demo-%';
+```
+
+## 3. Connect the app
+
+In **Project settings → API**, copy:
+
+- the **Project URL**
+- the **anon public** key (it may be called the publishable key)
+
+Put them in `app/.env` (copy `app/.env.example`), or in your host's environment variables. Both are safe in the browser, because row-level security protects the data.
+
+> **Never** use the `service_role` / secret key in the app or commit it anywhere. It skips every security rule.
+
+## 4. Sign-in settings
+
+In **Authentication → URL configuration**:
+
+- **Site URL**: your live address, for example `https://uwl-events.vercel.app`
+- **Redirect URLs**: add both
+  - `https://your-live-address/auth/callback`
+  - `http://localhost:5173/auth/callback` (for local development)
+
+Then turn on sign-in methods in **Authentication → Sign in / Providers**.
+
+### Email link (on by default)
+
+This works straight away, but Supabase's built-in email service is only for testing: it sends a handful of emails an hour. For a demo, use GitHub or Google sign-in as well. For real use, add free SMTP in **Authentication → Emails → SMTP settings**. [Resend](https://resend.com)'s free plan (3,000 emails a month) works, or a UWL Microsoft 365 mailbox once IT agrees.
+
+### GitHub (free, about 5 minutes)
+
+1. On GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App**.
+2. Callback URL: the one Supabase shows on its GitHub provider page (`https://<project-ref>.supabase.co/auth/v1/callback`).
+3. Paste the client ID and secret into Supabase and enable it.
+
+### Google (free)
+
+1. In Google Cloud Console, create an OAuth client of type **Web application**.
+2. Add the same Supabase callback URL as an authorised redirect URI.
+3. Paste the client ID and secret into Supabase and enable it.
+
+### Microsoft (UWL accounts): needs UWL IT
+
+UWL IT registers an app in **Microsoft Entra ID**:
+
+- Supported account types: this organisation only (UWL tenant).
+- Redirect URI (Web): the Supabase callback URL above.
+- They share the **Application (client) ID**, a **client secret**, and the tenant URL `https://login.microsoftonline.com/<tenant-id>`.
+
+Enter these on Supabase's **Azure** provider page, then add `azure` to `PUBLIC_AUTH_PROVIDERS` in the app.
+
+## 5. Make yourself an admin
+
+Sign in to the app once, so your account exists. Then run this in the SQL editor:
+
+```sql
+select private.make_admin('you@uwl.ac.uk');
+```
+
+Sign out and back in. **Studio** appears in the menu. Add everyone else from **Studio → Team and roles**. Roles always come from that list, never from email addresses.
+
+## 6. Keep the free project awake
+
+Free Supabase projects pause after a week with no activity. Any visit to the site counts. A scheduled GitHub Action that loads the home page once a day is enough. It's in the build plan (step 6) and needs no secrets.
+
+## How the security works
+
+- **Row-level security is on for every table.** Students see their own registrations. Organisers see their own school's or society's events. Admins see everything.
+- **Registrations only change through database functions.** These enforce capacity, the waitlist, approvals and automatic promotion. Nobody can give themselves a confirmed place by editing a row.
+- **Tickets are signed.** The QR code holds the ticket code plus an HMAC signature made with a key in the private schema, which the API can't reach. A forged or edited QR code fails at the door. Typing just the code also works, for when a phone screen won't scan.
+- **Student organisers can't publish.** Their events wait as "Awaiting approval" until an admin approves them. A database trigger enforces this, as well as the app.
+- **UWL status comes from a verified email address.** `is_uwl` is set only when a confirmed `@uwl.ac.uk` address signs in (including student subdomains). Users can't change it themselves.
+- **Every ticket is free.** There is no price column anywhere.
+
+## Personal data
+
+The database stores names, email addresses, course, access or dietary needs, and attendance. Before real students use it, UWL needs a Data Protection Impact Assessment and a privacy notice (build plan step 7). Partner sharing and the attendee directory are opt-in on every registration.

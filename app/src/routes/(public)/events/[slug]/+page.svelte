@@ -1,0 +1,378 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import * as api from '$lib/api';
+	import { auth, canPublishFor, displayName, refreshProfile } from '$lib/auth.svelte';
+	import { MODES, REG_STATUS, STATUS, isCompetition } from '$lib/eventTypes';
+	import { ago, fDate, fTime, fWhen, isLive, isPast, plural, download } from '$lib/format';
+	import { errText, mediaUrl } from '$lib/supabase';
+	import { toast } from '$lib/toast.svelte';
+	import type { Announcement, Checkpoint, Criterion, Registration, Ticket, UwlEvent } from '$lib/types';
+	import Cover from '$lib/components/Cover.svelte';
+	import TypeTag from '$lib/components/TypeTag.svelte';
+	import Modal from '$lib/components/Modal.svelte';
+	import TicketPass from '$lib/components/TicketPass.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
+
+	let e = $state<UwlEvent | null>(null);
+	let loading = $state(true);
+	let error = $state('');
+	let taken = $state(0);
+	let reg = $state<Registration | null>(null);
+	let ticket = $state<Ticket | null>(null);
+	let anns = $state<Announcement[]>([]);
+	let cps = $state<Checkpoint[]>([]);
+	let crit = $state<Criterion[]>([]);
+
+	let regOpen = $state(false);
+	let ticketOpen = $state(false);
+	let busy = $state(false);
+	let needs = $state('');
+	let conduct = $state(false);
+	let networking = $state(false);
+	let partner = $state(false);
+
+	async function load(slug: string) {
+		loading = true;
+		error = '';
+		try {
+			e = await api.eventBySlug(slug);
+			if (!e) return;
+			const id = e.id;
+			const [g, a, c, k] = await Promise.all([
+				api.going([id]),
+				api.announcements(id).catch(() => []),
+				isCompetition(e.type) ? api.checkpoints(id) : Promise.resolve([]),
+				isCompetition(e.type) ? api.criteria(id) : Promise.resolve([])
+			]);
+			taken = g[id] ?? 0;
+			anns = a;
+			cps = c;
+			crit = k;
+		} catch (x) {
+			error = errText(x);
+		} finally {
+			loading = false;
+		}
+	}
+
+	async function loadMine() {
+		if (!e || !auth.user) { reg = null; ticket = null; return; }
+		reg = await api.myRegistration(e.id, auth.user.id).catch(() => null);
+		ticket = reg && reg.status !== 'cancelled' ? await api.myTicket(e.id).catch(() => null) : null;
+	}
+
+	$effect(() => { load(page.params.slug!); });
+	$effect(() => {
+		void auth.user?.id;
+		void e?.id;
+		loadMine();
+	});
+	$effect(() => { networking = auth.profile?.networking_opt_in ?? false; });
+
+	const left = $derived(e ? Math.max(0, e.capacity - taken) : 0);
+	const ended = $derived(e ? isPast(e) : false);
+	const active = $derived(reg && reg.status !== 'cancelled' ? reg : null);
+	const totalWeight = $derived(crit.reduce((s, c) => s + Number(c.weight), 0));
+	const logo = $derived(mediaUrl(e?.logo_path));
+	const paragraphs = $derived((e?.about ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean));
+
+	async function doRegister(ev: SubmitEvent) {
+		ev.preventDefault();
+		if (!e) return;
+		busy = true;
+		try {
+			reg = await api.register(e.id, needs.trim(), partner, networking);
+			ticket = await api.myTicket(e.id);
+			regOpen = false;
+			taken = (await api.going([e.id]))[e.id] ?? taken;
+			if (networking !== auth.profile?.networking_opt_in) refreshProfile();
+			toast(
+				reg.status === 'approved' ? 'You’re in. Your ticket is ready.'
+					: reg.status === 'waitlist' ? 'The event is full. You’re on the waitlist and we’ll move you up if a place opens.'
+					: 'Request sent. The organiser will confirm your place.'
+			);
+			if (reg.status === 'approved') ticketOpen = true;
+		} catch (x) {
+			toast(errText(x), true);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function cancel() {
+		if (!e || !confirm('Give up your place? If the event is full, it goes to the next person on the waitlist.')) return;
+		busy = true;
+		try {
+			await api.cancelRegistration(e.id);
+			ticketOpen = false;
+			await loadMine();
+			taken = (await api.going([e.id]))[e.id] ?? taken;
+			toast('Your place is cancelled');
+		} catch (x) {
+			toast(errText(x), true);
+		} finally {
+			busy = false;
+		}
+	}
+
+	function ics() {
+		if (!e) return;
+		const stamp = (s: string) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+		const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => '\\' + m);
+		const body = [
+			'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UWL Events//EN', 'BEGIN:VEVENT',
+			`UID:${e.id}@uwl-events`, `DTSTAMP:${stamp(new Date().toISOString())}`,
+			`DTSTART:${stamp(e.starts_at)}`, `DTEND:${stamp(e.ends_at)}`,
+			`SUMMARY:${esc(e.title)}`, `LOCATION:${esc(e.mode === 'online' ? 'Online' : e.venue)}`,
+			`DESCRIPTION:${esc(e.summary + '\n\n' + location.href)}`, `URL:${location.href}`,
+			'END:VEVENT', 'END:VCALENDAR'
+		].join('\r\n');
+		download(`${e.slug}.ics`, body, 'text/calendar');
+	}
+
+	async function share() {
+		if (!e) return;
+		if (navigator.share) {
+			navigator.share({ title: e.title, url: location.href }).catch(() => {});
+		} else {
+			await navigator.clipboard.writeText(location.href);
+			toast('Link copied');
+		}
+	}
+</script>
+
+<svelte:head><title>{e ? `${e.title} · UWL Events` : 'Event · UWL Events'}</title></svelte:head>
+
+{#if loading}
+	<div class="wrap band"><div class="loading"><span class="spinner"></span> Loading event</div></div>
+{:else if error}
+	<div class="wrap band"><p class="notice bad" role="alert">{error}</p></div>
+{:else if !e}
+	<div class="wrap band">
+		<h1>We couldn’t find that event</h1>
+		<p class="lead">It may have been removed, or it isn’t published yet.</p>
+		<p style="margin-top:20px"><a class="btn pri" href="/explore">Browse events</a></p>
+	</div>
+{:else}
+	{#if e.status !== 'published'}
+		<div class="wrap" style="padding-top:20px">
+			<p class="notice warn">Preview only. This event is <b>{STATUS[e.status].toLowerCase()}</b>, so students can’t see it yet.
+				<a href="/studio/events/{e.id}">Manage in Studio</a></p>
+		</div>
+	{/if}
+
+	<section class="wrap ev-hero">
+		<div class="cover">
+			<Cover id={e.id} title={e.title} type={e.type} banner={e.banner_path} />
+			{#if logo}<img class="logo" src={logo} alt="" />{/if}
+		</div>
+		<div class="head">
+			<div class="tags">
+				<TypeTag type={e.type} />
+				{#if isLive(e)}<span class="tag wine"><span class="live-dot"></span> Live now</span>{/if}
+				{#if ended}<span class="tag grey">Ended</span>{/if}
+			</div>
+			<h1>{e.title}</h1>
+			{#if e.summary}<p class="lead">{e.summary}</p>{/if}
+		</div>
+	</section>
+
+	<div class="wrap layout">
+		<div class="main">
+			<dl class="facts">
+				<div><dt>When</dt><dd>{fWhen(e.starts_at, e.ends_at)}</dd></div>
+				<div><dt>Where</dt><dd>{e.mode === 'online' ? 'Online' : e.venue}{#if e.mode === 'hybrid'}<small> and online</small>{/if}</dd></div>
+				<div><dt>Hosted by</dt><dd>{e.host?.name}{#if e.cohost}<small> with {e.cohost.name}</small>{/if}</dd></div>
+				<div><dt>Places</dt><dd>{plural(e.capacity, 'place')}<small> · {ended ? `${taken} attended or registered` : left ? `${left} left` : 'full, waitlist open'}</small></dd></div>
+			</dl>
+
+			{#if anns.length}
+				<section class="sec">
+					<h2 class="h3">Updates from the organiser</h2>
+					<ul class="anns">
+						{#each anns as a (a.id)}
+							<li><p>{a.body}</p><span class="note">{ago(a.created_at)}</span></li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+
+			{#if paragraphs.length}
+				<section class="sec">
+					<h2 class="h3">About this event</h2>
+					<div class="prose">{#each paragraphs as p}<p>{p}</p>{/each}</div>
+				</section>
+			{/if}
+
+			{#if e.skills?.length}
+				<section class="sec">
+					<h2 class="h3">Skills you’ll build</h2>
+					<div class="tags">{#each e.skills as s}<span class="tag">{s}</span>{/each}</div>
+				</section>
+			{/if}
+
+			{#if e.agenda?.length}
+				<section class="sec">
+					<h2 class="h3">Agenda</h2>
+					<ol class="agenda">
+						{#each e.agenda as a}<li><span class="t">{a.time}</span><span>{a.title}</span></li>{/each}
+					</ol>
+				</section>
+			{/if}
+
+			{#if e.speakers?.length}
+				<section class="sec">
+					<h2 class="h3">{e.speakers.length === 1 ? 'Speaker' : 'Speakers'}</h2>
+					<div class="speakers">
+						{#each e.speakers as s}
+							<div class="sp"><Avatar name={s.name} /><span><b>{s.name}</b><small>{s.role}</small></span></div>
+						{/each}
+					</div>
+				</section>
+			{/if}
+
+			{#if isCompetition(e.type)}
+				<section class="sec">
+					<h2 class="h3">How the {e.type === 'hackathon' ? 'hackathon' : 'competition'} works</h2>
+					{#if !e.max_team_size && !e.submission_deadline && !cps.length && !crit.length}
+						<p class="muted">The organiser will publish team sizes, checkpoints and judging criteria soon.</p>
+					{:else}
+						<dl class="facts compact">
+							{#if e.max_team_size}<div><dt>Team size</dt><dd>{e.max_team_size === 1 ? 'Solo entries' : `Up to ${e.max_team_size} people`}</dd></div>{/if}
+							{#if e.submission_deadline}<div><dt>Submissions close</dt><dd>{fDate(e.submission_deadline)}, {fTime(e.submission_deadline)}</dd></div>{/if}
+						</dl>
+						{#if cps.length}
+							<h3 class="h4 sub">Checkpoints</h3>
+							<ol class="cps">
+								{#each cps as c (c.id)}
+									<li class:done={Date.parse(c.due_at) < Date.now()}>
+										<span class="t">{fDate(c.due_at, { weekday: 'short', day: 'numeric', month: 'short' })}, {fTime(c.due_at)}</span>
+										<span><b>{c.title}</b>{#if c.description}<small>{c.description}</small>{/if}</span>
+									</li>
+								{/each}
+							</ol>
+						{/if}
+						{#if crit.length}
+							<h3 class="h4 sub">Judging criteria</h3>
+							<div class="crit">
+								{#each crit as c (c.id)}
+									<div>
+										<div class="row"><b>{c.name}</b><span class="grow"></span><span class="note">{totalWeight ? Math.round((Number(c.weight) / totalWeight) * 100) : 0}%</span></div>
+										<div class="bar"><i style="width:{totalWeight ? (Number(c.weight) / totalWeight) * 100 : 0}%"></i></div>
+										{#if c.description}<p class="small muted">{c.description}</p>{/if}
+									</div>
+								{/each}
+							</div>
+						{/if}
+					{/if}
+				</section>
+			{/if}
+		</div>
+
+		<aside class="side">
+			<div class="card regcard">
+				<div class="price"><b>Free</b><span class="note">{ended ? 'This event has ended' : left ? `${left} of ${e.capacity} places left` : 'Full · waitlist open'}</span></div>
+				{#if !ended}<div class="bar"><i style="width:{Math.min(100, (taken / e.capacity) * 100)}%"></i></div>{/if}
+
+				{#if active}
+					<div class="mystatus">
+						<span class="tag {active.status === 'approved' ? 'ok' : active.status === 'declined' ? 'bad' : 'warn'}">{REG_STATUS[active.status]}</span>
+						{#if active.status === 'approved'}<span class="small">Your place is confirmed.</span>
+						{:else if active.status === 'pending'}<span class="small">The organiser will review your request.</span>
+						{:else if active.status === 'waitlist'}<span class="small">We’ll move you up if a place opens.</span>
+						{:else if active.status === 'declined'}<span class="small">The organiser couldn’t offer you a place this time.</span>{/if}
+					</div>
+					{#if ticket?.token}<button class="btn pri block" type="button" onclick={() => (ticketOpen = true)}>Show my ticket</button>{/if}
+					{#if !ended && active.status !== 'declined'}
+						<button class="btn block ghost" type="button" disabled={busy} onclick={cancel}>Cancel my place</button>
+					{/if}
+				{:else if ended}
+					<p class="small muted">Registration is closed.</p>
+				{:else if e.status !== 'published'}
+					<p class="small muted">Registration opens when the event is published.</p>
+				{:else if !auth.ready}
+					<span class="spinner"></span>
+				{:else if !auth.user}
+					<a class="btn pri block" href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in to register</a>
+					<p class="small muted">Use your UWL account, or a personal one if you’re a guest.</p>
+				{:else}
+					<button class="btn pri block" type="button" onclick={() => (regOpen = true)}>
+						{left ? (e.requires_approval && !(e.auto_approve_uwl && auth.profile?.is_uwl) ? 'Request a place' : 'Get a free ticket') : 'Join the waitlist'}
+					</button>
+					{#if e.requires_approval}<p class="small muted">{e.auto_approve_uwl ? 'UWL students are confirmed straight away. Guests are confirmed by the organiser.' : 'The organiser confirms each place.'}</p>{/if}
+				{/if}
+
+				<div class="row acts">
+					<button class="btn sm" type="button" onclick={ics}>Add to calendar</button>
+					<button class="btn sm" type="button" onclick={share}>Share</button>
+				</div>
+			</div>
+			{#if auth.user && (canPublishFor(e.host_id) || e.created_by === auth.user.id)}
+				<a class="btn block" href="/studio/events/{e.id}" style="margin-top:12px">Manage this event</a>
+			{/if}
+		</aside>
+	</div>
+
+	<Modal bind:open={regOpen} title={left ? 'Register' : 'Join the waitlist'}>
+		<form onsubmit={doRegister} class="stack">
+			<p class="muted">{e.title} · {fWhen(e.starts_at, e.ends_at)}</p>
+			<div class="field">
+				<label for="needs">Access needs or dietary requirements <span class="hint">Optional. Only the organisers see this.</span></label>
+				<textarea id="needs" rows="3" maxlength="500" bind:value={needs}></textarea>
+			</div>
+			<label class="check"><input type="checkbox" bind:checked={networking} /> List me in the attendee directory so others can connect with me</label>
+			<label class="check"><input type="checkbox" bind:checked={partner} /> Share my name and course with this event’s partners and sponsors</label>
+			<label class="check"><input type="checkbox" required bind:checked={conduct} /> I agree to follow the UWL code of conduct at this event</label>
+			<div class="row" style="justify-content:flex-end">
+				<button class="btn" type="button" onclick={() => (regOpen = false)}>Not now</button>
+				<button class="btn pri" type="submit" disabled={busy || !conduct}>{busy ? 'Registering…' : left ? 'Confirm' : 'Join the waitlist'}</button>
+			</div>
+		</form>
+	</Modal>
+
+	<Modal bind:open={ticketOpen} title="Your ticket">
+		{#if ticket}
+			<TicketPass {e} name={displayName()} {ticket} />
+			<p class="small muted" style="text-align:center;margin-top:14px">Show this at the door. A screenshot works too.</p>
+		{/if}
+	</Modal>
+{/if}
+
+<style>
+	.ev-hero { padding-top: 28px; }
+	.cover { position: relative; height: clamp(180px, 28vw, 340px); border-radius: 20px; overflow: hidden; border: 1px solid var(--line); }
+	.cover .logo { position: absolute; left: 20px; bottom: 20px; width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 14px; padding: 8px; border: 1px solid var(--line); }
+	.head { padding: 28px 0 8px; max-width: 820px; }
+	.head .tags { margin-bottom: 14px; }
+	.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; padding-bottom: 32px; }
+	.sec { margin-top: 36px; }
+	.sec h2 { margin-bottom: 14px; }
+	.sub { margin: 22px 0 10px; }
+	.prose { display: flex; flex-direction: column; gap: 12px; max-width: 42em; white-space: pre-line; }
+	.facts.compact { margin: 0; }
+	.agenda, .cps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+	.agenda li, .cps li { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+	.agenda .t, .cps .t { color: var(--mute); font-variant-numeric: tabular-nums; }
+	.cps li span:last-child { display: flex; flex-direction: column; }
+	.cps small { color: var(--mute); }
+	.cps li.done b { text-decoration: line-through; text-decoration-color: var(--line2); }
+	.crit { display: flex; flex-direction: column; gap: 16px; max-width: 520px; }
+	.crit .bar { margin: 6px 0; }
+	.speakers { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+	.sp { display: flex; gap: 12px; align-items: center; }
+	.sp span { display: flex; flex-direction: column; line-height: 1.3; }
+	.sp small { color: var(--mute); }
+	.anns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+	.anns li { padding: 14px 16px; border-radius: var(--r); background: var(--skyl); }
+	.side { position: sticky; top: 92px; }
+	.regcard { display: flex; flex-direction: column; gap: 14px; }
+	.price { display: flex; justify-content: space-between; align-items: baseline; }
+	.price b { font-size: 26px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.02em; }
+	.mystatus { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+	.acts { gap: 8px; }
+	@media (max-width: 900px) {
+		.layout { grid-template-columns: 1fr; gap: 24px; }
+		.side { position: static; order: -1; }
+		.agenda li, .cps li { grid-template-columns: 1fr; gap: 2px; }
+	}
+</style>

@@ -1,0 +1,146 @@
+<script lang="ts">
+	import * as api from '$lib/api';
+	import { REG_STATUS } from '$lib/eventTypes';
+	import { ago, download, fDate, fTime, toCsv } from '$lib/format';
+	import { errText } from '$lib/supabase';
+	import { toast } from '$lib/toast.svelte';
+	import type { EventRegistrationRow, RegStatus, UwlEvent } from '$lib/types';
+	import Avatar from '$lib/components/Avatar.svelte';
+
+	let { e, onchange }: { e: UwlEvent; onchange?: () => void } = $props();
+
+	let rows = $state<EventRegistrationRow[]>([]);
+	let loading = $state(true);
+	let error = $state('');
+	let show = $state<'all' | RegStatus>('all');
+	let q = $state('');
+	let busyId = $state('');
+
+	async function load() {
+		try {
+			rows = await api.eventRegistrations(e.id);
+		} catch (x) {
+			error = errText(x);
+		} finally {
+			loading = false;
+		}
+	}
+	$effect(() => { load(); });
+
+	const counts = $derived(Object.fromEntries((['approved', 'pending', 'waitlist', 'declined', 'cancelled'] as RegStatus[]).map((s) => [s, rows.filter((r) => r.status === s).length])) as Record<RegStatus, number>);
+	const list = $derived.by(() => {
+		const w = q.trim().toLowerCase();
+		return rows.filter((r) => {
+			if (show === 'all' ? r.status === 'cancelled' : r.status !== show) return false;
+			if (w && !`${r.full_name} ${r.email} ${r.university} ${r.course} ${r.ticket_code}`.toLowerCase().includes(w)) return false;
+			return true;
+		});
+	});
+
+	async function setStatus(r: EventRegistrationRow, status: RegStatus) {
+		if (status === 'approved' && r.status !== 'approved' && counts.approved >= e.capacity &&
+			!confirm(`The event is full (${counts.approved} of ${e.capacity}). Confirm ${r.full_name || 'this person'} anyway?`)) return;
+		busyId = r.id;
+		try {
+			await api.setRegistrationStatus(r.id, status);
+			await load();
+			onchange?.();
+			toast(`${r.full_name || 'Guest'}: ${REG_STATUS[status].toLowerCase()}`);
+		} catch (x) {
+			toast(errText(x), true);
+		} finally {
+			busyId = '';
+		}
+	}
+
+	async function confirmAllPending() {
+		const pend = rows.filter((r) => r.status === 'pending');
+		const room = Math.max(0, e.capacity - counts.approved);
+		const take = pend.slice(0, room);
+		if (!take.length) { toast('No places left. Increase the capacity first.', true); return; }
+		if (!confirm(`Confirm ${take.length} of ${pend.length} requests, in the order they arrived?`)) return;
+		for (const r of take) {
+			try { await api.setRegistrationStatus(r.id, 'approved'); } catch (x) { toast(errText(x), true); break; }
+		}
+		await load();
+		onchange?.();
+		toast(`Confirmed ${take.length}`);
+	}
+
+	function exportCsv() {
+		const head = ['Name', 'Email', 'University', 'Course', 'UWL', 'Status', 'Ticket', 'Checked in', 'Access or dietary needs', 'Partner sharing', 'Registered'];
+		const body = rows.filter((r) => r.status !== 'cancelled').map((r) => [
+			r.full_name, r.email, r.university, r.course, r.is_uwl ? 'Yes' : 'No', REG_STATUS[r.status], r.ticket_code,
+			r.checked_in_at ? `${fDate(r.checked_in_at)} ${fTime(r.checked_in_at)}` : '', r.needs, r.partner_consent ? 'Yes' : 'No',
+			`${fDate(r.created_at)} ${fTime(r.created_at)}`
+		]);
+		download(`${e.slug}-registrations.csv`, toCsv([head, ...body]));
+	}
+</script>
+
+{#if loading}
+	<div class="loading"><span class="spinner"></span> Loading registrations</div>
+{:else if error}
+	<p class="notice bad" role="alert">{error}</p>
+{:else}
+	<div class="bar2">
+		<div class="seg" role="group" aria-label="Show">
+			<button type="button" aria-pressed={show === 'all'} onclick={() => (show = 'all')}>All ({rows.length - counts.cancelled})</button>
+			<button type="button" aria-pressed={show === 'approved'} onclick={() => (show = 'approved')}>Confirmed ({counts.approved})</button>
+			<button type="button" aria-pressed={show === 'pending'} onclick={() => (show = 'pending')}>Requests ({counts.pending})</button>
+			<button type="button" aria-pressed={show === 'waitlist'} onclick={() => (show = 'waitlist')}>Waitlist ({counts.waitlist})</button>
+			<button type="button" aria-pressed={show === 'declined'} onclick={() => (show = 'declined')}>Declined ({counts.declined})</button>
+		</div>
+		<input type="search" placeholder="Search name, email or ticket" aria-label="Search registrations" bind:value={q} />
+		<span class="grow"></span>
+		{#if counts.pending}<button class="btn sm" type="button" onclick={confirmAllPending}>Confirm requests</button>{/if}
+		<button class="btn sm" type="button" onclick={exportCsv} disabled={!rows.length}>Export CSV</button>
+	</div>
+	<p class="small muted" style="margin-bottom:12px">{counts.approved} of {e.capacity} places confirmed. The CSV includes personal data: store it securely and delete it after the event.</p>
+
+	{#if !list.length}
+		<div class="empty">{rows.length ? 'No one matches.' : 'No registrations yet. Share the event link to get started.'}</div>
+	{:else}
+		<div class="scroll card" style="padding:0">
+			<table>
+				<thead><tr><th>Person</th><th>Course</th><th>Status</th><th>Needs</th><th>Registered</th><th class="n">Actions</th></tr></thead>
+				<tbody>
+					{#each list as r (r.id)}
+						<tr>
+							<td>
+								<div class="who">
+									<Avatar name={r.full_name || r.email || '?'} size="sm" />
+									<span><b>{r.full_name || 'No name yet'}</b>{#if r.is_uwl}<span class="tag ok xs">UWL</span>{/if}<small>{r.email}</small></span>
+								</div>
+							</td>
+							<td class="small">{r.course || '—'}<br /><span class="note">{r.is_uwl ? '' : r.university}</span></td>
+							<td>
+								<span class="tag {r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : r.status === 'cancelled' ? 'grey' : 'warn'}">{REG_STATUS[r.status]}</span>
+								{#if r.checked_in_at}<br /><span class="note">In at {fTime(r.checked_in_at)}</span>{/if}
+								{#if r.source === 'luma'}<br /><span class="note">Imported</span>{/if}
+							</td>
+							<td class="small needs">{r.needs || '—'}</td>
+							<td class="note nowrap">{ago(r.created_at)}</td>
+							<td class="n nowrap">
+								{#if r.status !== 'approved' && r.status !== 'cancelled'}<button class="btn xs pri" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'approved')}>Confirm</button>{/if}
+								{#if r.status === 'pending' || r.status === 'approved'}<button class="btn xs" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'waitlist')}>Waitlist</button>{/if}
+								{#if r.status !== 'declined' && r.status !== 'cancelled'}<button class="btn xs ghost" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'declined')}>Decline</button>{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+{/if}
+
+<style>
+	.bar2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+	.bar2 input { max-width: 260px; }
+	.who { display: flex; gap: 10px; align-items: center; }
+	.who span { display: flex; flex-direction: column; line-height: 1.3; align-items: flex-start; }
+	.who small { color: var(--mute); }
+	.needs { max-width: 220px; }
+	.tag.xs { font-size: 11px; padding: 0 6px; margin-top: 2px; }
+	td .btn + .btn { margin-left: 4px; }
+</style>

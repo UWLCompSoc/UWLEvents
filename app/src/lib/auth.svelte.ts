@@ -1,0 +1,80 @@
+import type { User } from '@supabase/supabase-js';
+import { configured, supabase } from './supabase';
+import type { Member, Profile } from './types';
+
+export const auth = $state({
+	ready: false,
+	user: null as User | null,
+	profile: null as Profile | null,
+	roles: [] as Member[]
+});
+
+let started = false;
+let loadingFor: string | null = null;
+
+async function load(user: User | null) {
+	auth.user = user;
+	if (!user) {
+		auth.profile = null;
+		auth.roles = [];
+		loadingFor = null;
+		return;
+	}
+	if (loadingFor === user.id && auth.profile) return;
+	loadingFor = user.id;
+	const [p, r] = await Promise.all([
+		supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+		supabase.from('members').select('id,user_id,role,host_id,event_id,host:hosts(name)').eq('user_id', user.id)
+	]);
+	if (loadingFor !== user.id) return;
+	auth.profile = (p.data as Profile) ?? null;
+	auth.roles = (r.data as unknown as Member[]) ?? [];
+}
+
+export async function initAuth() {
+	if (started || !configured) {
+		auth.ready = true;
+		return;
+	}
+	started = true;
+	const { data } = await supabase.auth.getSession();
+	await load(data.session?.user ?? null);
+	auth.ready = true;
+	supabase.auth.onAuthStateChange((event, session) => {
+		// Supabase advises not to await other calls inside this callback.
+		setTimeout(() => {
+			if (event === 'SIGNED_OUT') loadingFor = null;
+			load(session?.user ?? null);
+		}, 0);
+	});
+}
+
+export async function refreshProfile() {
+	loadingFor = null;
+	const user = (await supabase.auth.getSession()).data.session?.user ?? null;
+	await load(user);
+}
+
+export async function signOut() {
+	await supabase.auth.signOut();
+}
+
+// ---------- role helpers ----------
+export const isAdmin = () => auth.roles.some((r) => r.role === 'admin');
+export const hasStudio = () => auth.roles.length > 0;
+export const canCreateEvents = () =>
+	isAdmin() || auth.roles.some((r) => (r.role === 'organiser' || r.role === 'student_organiser') && r.host_id);
+/** Hosts the person can create events for. Admins can use any host. */
+export const myHostIds = () =>
+	auth.roles.filter((r) => (r.role === 'organiser' || r.role === 'student_organiser') && r.host_id).map((r) => r.host_id!);
+export const canPublishFor = (hostId: string) =>
+	isAdmin() || auth.roles.some((r) => r.role === 'organiser' && r.host_id === hostId);
+export const displayName = () =>
+	auth.profile?.full_name || auth.user?.user_metadata?.full_name || auth.user?.email?.split('@')[0] || 'You';
+export function roleSummary(): string {
+	if (isAdmin()) return 'Admin · all events';
+	const r = auth.roles[0];
+	if (!r) return '';
+	const where = r.host?.name ?? 'one event';
+	return { organiser: 'Organiser', student_organiser: 'Student organiser', checkin: 'Check-in', judge: 'Judge', admin: 'Admin' }[r.role] + ' · ' + where;
+}

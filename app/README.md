@@ -1,0 +1,96 @@
+# UWL Events app (v1)
+
+The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds to plain static files, so it runs on any static host (Vercel, Cloudflare Pages, Netlify or a UWL web server) for £0.
+
+## What v1 does
+
+**Students and guests**
+- Home page with the "This term at a glance" timeline, upcoming events and a featured hackathon
+- Explore with search and filters for kind, date, format, and school or society. Follow schools and societies
+- Event pages with agenda, speakers and skills. Hackathons and competitions also show team size, checkpoints and judging criteria
+- Free tickets with capacity, a waitlist that moves people up automatically, and optional approval (UWL students can be confirmed straight away)
+- Signed QR tickets, add to calendar, cancel your place
+- My tickets, organiser updates, a profile and a skills record built from attended events
+- Sign in with a Microsoft UWL account (once IT sets it up), GitHub, Google or an email link
+- Light and dark themes. Works on phones
+
+**Studio (organisers)**
+- Overview with numbers and a to-do list
+- Create and edit events, including banner and logo uploads (resized in the browser)
+- Registrations: confirm, waitlist or decline people, search them, export to CSV
+- Check-in: camera QR scanner, typed codes and guest search. Keeps working offline and syncs when the connection is back
+- Updates to everyone, confirmed guests or the waitlist
+- **Competition setup** for hackathons and competitions: each organiser sets the maximum team size, submission deadline, checkpoints and weighted judging criteria. None of it is hard-coded
+- Student organisers' events wait for admin approval. Admins can approve them or ask for changes
+- Team and roles: invite organisers, student organisers, check-in volunteers and judges
+
+Not in v1 yet, but in the prototype: team formation, project submissions, judging and scoring, people's choice voting, live Q&A and polls, the live screen, Open Badges certificates, email delivery.
+
+## Run it locally
+
+You need Node.js 20 or newer, and a Supabase project set up with the SQL in [`../supabase`](../supabase/README.md).
+
+```bash
+cd app
+cp .env.example .env      # then paste your Supabase URL and anon key
+npm install
+npm run dev               # http://localhost:5173
+```
+
+Without a `.env` file, the app opens a page with setup steps instead of failing.
+
+Other commands:
+
+```bash
+npm run check     # type and accessibility checks
+npm run build     # static site in build/
+npm run preview   # serve the build locally
+```
+
+## Deploy
+
+The build is a single-page app: `build/index.html` handles every route.
+
+### Vercel
+
+1. Import the repository in Vercel and set **Root directory** to `app`.
+2. Framework preset: SvelteKit or Other. `vercel.json` already sets the build command, output folder and route rewrites.
+3. Add the environment variables `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and `PUBLIC_AUTH_PROVIDERS`.
+4. Deploy, then add `https://<your-domain>/auth/callback` to Supabase's redirect URLs.
+
+### Cloudflare Pages
+
+1. Create a Pages project from the repository.
+2. Root directory `app`, build command `npm run build`, output directory `build`.
+3. Add the same environment variables, and set `NODE_VERSION` to `20` or later.
+4. Pages serves `index.html` for unknown routes automatically.
+
+### Any other static host
+
+Run `npm run build` with the environment variables set, upload `build/`, and configure the host to serve `index.html` for any path that isn't a file.
+
+## Where things are
+
+| Path | What it is |
+| --- | --- |
+| `src/app.css` | Design tokens and shared styles, ported from the prototype's v6/v7 styles |
+| `src/lib/supabase.ts` | Supabase client and config check |
+| `src/lib/api.ts` | Every database call in one place |
+| `src/lib/auth.svelte.ts` | Signed-in user, profile and roles |
+| `src/lib/components/` | Shared pieces: event cards, the term timeline, ticket, QR scanner, modal |
+| `src/lib/studio/` | Studio forms and event tabs |
+| `src/routes/(public)/` | Public pages |
+| `src/routes/studio/` | Studio pages |
+
+## Dependencies
+
+| Package | Why |
+| --- | --- |
+| `@supabase/supabase-js` | Database, sign-in and storage client |
+| `qrcode-generator` | Draws ticket QR codes (MIT, same library as the prototype) |
+| `jsqr` | Reads QR codes in browsers without the built-in BarcodeDetector (Safari, Firefox) |
+| `@fontsource-variable/instrument-sans` | Self-hosted Instrument Sans font (SIL OFL) |
+
+## Known issue
+
+`npm audit` reports advisories against SvelteKit 2. They affect server-side rendering features, which this static app doesn't use. Upgrading to SvelteKit 3 needs Node.js 22.17 or newer. Do it once your machine and host are on Node 22.

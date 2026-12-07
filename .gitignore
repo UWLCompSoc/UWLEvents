@@ -1,0 +1,25 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+.dev.vars
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.svelte-kit/
+.wrangler/
+.vercel/
+coverage/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

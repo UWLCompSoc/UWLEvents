@@ -1,0 +1,177 @@
+// Mirrors the tables in supabase/01_schema.sql.
+
+export type EventType = 'hackathon' | 'workshop' | 'bootcamp' | 'talk' | 'careers' | 'competition' | 'social';
+export type EventMode = 'in_person' | 'online' | 'hybrid';
+export type EventStatus = 'draft' | 'pending_review' | 'published' | 'cancelled';
+export type RegStatus = 'pending' | 'approved' | 'waitlist' | 'declined' | 'cancelled';
+export type MemberRole = 'admin' | 'organiser' | 'student_organiser' | 'checkin' | 'judge';
+export type Audience = 'everyone' | 'confirmed' | 'waitlist';
+
+export interface Host {
+	id: string;
+	name: string;
+	kind: 'school' | 'society' | 'service';
+}
+
+export interface Profile {
+	id: string;
+	email: string | null;
+	full_name: string;
+	university: string;
+	course: string;
+	year_of_study: string;
+	skills: string[];
+	is_uwl: boolean;
+	networking_opt_in: boolean;
+}
+
+export interface AgendaItem {
+	time: string;
+	title: string;
+}
+export interface Speaker {
+	name: string;
+	role: string;
+}
+
+export interface UwlEvent {
+	id: string;
+	slug: string;
+	title: string;
+	summary: string;
+	about: string;
+	type: EventType;
+	host_id: string;
+	cohost_id: string | null;
+	starts_at: string;
+	ends_at: string;
+	venue: string;
+	mode: EventMode;
+	capacity: number;
+	requires_approval: boolean;
+	auto_approve_uwl: boolean;
+	status: EventStatus;
+	review_note: string | null;
+	banner_path: string | null;
+	logo_path: string | null;
+	agenda: AgendaItem[];
+	speakers: Speaker[];
+	skills: string[];
+	max_team_size: number | null;
+	submission_deadline: string | null;
+	created_by: string | null;
+	created_at: string;
+	updated_at: string;
+	host?: { name: string } | null;
+	cohost?: { name: string } | null;
+}
+
+export interface Registration {
+	id: string;
+	event_id: string;
+	user_id: string;
+	status: RegStatus;
+	ticket_code: string;
+	needs: string;
+	partner_consent: boolean;
+	source: string;
+	checked_in_at: string | null;
+	created_at: string;
+}
+
+export interface Ticket {
+	code: string;
+	status: RegStatus;
+	checked_in_at: string | null;
+	token: string | null;
+}
+
+export interface Member {
+	id: string;
+	user_id: string;
+	role: MemberRole;
+	host_id: string | null;
+	event_id: string | null;
+	host?: { name: string } | null;
+}
+
+export interface ManagedEvent {
+	id: string;
+	slug: string;
+	title: string;
+	type: EventType;
+	host_id: string;
+	host_name: string;
+	starts_at: string;
+	ends_at: string;
+	venue: string;
+	mode: EventMode;
+	capacity: number;
+	status: EventStatus;
+	requires_approval: boolean;
+	banner_path: string | null;
+	approved: number;
+	pending: number;
+	waitlist: number;
+	checked_in: number;
+	can_manage: boolean;
+}
+
+export interface EventRegistrationRow {
+	id: string;
+	user_id: string;
+	status: RegStatus;
+	ticket_code: string;
+	needs: string;
+	partner_consent: boolean;
+	source: string;
+	checked_in_at: string | null;
+	created_at: string;
+	full_name: string;
+	email: string | null;
+	university: string;
+	course: string;
+	skills: string[];
+	is_uwl: boolean;
+}
+
+export interface Checkpoint {
+	id: string;
+	event_id: string;
+	title: string;
+	description: string;
+	due_at: string;
+	position: number;
+}
+
+export interface Criterion {
+	id: string;
+	event_id: string;
+	name: string;
+	description: string;
+	weight: number;
+	position: number;
+}
+
+export interface Announcement {
+	id: string;
+	event_id: string;
+	body: string;
+	audience: Audience;
+	created_by: string | null;
+	created_at: string;
+}
+
+export interface TeamRow {
+	kind: 'member' | 'invite';
+	id: string;
+	user_id: string | null;
+	email: string | null;
+	full_name: string;
+	role: MemberRole;
+	host_id: string | null;
+	host_name: string | null;
+	event_id: string | null;
+	event_title: string | null;
+	created_at: string;
+}

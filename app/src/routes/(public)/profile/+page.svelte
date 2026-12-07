@@ -1,0 +1,154 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import * as api from '$lib/api';
+	import { auth, refreshProfile, roleSummary } from '$lib/auth.svelte';
+	import { errText, supabase } from '$lib/supabase';
+	import { toast } from '$lib/toast.svelte';
+	import type { Host, Registration, UwlEvent } from '$lib/types';
+	import Avatar from '$lib/components/Avatar.svelte';
+
+	let full_name = $state('');
+	let university = $state('');
+	let course = $state('');
+	let year = $state('');
+	let skills = $state('');
+	let networking = $state(false);
+	let busy = $state(false);
+	let filled = false;
+
+	let attended = $state<(Registration & { event: UwlEvent })[]>([]);
+	let follows = $state<string[]>([]);
+	let hostList = $state<Host[]>([]);
+
+	$effect(() => {
+		if (!auth.ready) return;
+		if (!auth.user) { goto('/signin?next=/profile', { replaceState: true }); return; }
+		const p = auth.profile;
+		if (p && !filled) {
+			filled = true;
+			full_name = p.full_name;
+			university = p.university;
+			course = p.course;
+			year = p.year_of_study;
+			skills = (p.skills ?? []).join(', ');
+			networking = p.networking_opt_in;
+		}
+	});
+
+	$effect(() => {
+		const uid = auth.user?.id;
+		if (!uid) return;
+		api.myRegistrations(uid).then((r) => (attended = r.filter((x) => x.checked_in_at))).catch(() => {});
+		Promise.all([api.myFollows(), api.hosts()]).then(([f, h]) => { follows = f; hostList = h; }).catch(() => {});
+	});
+
+	const earned = $derived.by(() => {
+		const m = new Map<string, number>();
+		for (const r of attended) for (const s of r.event.skills ?? []) m.set(s, (m.get(s) ?? 0) + 1);
+		return [...m.entries()].sort((a, b) => b[1] - a[1]);
+	});
+
+	async function save(e: SubmitEvent) {
+		e.preventDefault();
+		if (!auth.user) return;
+		busy = true;
+		const patch = {
+			full_name: full_name.trim(),
+			university: auth.profile?.is_uwl ? 'University of West London' : university.trim(),
+			course: course.trim(),
+			year_of_study: year,
+			skills: skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20),
+			networking_opt_in: networking
+		};
+		const { error } = await supabase.from('profiles').update(patch).eq('id', auth.user.id);
+		busy = false;
+		if (error) { toast(errText(error), true); return; }
+		await refreshProfile();
+		toast('Profile saved');
+	}
+
+	async function unfollow(id: string) {
+		if (!auth.user) return;
+		try {
+			await api.setFollow(auth.user.id, id, false);
+			follows = follows.filter((x) => x !== id);
+		} catch (e) { toast(errText(e), true); }
+	}
+</script>
+
+<svelte:head><title>Profile · UWL Events</title></svelte:head>
+
+<div class="wrap band">
+	{#if !auth.profile}
+		<div class="loading"><span class="spinner"></span> Loading your profile</div>
+	{:else}
+		<div class="me">
+			<Avatar name={full_name || auth.profile.email || '?'} size="lg" />
+			<div>
+				<h1 class="h2">{auth.profile.full_name || 'Your profile'}</h1>
+				<p class="muted">{auth.profile.email}
+					{#if auth.profile.is_uwl}<span class="tag ok">UWL verified</span>{/if}
+					{#if roleSummary()}<span class="tag">{roleSummary()}</span>{/if}
+				</p>
+			</div>
+		</div>
+
+		<div class="dash">
+			<form class="card c7 stack" onsubmit={save}>
+				<h2 class="h3">Your details</h2>
+				<div class="field"><label for="n">Full name</label><input id="n" required maxlength="80" bind:value={full_name} autocomplete="name" /></div>
+				{#if !auth.profile.is_uwl}
+					<div class="field"><label for="u">University or organisation</label><input id="u" maxlength="120" bind:value={university} /></div>
+				{/if}
+				<div class="g2 grid">
+					<div class="field"><label for="c">Course</label><input id="c" maxlength="120" bind:value={course} placeholder="BSc Computer Science" /></div>
+					<div class="field">
+						<label for="y">Year</label>
+						<select id="y" bind:value={year}>
+							<option value="">Not set</option>
+							{#each ['Foundation', 'Year 1', 'Year 2', 'Year 3', 'Placement', 'Masters', 'PhD', 'Staff', 'Alumni', 'Other'] as y}<option>{y}</option>{/each}
+						</select>
+					</div>
+				</div>
+				<div class="field"><label for="s">Skills <span class="hint">Separate with commas</span></label><input id="s" bind:value={skills} placeholder="Python, UX research, public speaking" /></div>
+				<label class="check"><input type="checkbox" bind:checked={networking} /> Show me in attendee directories at events I go to</label>
+				<div><button class="btn pri" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button></div>
+			</form>
+
+			<div class="c5 stack">
+				<div class="card">
+					<h2 class="h3">Skills record</h2>
+					<p class="muted small">Built from the events you’ve checked in to.</p>
+					<div class="kpis">
+						<div class="kpi"><span>Events attended</span><b>{attended.length}</b></div>
+						<div class="kpi"><span>Skills practised</span><b>{earned.length}</b></div>
+					</div>
+					{#if earned.length}
+						<div class="tags">{#each earned as [s, n]}<span class="tag">{s}{n > 1 ? ` ×${n}` : ''}</span>{/each}</div>
+					{:else}
+						<p class="small muted">Go to an event and get checked in to start your record.</p>
+					{/if}
+				</div>
+				<div class="card">
+					<h2 class="h3">Following</h2>
+					{#if follows.length}
+						<ul class="list">
+							{#each follows as id}
+								<li class="row"><span class="grow">{hostList.find((h) => h.id === id)?.name ?? '…'}</span><button class="btn xs ghost" type="button" onclick={() => unfollow(id)}>Unfollow</button></li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="small muted">Follow schools and societies from <a href="/explore">Explore</a> to filter their events.</p>
+					{/if}
+				</div>
+			</div>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.me { display: flex; gap: 18px; align-items: center; margin-bottom: 28px; }
+	.me p { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+	.card h2 { margin-bottom: 6px; }
+</style>
