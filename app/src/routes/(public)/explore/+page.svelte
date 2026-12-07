@@ -5,7 +5,7 @@
 	import { auth } from '$lib/auth.svelte';
 	import { MODES, REG_STATUS, TYPES, TYPE_KEYS } from '$lib/eventTypes';
 	import { plural } from '$lib/format';
-	import { errText } from '$lib/supabase';
+	import { calendarFeedBase, errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
 	import type { EventMode, EventType, Host, UwlEvent } from '$lib/types';
 	import EventCard from '$lib/components/EventCard.svelte';
@@ -90,6 +90,7 @@
 
 	const hostName = $derived(hostList.find((h) => h.id === host)?.name ?? '');
 	const isFollowing = $derived(!!host && follows.includes(host));
+	const validHost = $derived(hostList.some((h) => h.id === host));
 
 	async function toggleFollow() {
 		if (!auth.user) { toast('Sign in to follow schools and societies'); return; }
@@ -110,8 +111,13 @@
 
 <div class="wrap band">
 	<div class="page-h">
-		<h1>Explore</h1>
-		<p>Every event across UWL. All free.</p>
+		<div><h1>Explore</h1><p>Every event across UWL. All free.</p></div>
+		{#if calendarFeedBase}
+			<div class="row feed-links">
+				<a class="btn sm" href="webcal:{calendarFeedBase.replace(/^https?:/, '')}/feed/all.ics">Subscribe to all events</a>
+				{#if validHost}<a class="btn sm ghost" href="webcal:{calendarFeedBase.replace(/^https?:/, '')}/feed/host/{host}.ics">Subscribe to {hostName}</a>{/if}
+			</div>
+		{/if}
 	</div>
 
 	<div class="filters">
@@ -187,6 +193,7 @@
 	.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 	.bar2 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 	.count { margin-bottom: 12px; }
+	.feed-links { flex-wrap: wrap; justify-content: flex-end; }
 	.rows { border-top: 1px solid var(--line); }
 	@media (max-width: 760px) { .filters { grid-template-columns: 1fr; } }
 </style>

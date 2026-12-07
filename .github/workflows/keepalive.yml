@@ -17,8 +17,8 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
           if [ -z "$SITE_URL" ]; then
-            echo "Set the SITE_URL repository variable to the deployed app URL."
-            exit 1
+            echo "SITE_URL is not set; skipping the site check until the app is deployed."
+            exit 0
           fi
           curl --fail --silent --show-error --location --max-time 30 "$SITE_URL" >/dev/null
 

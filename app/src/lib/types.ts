@@ -23,6 +23,7 @@ export interface Profile {
 	skills: string[];
 	is_uwl: boolean;
 	networking_opt_in: boolean;
+	calendar_feed_token: string | null;
 }
 
 export interface AgendaItem {

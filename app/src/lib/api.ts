@@ -83,6 +83,13 @@ export async function myTicket(eventId: string): Promise<Ticket | null> {
 	return must(await supabase.rpc('my_ticket', { p_event: eventId })) as Ticket | null;
 }
 
+export async function myCalendarFeedToken(): Promise<string> {
+	return must(await supabase.rpc('my_calendar_feed_token', {})) as string;
+}
+export async function resetCalendarFeedToken(): Promise<string> {
+	return must(await supabase.rpc('reset_calendar_feed_token', {})) as string;
+}
+
 // ---------- announcements ----------
 export async function announcements(eventId: string): Promise<Announcement[]> {
 	return must(await supabase.from('announcements').select('*').eq('event_id', eventId)
@@ -119,6 +126,13 @@ export async function managedEvents(): Promise<ManagedEvent[]> {
 
 export async function eventRegistrations(eventId: string): Promise<EventRegistrationRow[]> {
 	return must(await supabase.rpc('event_registrations', { p_event: eventId })) as EventRegistrationRow[];
+}
+
+export interface GuestImportResult { added: number; matched: number; skipped: number }
+export async function importGuests(eventId: string, rows: { name: string; email: string }[]): Promise<GuestImportResult> {
+	const result = must(await supabase.rpc('import_guests', { p_event: eventId, p_rows: rows })) as GuestImportResult[];
+	if (!result.length) throw new Error('The import did not return a result.');
+	return result[0];
 }
 
 export async function setRegistrationStatus(regId: string, status: RegStatus) {

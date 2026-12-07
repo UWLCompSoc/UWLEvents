@@ -49,6 +49,7 @@ const stu = await mk('21000001@student.uwl.ac.uk', 'Sam Student');
 const guest = await mk('guest@gmail.com', 'Gina Guest');
 const guest2 = await mk('g2@gmail.com', 'Gus Guest');
 const fake = await mk('fake@uwl.ac.uk', 'Not Verified', false);
+const lumaAccount = await mk('luma.account@example.com', 'Luma Account');
 console.log('profiles', await q('select full_name, email, is_uwl from public.profiles order by email'));
 
 const hosts = await q('select id, name, kind from public.hosts order by name');
@@ -62,11 +63,40 @@ await as(admin, () => tryq('admin invites student organiser', q(`select public.i
 const org = await mk(orgEmail, 'Olu Organiser');
 console.log('org roles', await q('select role, host_id is not null as scoped from public.members where user_id = $1', [org]));
 await as(stu, () => tryq('student tries to invite (should fail)', q(`select public.invite_member('x@y.com', 'admin', null, null)`)));
-await as(stu, () => tryq('student updates own is_uwl (should be ignored)', q(`update public.profiles set is_uwl = false, full_name='Sam S' where id = auth.uid() returning is_uwl, full_name`)));
+await as(stu, () => tryq('student cannot change system-owned UWL status (should fail)', q(`update public.profiles set is_uwl = false where id = auth.uid() returning is_uwl`)));
+await as(stu, () => tryq('student edits own profile details', q(`update public.profiles set full_name='Sam S' where id = auth.uid() returning full_name`)));
 
 // events
 const ev = await as(org, () => tryq('organiser creates published event', q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status) values ('Test workshop', 'workshop', $1, now() + interval '2 days', now() + interval '2 days 2 hours', 'Room 1', 2, 'published') returning id, slug, status, created_by = auth.uid() as mine`, [school.id])));
 const evId = ev[0].id;
+const lumaEv = await as(org, () => q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status) values ('Luma import test', 'workshop', $1, now() + interval '4 days', now() + interval '4 days 2 hours', 'Room 3', 10, 'published') returning id`, [school.id]));
+const lumaEventId = lumaEv[0].id;
+const lumaRows = [
+  { name: 'Luma Account', email: 'luma.account@example.com' },
+  { name: 'Future Guest', email: 'future.guest@example.com' },
+  { name: 'Duplicate Guest', email: 'future.guest@example.com' },
+  { name: 'Bad Address', email: 'not-an-email' },
+  { name: 'Unverified User', email: 'fake@uwl.ac.uk' }
+];
+await as(null, () => tryq('anonymous Luma import denied (should fail)', q(`select * from public.import_guests($1, $2::jsonb)`, [lumaEventId, JSON.stringify(lumaRows)])));
+await as(guest, () => tryq('student cannot import Luma guests (should fail)', q(`select * from public.import_guests($1, $2::jsonb)`, [lumaEventId, JSON.stringify(lumaRows)])));
+await as(stu, () => tryq('other host cannot import Luma guests (should fail)', q(`select * from public.import_guests($1, $2::jsonb)`, [lumaEventId, JSON.stringify(lumaRows)])));
+const lumaCounts = await as(org, () => q(`select * from public.import_guests($1, $2::jsonb)`, [lumaEventId, JSON.stringify(lumaRows)]));
+if (lumaCounts[0].added !== 1 || lumaCounts[0].matched !== 2 || lumaCounts[0].skipped !== 2) throw new Error(`Unexpected Luma import counts: ${JSON.stringify(lumaCounts)}`);
+console.log('  ok   Luma import counts', JSON.stringify(lumaCounts[0]));
+await as(org, () => tryq('manager reads queued guests', q(`select email from public.pending_guests where event_id=$1 order by email`, [lumaEventId])));
+await as(null, () => tryq('anonymous cannot read queued guests (should fail)', q(`select email from public.pending_guests where event_id=$1`, [lumaEventId])));
+await as(guest, () => tryq('student cannot read queued guests', q(`select email from public.pending_guests where event_id=$1`, [lumaEventId])));
+await as(stu, () => tryq('other host cannot read queued guests', q(`select email from public.pending_guests where event_id=$1`, [lumaEventId])));
+await as(org, () => tryq('manager cannot directly write queued guests (should fail)', q(`insert into public.pending_guests (event_id, email, full_name) values ($1, 'direct@example.com', 'Direct Guest')`, [lumaEventId])));
+const futureGuest = await mk('future.guest@example.com', 'Future Guest');
+const matchedGuest = await q(`select r.status, r.source, p.full_name from public.registrations r join public.profiles p on p.id=r.user_id where r.event_id=$1 and r.user_id=$2`, [lumaEventId, futureGuest]);
+if (matchedGuest.length !== 1 || matchedGuest[0].status !== 'approved' || matchedGuest[0].source !== 'luma') throw new Error(`Pending guest was not matched on verified sign-in: ${JSON.stringify(matchedGuest)}`);
+console.log('  ok   verified sign-in matches queued Luma guest', JSON.stringify(matchedGuest[0]));
+await q(`update auth.users set email_confirmed_at=now() where id=$1`, [fake]);
+const verifiedExistingGuest = await q(`select r.status, r.source from public.registrations r where r.event_id=$1 and r.user_id=$2`, [lumaEventId, fake]);
+if (verifiedExistingGuest.length !== 1 || verifiedExistingGuest[0].status !== 'approved' || verifiedExistingGuest[0].source !== 'luma') throw new Error(`Verified existing account was not matched: ${JSON.stringify(verifiedExistingGuest)}`);
+console.log('  ok   email verification matches queued Luma guest', JSON.stringify(verifiedExistingGuest[0]));
 await as(org, () => tryq('organiser creates event for other host (should fail)', q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity) values ('Nope', 'talk', $1, now()+interval '1 day', now()+interval '1 day 1 hour', 'x', 5) returning id`, [soc.id])));
 const sev = await as(stu, () => tryq('student organiser creates published event → pending_review', q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status) values ('Society hack', 'hackathon', $1, now() + interval '5 days', now() + interval '6 days', 'Hall', 50, 'published') returning id, status`, [soc.id])));
 await as(stu, () => tryq('student organiser tries to publish (should fail)', q(`update public.events set status='published' where id=$1 returning status`, [sev[0].id])));
@@ -79,6 +109,24 @@ await as(null, () => tryq('anon reads criteria of published', q(`select name fro
 
 // registrations: capacity 2
 await as(stu, () => tryq('student registers', q(`select status, ticket_code from public.register_for_event($1, '', false, true)`, [evId])));
+const ownFeedToken = await as(stu, () => q(`select public.my_calendar_feed_token() as token`));
+const oldFeedToken = ownFeedToken[0].token;
+if (!/^[a-f0-9]{64}$/.test(oldFeedToken)) throw new Error('Calendar feed token must contain 256 bits of lowercase hex.');
+const guestFeedToken = await as(guest, () => q(`select public.my_calendar_feed_token() as token`));
+if (guestFeedToken[0].token === oldFeedToken) throw new Error('Calendar tokens must be unique per user.');
+const ticketFeed = await as(null, () => q(`select id from public.user_calendar_events($1)`, [oldFeedToken]));
+if (!ticketFeed.some((r) => r.id === evId)) throw new Error('A valid ticket feed token did not return its approved event.');
+console.log('  ok   private calendar feed returns approved tickets');
+await as(null, () => tryq('anonymous cannot create a calendar token (should fail)', q(`select public.my_calendar_feed_token()`)));
+await as(stu, () => tryq('student cannot edit token directly (should fail)', q(`update public.profiles set calendar_feed_token='${'a'.repeat(64)}' where id=auth.uid()`)));
+const stillOwnToken = await as(stu, () => q(`select public.my_calendar_feed_token() as token`));
+if (stillOwnToken[0].token !== oldFeedToken) throw new Error('Reading a calendar token should not rotate it.');
+const resetFeedToken = await as(stu, () => q(`select public.reset_calendar_feed_token() as token`));
+const newFeedToken = resetFeedToken[0].token;
+if (newFeedToken === oldFeedToken || !/^[a-f0-9]{64}$/.test(newFeedToken)) throw new Error('Reset must issue a new 256-bit feed token.');
+const revokedFeed = await as(null, () => q(`select id from public.user_calendar_events($1)`, [oldFeedToken]));
+if (revokedFeed.length) throw new Error('The previous calendar token must stop working after reset.');
+console.log('  ok   resetting a calendar token revokes the previous link');
 await as(guest, () => tryq('guest registers', q(`select status from public.register_for_event($1, 'vegan', true, false)`, [evId])));
 await as(guest2, () => tryq('guest2 registers → waitlist', q(`select status from public.register_for_event($1, '', false, false)`, [evId])));
 await as(null, () => tryq('anon event_going', q(`select * from public.event_going(array[$1]::uuid[])`, [evId])));

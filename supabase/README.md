@@ -19,8 +19,14 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `04_storage.sql` | The `event-media` bucket for banners and logos | Yes |
 | `05_hosts.sql` | UWL schools, services and a few societies. Edit the list first if you like | Yes |
 | `06_demo_events.sql` | Seven sample events dated around today, for demos | Optional |
+| `07_luma_guests.sql` | Secure Luma CSV guest import and verified sign-in matching | Yes, after `05` (and `06` if used) |
+| `08_calendar_feeds.sql` | Public and private calendar feed access with resettable user tokens | Yes, after `07` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
+
+If the project already has files `01`–`06`, run only `07_luma_guests.sql` in the SQL editor. It enables the Luma import button in Studio. Existing verified accounts get confirmed tickets marked as Luma imports; addresses without a verified account are held until that address signs in and verifies. Duplicate and invalid rows are skipped. The import accepts up to 500 guests at a time.
+
+After `07_luma_guests.sql`, run `08_calendar_feeds.sql` to enable calendar feed tokens. For an existing project that has already run `01`–`07`, run only `08_calendar_feeds.sql`.
 
 To remove the demo events later:
 
@@ -92,11 +98,11 @@ The repository includes `.github/workflows/keepalive.yml`, which checks the depl
 
 | Variable | Value |
 | --- | --- |
-| `SITE_URL` | Deployed app URL, such as `https://uwl-events.example` |
+| `SITE_URL` | Deployed app URL, such as `https://uwl-events.example` (optional until the app is deployed) |
 | `PUBLIC_SUPABASE_URL` | Project URL from Supabase settings |
 | `PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/publishable key |
 
-The anon key is intended for public clients and is protected by the project's row-level security. Do not put a service-role key here. You can run the workflow manually with **Actions → Keep free services active → Run workflow**. Scheduled runs use GitHub Actions' free allowance; they do not prevent Supabase pausing if Actions are disabled or the variables are missing.
+The anon key is intended for public clients and is protected by the project's row-level security. Do not put a service-role key here. Until the app is deployed, omit `SITE_URL`; the workflow skips that check and still pings Supabase. Add it after deployment. You can run the workflow manually with **Actions → Keep free services active → Run workflow**. Scheduled runs use GitHub Actions' free allowance; they do not prevent Supabase pausing if Actions are disabled or the Supabase variables are missing.
 
 ## How the security works
 
@@ -105,6 +111,7 @@ The anon key is intended for public clients and is protected by the project's ro
 - **Tickets are signed.** The QR code holds the ticket code plus an HMAC signature made with a key in the private schema, which the API can't reach. A forged or edited QR code fails at the door. Typing just the code also works, for when a phone screen won't scan.
 - **Student organisers can't publish.** Their events wait as "Awaiting approval" until an admin approves them. A database trigger enforces this, as well as the app.
 - **UWL status comes from a verified email address.** `is_uwl` is set only when a confirmed `@uwl.ac.uk` address signs in (including student subdomains). Users can't change it themselves.
+- **Personal calendar links are bearer credentials.** The 256-bit token only returns published events for confirmed tickets. Users can reset it from Profile; anyone with the old URL loses access immediately.
 - **Every ticket is free.** There is no price column anywhere.
 
 ## Personal data

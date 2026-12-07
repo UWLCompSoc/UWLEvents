@@ -115,7 +115,7 @@
 <Modal bind:open title="Your ticket">
 	{#if current}
 		<TicketPass e={current.e} name={displayName()} ticket={current.t} />
-		<p class="small muted" style="text-align:center;margin-top:14px">Show this at the door. A screenshot works too.</p>
+		<p class="small muted" style="text-align:center;margin-top:14px">Show the QR at the door, or save the ticket image for offline access.</p>
 	{/if}
 </Modal>
 

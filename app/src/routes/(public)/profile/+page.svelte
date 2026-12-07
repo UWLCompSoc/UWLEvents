@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import * as api from '$lib/api';
 	import { auth, refreshProfile, roleSummary } from '$lib/auth.svelte';
-	import { errText, supabase } from '$lib/supabase';
+import { calendarFeedBase, errText, supabase } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
 	import type { Host, Registration, UwlEvent } from '$lib/types';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -19,6 +19,10 @@
 	let attended = $state<(Registration & { event: UwlEvent })[]>([]);
 	let follows = $state<string[]>([]);
 	let hostList = $state<Host[]>([]);
+	let calendarToken = $state('');
+	let calendarBusy = $state(false);
+	let calendarError = $state('');
+	let calendarLoadedFor = '';
 
 	$effect(() => {
 		if (!auth.ready) return;
@@ -41,6 +45,17 @@
 		api.myRegistrations(uid).then((r) => (attended = r.filter((x) => x.checked_in_at))).catch(() => {});
 		Promise.all([api.myFollows(), api.hosts()]).then(([f, h]) => { follows = f; hostList = h; }).catch(() => {});
 	});
+
+	$effect(() => {
+		const uid = auth.user?.id;
+		if (!auth.ready || !uid || calendarLoadedFor === uid) return;
+		calendarLoadedFor = uid;
+		api.myCalendarFeedToken()
+			.then((token) => (calendarToken = token))
+			.catch((e) => { calendarError = errText(e); });
+	});
+
+	const ticketFeedUrl = $derived(calendarFeedBase && calendarToken ? `${calendarFeedBase}/feed/user/${calendarToken}.ics` : '');
 
 	const earned = $derived.by(() => {
 		const m = new Map<string, number>();
@@ -73,6 +88,24 @@
 			await api.setFollow(auth.user.id, id, false);
 			follows = follows.filter((x) => x !== id);
 		} catch (e) { toast(errText(e), true); }
+	}
+
+	async function copyCalendarLink() {
+		try {
+			await navigator.clipboard.writeText(ticketFeedUrl);
+			toast('Calendar link copied');
+		} catch (e) { toast(errText(e), true); }
+	}
+
+	async function resetCalendarLink() {
+		if (!confirm('Reset your calendar link? Anyone using the old link will lose access.')) return;
+		calendarBusy = true;
+		calendarError = '';
+		try {
+			calendarToken = await api.resetCalendarFeedToken();
+			toast('Calendar link reset');
+		} catch (e) { calendarError = errText(e); }
+		finally { calendarBusy = false; }
 	}
 </script>
 
@@ -116,6 +149,22 @@
 			</form>
 
 			<div class="c5 stack">
+				<div class="card stack">
+					<h2 class="h3">Calendar subscriptions</h2>
+					<p class="muted small">Subscribe to events where you have a confirmed ticket. Your calendar app will refresh the feed periodically.</p>
+					{#if calendarError}<p class="notice bad" role="alert">{calendarError}</p>{/if}
+					{#if !calendarFeedBase}
+						<p class="notice">Calendar feeds will be available when the UWL Events calendar Worker is deployed and configured.</p>
+					{:else if calendarToken}
+						<div class="field"><label for="ticket-feed">Your private calendar link</label><input id="ticket-feed" readonly value={ticketFeedUrl} onfocus={(event) => event.currentTarget.select()} /></div>
+						<p class="hint">Anyone with this link can see the events you have confirmed tickets for. Keep it private. Resetting it disables the old link.</p>
+						<div class="row"><button class="btn sm" type="button" onclick={copyCalendarLink}>Copy link</button><button class="btn sm ghost" type="button" disabled={calendarBusy} onclick={resetCalendarLink}>{calendarBusy ? 'Resetting…' : 'Reset link'}</button><a class="btn sm ghost" href="webcal:{ticketFeedUrl.replace(/^https?:/, '')}">Subscribe</a></div>
+					{:else if calendarError}
+						<p class="muted small">Your private calendar link could not be prepared. Reload Profile to try again.</p>
+					{:else}
+						<div class="loading"><span class="spinner"></span> Preparing your private link</div>
+					{/if}
+				</div>
 				<div class="card">
 					<h2 class="h3">Skills record</h2>
 					<p class="muted small">Built from the events you’ve checked in to.</p>

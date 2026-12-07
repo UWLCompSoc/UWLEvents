@@ -6,6 +6,8 @@
 	import { toast } from '$lib/toast.svelte';
 	import type { EventRegistrationRow, RegStatus, UwlEvent } from '$lib/types';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import Modal from '$lib/components/Modal.svelte';
+	import { parseLumaCsv } from '$lib/lumaCsv';
 
 	let { e, onchange }: { e: UwlEvent; onchange?: () => void } = $props();
 
@@ -15,6 +17,12 @@
 	let show = $state<'all' | RegStatus>('all');
 	let q = $state('');
 	let busyId = $state('');
+	let importOpen = $state(false);
+	let importCsv = $state('');
+	let importBusy = $state(false);
+	let importError = $state('');
+	let importResult = $state<api.GuestImportResult | null>(null);
+	const parsedCsv = $derived(parseLumaCsv(importCsv));
 
 	async function load() {
 		try {
@@ -76,6 +84,45 @@
 		]);
 		download(`${e.slug}-registrations.csv`, toCsv([head, ...body]));
 	}
+
+	function openImport() {
+		importCsv = '';
+		importError = '';
+		importResult = null;
+		importOpen = true;
+	}
+
+	async function readImportFile(event: Event) {
+		const file = (event.currentTarget as HTMLInputElement).files?.[0];
+		if (!file) return;
+		importCsv = '';
+		importResult = null;
+		importError = '';
+		if (file.size > 1_000_000) { importError = 'The CSV is over 1 MB. Please split it into smaller files.'; return; }
+		try {
+			importCsv = await file.text();
+			importError = '';
+			importResult = null;
+		} catch {
+			importError = 'The CSV file could not be read. Try choosing it again.';
+		}
+	}
+
+	async function importLumaGuests() {
+		if (parsedCsv.error || !parsedCsv.rows.length) return;
+		importBusy = true;
+		importError = '';
+		try {
+			const result = await api.importGuests(e.id, parsedCsv.rows);
+			importResult = { ...result, skipped: result.skipped + parsedCsv.skipped };
+			await load();
+			onchange?.();
+		} catch (x) {
+			importError = errText(x);
+		} finally {
+			importBusy = false;
+		}
+	}
 </script>
 
 {#if loading}
@@ -94,6 +141,7 @@
 		<input type="search" placeholder="Search name, email or ticket" aria-label="Search registrations" bind:value={q} />
 		<span class="grow"></span>
 		{#if counts.pending}<button class="btn sm" type="button" onclick={confirmAllPending}>Confirm requests</button>{/if}
+		<button class="btn sm" type="button" onclick={openImport}>Import from Luma (CSV)</button>
 		<button class="btn sm" type="button" onclick={exportCsv} disabled={!rows.length}>Export CSV</button>
 	</div>
 	<p class="small muted" style="margin-bottom:12px">{counts.approved} of {e.capacity} places confirmed. The CSV includes personal data: store it securely and delete it after the event.</p>
@@ -133,6 +181,33 @@
 		</div>
 	{/if}
 {/if}
+
+<Modal bind:open={importOpen} title="Import guests from Luma" wide>
+	<div class="stack">
+		<p class="muted">Choose a Luma guest-list CSV or paste its contents. Guests with verified accounts get a confirmed free ticket. Other email addresses are queued and matched when their owner first signs in and verifies that address.</p>
+		<div class="field">
+			<label for="luma-file">CSV file</label>
+			<input id="luma-file" type="file" accept=".csv,text/csv" onchange={readImportFile} />
+		</div>
+		<div class="field">
+			<label for="luma-csv">Or paste the CSV</label>
+			<textarea id="luma-csv" class="mono" rows="9" bind:value={importCsv} placeholder={'name,email\nA Student,student@example.com'}></textarea>
+			<p class="hint">The file needs a name (or first_name and last_name) column and an email column. Up to 500 guests per import.</p>
+		</div>
+		{#if importCsv.trim() && !parsedCsv.error}
+			<p class="notice" role="status" aria-live="polite">Found {parsedCsv.rows.length} usable {parsedCsv.rows.length === 1 ? 'guest' : 'guests'}{parsedCsv.skipped ? `; ${parsedCsv.skipped} invalid ${parsedCsv.skipped === 1 ? 'row' : 'rows'} will be skipped` : ''}.</p>
+		{/if}
+		{#if parsedCsv.error}<p class="notice bad" role="alert">{parsedCsv.error}</p>{/if}
+		{#if importError}<p class="notice bad" role="alert">{importError}</p>{/if}
+		{#if importResult}
+			<p class="notice ok" role="status" aria-live="polite">Import complete: {importResult.added} added, {importResult.matched} queued to match after verified sign-in, {importResult.skipped} skipped.</p>
+		{/if}
+		<div class="row" style="justify-content:flex-end">
+			<button class="btn" type="button" onclick={() => (importOpen = false)}>Close</button>
+			{#if !importResult}<button class="btn pri" type="button" disabled={importBusy || !!parsedCsv.error || !parsedCsv.rows.length} onclick={importLumaGuests}>{importBusy ? 'Importing…' : 'Import guests'}</button>{/if}
+		</div>
+	</div>
+</Modal>
 
 <style>
 	.bar2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }

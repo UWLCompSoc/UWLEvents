@@ -9,7 +9,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Explore with search and filters for kind, date, format, and school or society. Follow schools and societies
 - Event pages with agenda, speakers and skills. Hackathons and competitions also show team size, checkpoints and judging criteria
 - Free tickets with capacity, a waitlist that moves people up automatically, and optional approval (UWL students can be confirmed straight away)
-- Signed QR tickets, add to calendar, cancel your place
+- Signed QR tickets, saveable ticket images for offline access, per-event calendar downloads, subscribe to all events or a host, and a private feed for your confirmed tickets
 - My tickets, organiser updates, a profile and a skills record built from attended events
 - Sign in with a Microsoft UWL account (once IT sets it up), GitHub, Google or an email link
 - Light and dark themes. Works on phones
@@ -18,6 +18,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Overview with numbers and a to-do list
 - Create and edit events, including banner and logo uploads (resized in the browser)
 - Registrations: confirm, waitlist or decline people, search them, export to CSV
+- Import a Luma guest-list CSV, issuing tickets to verified accounts and matching other guests when they verify their email
 - Check-in: camera QR scanner, typed codes and guest search. Keeps working offline and syncs when the connection is back
 - Updates to everyone, confirmed guests or the waitlist
 - **Competition setup** for hackathons and competitions: each organiser sets the maximum team size, submission deadline, checkpoints and weighted judging criteria. None of it is hard-coded
@@ -68,6 +69,8 @@ The build is a single-page app: `build/index.html` handles every route.
 ### Any other static host
 
 Run `npm run build` with the environment variables set, upload `build/`, and configure the host to serve `index.html` for any path that isn't a file.
+
+For calendar subscriptions, set `PUBLIC_ICS_FEED_URL` to the deployed Worker URL in the app's build environment. See [`../workers/ics/README.md`](../workers/ics/README.md) for Worker deployment and free-tier limits.
 
 ## Where things are
 
