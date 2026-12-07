@@ -13,6 +13,7 @@
 	import TicketPass from '$lib/components/TicketPass.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import TeamManagement from '$lib/components/TeamManagement.svelte';
+	import LiveInteractions from '$lib/components/LiveInteractions.svelte';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -224,6 +225,8 @@
 					</ul>
 				</section>
 			{/if}
+
+			{#if e.status === 'published'}<LiveInteractions {e} canParticipate={active?.status === 'approved'} />{/if}
 
 			{#if paragraphs.length}
 				<section class="sec">

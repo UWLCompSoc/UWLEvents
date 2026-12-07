@@ -18,8 +18,9 @@
 	import TeamMatchingTab from '$lib/studio/TeamMatchingTab.svelte';
 	import SubmissionsTab from '$lib/studio/SubmissionsTab.svelte';
 	import JudgingManagementTab from '$lib/studio/JudgingManagementTab.svelte';
+	import LiveManagementTab from '$lib/studio/LiveManagementTab.svelte';
 
-	type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements' | 'teams' | 'submissions' | 'judging' | 'competition' | 'settings';
+	type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements' | 'live' | 'teams' | 'submissions' | 'judging' | 'competition' | 'settings';
 
 	let e = $state<UwlEvent | null>(null);
 	let stats = $state<ManagedEvent | null>(null);
@@ -62,7 +63,8 @@
 			{ k: 'details', label: 'Details' },
 			{ k: 'registrations', label: `Registrations${stats?.pending ? ` (${stats.pending})` : ''}` },
 			{ k: 'checkin', label: 'Check-in' },
-			{ k: 'announcements', label: 'Updates' }
+			{ k: 'announcements', label: 'Updates' },
+			{ k: 'live', label: 'Live' }
 		];
 		if (isCompetition(e.type)) t.push({ k: 'teams', label: 'Teams' });
 		if (isCompetition(e.type)) t.push({ k: 'submissions', label: 'Submissions' });
@@ -156,6 +158,7 @@
 					{#if e.status !== 'draft'}<a class="btn block" href="/events/{e.slug}" target="_blank" rel="noopener">View public page ↗</a>{/if}
 					<button class="btn block" type="button" onclick={() => go('checkin')}>Open check-in</button>
 					<button class="btn block" type="button" onclick={() => go('announcements')}>Post an update</button>
+					<button class="btn block" type="button" onclick={() => go('live')}>Open live tools</button>
 				</div>
 			</div>
 		{:else if tab === 'details'}
@@ -171,6 +174,8 @@
 			<CheckinTab {e} />
 		{:else if tab === 'announcements'}
 			<AnnouncementsTab {e} />
+		{:else if tab === 'live'}
+			<LiveManagementTab {e} />
 		{:else if tab === 'teams'}
 			<TeamMatchingTab {e} />
 		{:else if tab === 'submissions'}

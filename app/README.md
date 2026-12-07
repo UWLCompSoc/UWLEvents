@@ -28,10 +28,12 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - **Project submissions**: teams save drafts and submit a project before the deadline; organisers review entries in Studio and submitted projects appear on the public event page
 - **Judging and scoring**: event-scoped judge invitations, private weighted scorecards, conflict declarations and normalised organiser results
 - **People’s choice**: confirmed attendees get 25 quadratic-voting credits per event; vote counts appear in the public showcase
+- **Live Q&A and polls**: confirmed attendees can post and upvote questions, or vote in organiser-run polls; organisers can moderate and answer questions
+- **Projector live screen**: event countdown, public updates, top audience questions and poll results refresh automatically
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 
-Still to build: live Q&A and polls, the live screen, Open Badges certificates, email delivery.
+Still to build: Open Badges certificates, email delivery.
 
 ## Run it locally
 

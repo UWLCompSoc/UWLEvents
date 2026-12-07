@@ -300,3 +300,29 @@ export interface PeopleChoiceTally {
 	credits_remaining: number | null;
 	voting_open: boolean;
 }
+export interface LiveQuestion {
+	id: string;
+	question: string;
+	asker_name: string;
+	answer: string;
+	vote_count: number;
+	my_vote: boolean;
+	created_at: string;
+}
+export interface StudioLiveQuestion extends Omit<LiveQuestion, 'vote_count' | 'my_vote'> {
+	anonymous: boolean;
+	hidden: boolean;
+}
+export interface LivePoll {
+	id: string;
+	question: string;
+	options: string[];
+	status: 'open' | 'closed';
+	results: number[];
+	total_votes: number;
+	my_choice: number | null;
+}
+export interface PublicLiveAnnouncement {
+	body: string;
+	created_at: string;
+}

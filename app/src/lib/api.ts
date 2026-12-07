@@ -3,7 +3,8 @@ import type {
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
 	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
-	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally
+	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
+	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -315,6 +316,36 @@ export async function peopleChoiceTallies(eventId: string): Promise<PeopleChoice
 }
 export async function setPeopleChoiceVotes(submissionId: string, votes: number): Promise<number> {
 	return must(await supabase.rpc('set_people_choice_votes', { p_submission: submissionId, p_votes: votes })) as number;
+}
+export async function publicLiveQuestions(eventId: string): Promise<LiveQuestion[]> {
+	return must(await supabase.rpc('public_live_questions', { p_event: eventId })) as LiveQuestion[];
+}
+export async function askLiveQuestion(eventId: string, question: string, anonymous: boolean): Promise<string> {
+	return must(await supabase.rpc('ask_live_question', { p_event: eventId, p_question: question, p_anonymous: anonymous })) as string;
+}
+export async function setLiveQuestionVote(questionId: string, vote: boolean): Promise<number> {
+	return must(await supabase.rpc('set_live_question_vote', { p_question: questionId, p_vote: vote })) as number;
+}
+export async function studioLiveQuestions(eventId: string): Promise<StudioLiveQuestion[]> {
+	return must(await supabase.rpc('studio_live_questions', { p_event: eventId })) as StudioLiveQuestion[];
+}
+export async function moderateLiveQuestion(questionId: string, hidden: boolean, answer: string) {
+	must(await supabase.rpc('moderate_live_question', { p_question: questionId, p_hidden: hidden, p_answer: answer }));
+}
+export async function publicLivePoll(eventId: string): Promise<LivePoll | null> {
+	return must(await supabase.rpc('public_live_poll', { p_event: eventId })) as LivePoll | null;
+}
+export async function createLivePoll(eventId: string, question: string, options: string[]): Promise<string> {
+	return must(await supabase.rpc('create_live_poll', { p_event: eventId, p_question: question, p_options: options })) as string;
+}
+export async function closeLivePoll(pollId: string) {
+	must(await supabase.rpc('close_live_poll', { p_poll: pollId }));
+}
+export async function castLivePollVote(pollId: string, option: number): Promise<number> {
+	return must(await supabase.rpc('cast_live_poll_vote', { p_poll: pollId, p_option: option })) as number;
+}
+export async function publicLiveAnnouncements(eventId: string): Promise<PublicLiveAnnouncement[]> {
+	return must(await supabase.rpc('public_live_announcements', { p_event: eventId })) as PublicLiveAnnouncement[];
 }
 export async function inviteMember(email: string, role: MemberRole, hostId: string | null, eventId: string | null) {
 	return must(await supabase.rpc('invite_member', { p_email: email, p_role: role, p_host: hostId, p_event: eventId })) as string;

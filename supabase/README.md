@@ -26,6 +26,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `11_team_submissions.sql` | Team project drafts, deadline-aware submissions and public showcase | Yes, after `10` |
 | `12_judging.sql` | Event-scoped judge access, private weighted scorecards, conflicts and normalised results | Yes, after `11` |
 | `13_people_choice.sql` | Approved-attendee quadratic votes with 25 credits per event | Yes, after `12` |
+| `14_live_q_and_a_polls.sql` | Moderated Q&A, attendee polls and public live-screen data | Yes, after `13` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
@@ -48,6 +49,8 @@ After `10_team_auto_match.sql`, run `11_team_submissions.sql` to let confirmed t
 After `11_team_submissions.sql`, run `12_judging.sql` to enable event judge invitations, private scorecards, conflict declarations and organiser-only weighted results. Existing projects that have already run `01` through `11` should run only `12_judging.sql`. Organisers invite judges from the event's Judging tab; judges sign in and use **Studio â†’ My judging**.
 
 After `12_judging.sql`, run `13_people_choice.sql` to let confirmed attendees vote for submitted projects using 25 quadratic credits per event. Existing projects that have already run `01` through `12` should run only `13_people_choice.sql`. Voting opens when submissions close (or when the event starts if no submission deadline is set) and closes when the event ends.
+
+After `13_people_choice.sql`, run `14_live_q_and_a_polls.sql` to enable attendee Q&A and polls, organiser moderation and the projector live screen. Existing projects that have already run `01` through `13` should run only `14_live_q_and_a_polls.sql`. Organisers open the event's **Live** tab; attendees use Q&A and polls on the public event page; `/live/<event-id>` opens the screen.
 
 ## 3. Connect the app
 

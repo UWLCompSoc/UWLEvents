@@ -366,3 +366,38 @@ const closedBallots = await as(matchUsers[0], () => q(`select * from public.peop
 if (closedBallots.some((v) => v.voting_open)) throw new Error('Voting must close when the event ends.');
 await as(matchUsers[0], () => tryq('voting is closed after the event ends (should fail)', q(`select public.set_people_choice_votes($1,2)`, [projectIdA])));
 console.log('  ok   people’s-choice quadratic costs, confirmed-ticket gate, public totals and event close');
+
+// live Q&A and polls: attendee-only posts/votes, organiser moderation and a public screen reads safe content only.
+const liveEvent = await as(org, () => q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status)
+  values ('Live interaction test', 'talk', $1, now()-interval '1 hour', now()+interval '2 hours', 'Auditorium', 2, 'published') returning id`, [school.id]));
+const liveEventId = liveEvent[0].id;
+const liveAttendee = await mk('live-attendee@example.com', 'Live Attendee');
+const liveAttendeeTwo = await mk('live-attendee2@example.com', 'Second Live Attendee');
+const liveWaiter = await mk('live-waiter@example.com', 'Waitlisted Live Guest');
+for (const uid of [liveAttendee, liveAttendeeTwo, liveWaiter]) await as(uid, () => q(`select public.register_for_event($1,'',false,false)`, [liveEventId]));
+const anonymousQuestion = await as(liveAttendee, () => q(`select public.ask_live_question($1,'What inspired this project?',true) as id`, [liveEventId]));
+const namedQuestion = await as(liveAttendeeTwo, () => q(`select public.ask_live_question($1,'How can students get involved?',false) as id`, [liveEventId]));
+await as(liveWaiter, () => tryq('waitlisted attendee cannot ask a live question (should fail)', q(`select public.ask_live_question($1,'Can I ask something?',true)`, [liveEventId])));
+await as(liveAttendeeTwo, () => q(`select public.set_live_question_vote($1,true)`, [anonymousQuestion[0].id]));
+const visibleQuestions = await as(null, () => q(`select * from public.public_live_questions($1)`, [liveEventId]));
+if (visibleQuestions.length !== 2 || visibleQuestions.find((item) => item.id === anonymousQuestion[0].id)?.asker_name !== 'Anonymous' || visibleQuestions.find((item) => item.id === namedQuestion[0].id)?.asker_name !== 'Second Live Attendee') throw new Error(`Public Q&A did not preserve anonymous identity: ${JSON.stringify(visibleQuestions)}`);
+await as(org, () => q(`select public.moderate_live_question($1,false,'The project began as a class idea.')`, [anonymousQuestion[0].id]));
+await as(otherOrg, () => tryq('other organiser cannot moderate this event Q&A (should fail)', q(`select public.moderate_live_question($1,true,'')`, [namedQuestion[0].id])));
+await as(org, () => q(`select public.moderate_live_question($1,true,'')`, [namedQuestion[0].id]));
+const moderatedQuestions = await as(org, () => q(`select * from public.studio_live_questions($1)`, [liveEventId]));
+const attendeeQuestions = await as(null, () => q(`select * from public.public_live_questions($1)`, [liveEventId]));
+if (moderatedQuestions.length !== 2 || moderatedQuestions.find((item) => item.id === anonymousQuestion[0].id)?.answer === '' || attendeeQuestions.length !== 1) throw new Error('Organiser answer/hide controls did not update public Q&A.');
+const pollId = await as(org, () => q(`select public.create_live_poll($1,'Which session should return?',$2::text[]) as id`, [liveEventId, ['Design studio', 'Career panel', 'Project clinic']]));
+await as(org, () => tryq('organiser cannot open two live polls at once (should fail)', q(`select public.create_live_poll($1,'Another question?',$2::text[])`, [liveEventId, ['Yes','No']])));
+await as(liveAttendee, () => q(`select public.cast_live_poll_vote($1,1)`, [pollId[0].id]));
+await as(liveAttendee, () => q(`select public.cast_live_poll_vote($1,2)`, [pollId[0].id]));
+await as(liveAttendeeTwo, () => q(`select public.cast_live_poll_vote($1,0)`, [pollId[0].id]));
+await as(liveWaiter, () => tryq('waitlisted attendee cannot vote in a poll (should fail)', q(`select public.cast_live_poll_vote($1,0)`, [pollId[0].id])));
+const pollResults = (await as(null, () => q(`select public.public_live_poll($1) as poll`, [liveEventId])))[0].poll;
+if (pollResults.total_votes !== 2 || pollResults.results[0] !== 1 || pollResults.results[1] !== 0 || pollResults.results[2] !== 1) throw new Error(`Poll results should count one vote per confirmed attendee: ${JSON.stringify(pollResults)}`);
+await as(org, () => q(`select public.close_live_poll($1)`, [pollId[0].id]));
+await as(liveAttendee, () => tryq('closed poll cannot accept votes (should fail)', q(`select public.cast_live_poll_vote($1,0)`, [pollId[0].id])));
+await as(org, () => q(`insert into public.announcements(event_id,body,audience,created_by) values ($1,'Public screen notice','everyone',auth.uid()),($1,'Private attendee notice','confirmed',auth.uid())`, [liveEventId]));
+const screenAnnouncements = await as(null, () => q(`select * from public.public_live_announcements($1)`, [liveEventId]));
+if (screenAnnouncements.length !== 1 || screenAnnouncements[0].body !== 'Public screen notice') throw new Error('Public live screen must not display attendee-only announcements.');
+console.log('  ok   attendee Q&A, anonymous questions, moderation, live polls and safe projector announcements');
