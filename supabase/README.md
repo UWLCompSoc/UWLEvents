@@ -88,7 +88,15 @@ Sign out and back in. **Studio** appears in the menu. Add everyone else from **S
 
 ## 6. Keep the free project awake
 
-Free Supabase projects pause after a week with no activity. Any visit to the site counts. A scheduled GitHub Action that loads the home page once a day is enough. It's in the build plan (step 6) and needs no secrets.
+The repository includes `.github/workflows/keepalive.yml`, which checks the deployed site and makes a small public read from Supabase once a day. Enable Actions for the repository and add these **repository variables** under **Settings → Secrets and variables → Actions → Variables**:
+
+| Variable | Value |
+| --- | --- |
+| `SITE_URL` | Deployed app URL, such as `https://uwl-events.example` |
+| `PUBLIC_SUPABASE_URL` | Project URL from Supabase settings |
+| `PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/publishable key |
+
+The anon key is intended for public clients and is protected by the project's row-level security. Do not put a service-role key here. You can run the workflow manually with **Actions → Keep free services active → Run workflow**. Scheduled runs use GitHub Actions' free allowance; they do not prevent Supabase pausing if Actions are disabled or the variables are missing.
 
 ## How the security works
 
