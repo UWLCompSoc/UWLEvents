@@ -1,7 +1,8 @@
 import { supabase } from './supabase';
 import type {
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
-	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam
+	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
+	TeamSubmission, ManagedSubmission, PublicSubmission
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -247,6 +248,39 @@ export async function transferTeamCaptain(teamId: string, userId: string) {
 }
 export async function leaveTeam(teamId: string) {
 	must(await supabase.rpc('leave_team', { p_team: teamId }));
+}
+export async function teamMatchOptIn(eventId: string): Promise<boolean> {
+	return must(await supabase.rpc('my_team_match_opt_in', { p_event: eventId })) as boolean;
+}
+export async function setTeamMatchOptIn(eventId: string, optIn: boolean): Promise<boolean> {
+	return must(await supabase.rpc('set_team_match_opt_in', { p_event: eventId, p_opt_in: optIn })) as boolean;
+}
+export async function teamMatchOptInCount(eventId: string): Promise<number> {
+	return must(await supabase.rpc('team_match_optin_count', { p_event: eventId })) as number;
+}
+export async function previewTeamMatches(eventId: string): Promise<TeamMatchPreview> {
+	const rows = must(await supabase.rpc('preview_team_matches', { p_event: eventId })) as TeamMatchPreview[];
+	if (!rows.length) throw new Error('No preview was returned.');
+	return rows[0];
+}
+export async function confirmTeamMatch(previewId: string): Promise<number> {
+	return must(await supabase.rpc('confirm_team_match', { p_preview: previewId })) as number;
+}
+export async function myTeamSubmission(eventId: string): Promise<TeamSubmission | null> {
+	return must(await supabase.rpc('my_team_submission', { p_event: eventId })) as TeamSubmission | null;
+}
+export async function saveTeamSubmission(eventId: string, submission: Omit<TeamSubmission, 'id' | 'event_id' | 'team_id' | 'status' | 'submitted_at' | 'updated_at'>, submit: boolean): Promise<string> {
+	return must(await supabase.rpc('save_team_submission', {
+		p_event: eventId, p_title: submission.title, p_tagline: submission.tagline,
+		p_description: submission.description, p_repository_url: submission.repository_url,
+		p_demo_url: submission.demo_url, p_technologies: submission.technologies, p_submit: submit
+	})) as string;
+}
+export async function eventSubmissions(eventId: string): Promise<ManagedSubmission[]> {
+	return must(await supabase.rpc('event_submissions', { p_event: eventId })) as ManagedSubmission[];
+}
+export async function publicEventSubmissions(eventId: string): Promise<PublicSubmission[]> {
+	return must(await supabase.rpc('public_event_submissions', { p_event: eventId })) as PublicSubmission[];
 }
 export async function inviteMember(email: string, role: MemberRole, hostId: string | null, eventId: string | null) {
 	return must(await supabase.rpc('invite_member', { p_email: email, p_role: role, p_host: hostId, p_event: eventId })) as string;

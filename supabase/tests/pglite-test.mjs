@@ -225,3 +225,77 @@ await as(fake, () => q(`select public.decide_team_join_request($1, false)`, [req
 const requestStatus = (await q(`select status from public.team_join_requests where id=$1`, [requestCId]))[0].status;
 if (requestStatus !== 'declined') throw new Error(`Declining a team request should save declined, got ${requestStatus}.`);
 console.log('  ok   team creation, approval, capacity, invite rotation and captain lifecycle');
+
+// auto-match: opt-in is private, grouping balances skill rarity, and organisers must confirm a current preview.
+const matchEvent = await as(org, () => q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status, max_team_size)
+  values ('Auto-match test', 'hackathon', $1, now() + interval '2 days', now() + interval '3 days', 'Hall', 4, 'published', 2) returning id`, [school.id]));
+const matchEventId = matchEvent[0].id;
+const matchUsers = [
+  await mk('matcher1@example.com', 'Ari Designer'),
+  await mk('matcher2@example.com', 'Bea Backend'),
+  await mk('matcher3@example.com', 'Cal Designer'),
+  await mk('matcher4@example.com', 'Dee Data'),
+  await mk('matchwait@example.com', 'Waitlisted Matcher')
+];
+for (const uid of matchUsers) await as(uid, () => q(`select status from public.register_for_event($1, '', false, false)`, [matchEventId]));
+for (const [uid, skills] of [[matchUsers[0], ['Design']], [matchUsers[1], ['Backend']], [matchUsers[2], ['Design']], [matchUsers[3], ['Data']]]) {
+  await as(uid, () => q(`update public.profiles set skills=$1::text[] where id=auth.uid()`, [skills]));
+}
+const waitMatchStatus = await q(`select status from public.registrations where event_id=$1 and user_id=$2`, [matchEventId, matchUsers[4]]);
+if (waitMatchStatus[0]?.status !== 'waitlist') throw new Error('Auto-match waitlist fixture must be waitlisted.');
+await as(null, () => tryq('anonymous cannot opt into team matching (should fail)', q(`select public.set_team_match_opt_in($1, true)`, [matchEventId])));
+await as(matchUsers[4], () => tryq('waitlisted attendee cannot opt into team matching (should fail)', q(`select public.set_team_match_opt_in($1, true)`, [matchEventId])));
+const initialMatchStatus = await as(matchUsers[0], () => q(`select public.my_team_match_opt_in($1) as opted_in`, [matchEventId]));
+if (initialMatchStatus[0].opted_in) throw new Error('Attendees should start opted out of auto-match.');
+await as(matchUsers[0], () => q(`select public.set_team_match_opt_in($1, true)`, [matchEventId]));
+await as(matchUsers[1], () => q(`select public.set_team_match_opt_in($1, true)`, [matchEventId]));
+await as(matchUsers[2], () => q(`select public.set_team_match_opt_in($1, true)`, [matchEventId]));
+await as(matchUsers[3], () => q(`select public.set_team_match_opt_in($1, true)`, [matchEventId]));
+const privateOptIns = await as(matchUsers[0], () => q(`select user_id from public.team_match_optins where event_id=$1`, [matchEventId]));
+if (privateOptIns.length !== 1 || privateOptIns[0].user_id !== matchUsers[0]) throw new Error('Attendees may only read their own auto-match opt-in.');
+await as(matchUsers[0], () => tryq('attendee cannot edit opt-in rows directly (should fail)', q(`delete from public.team_match_optins where event_id=$1`, [matchEventId])));
+const matchCount = await as(org, () => q(`select public.team_match_optin_count($1) as n`, [matchEventId]));
+if (matchCount[0].n !== 4) throw new Error(`Expected four confirmed opt-ins; got ${matchCount[0].n}.`);
+await as(matchUsers[0], () => tryq('attendee cannot list opted-in participants (should fail)', q(`select public.team_match_optin_count($1)`, [matchEventId])));
+await as(otherOrg, () => tryq('other host cannot generate an auto-match preview (should fail)', q(`select * from public.preview_team_matches($1)`, [matchEventId])));
+const oldMatchPreview = await as(org, () => q(`select * from public.preview_team_matches($1)`, [matchEventId]));
+const oldPlan = oldMatchPreview[0].plan;
+if (oldPlan.length !== 2 || oldPlan.some((g) => g.members.length !== 2)) throw new Error(`Auto-match should make two teams of two: ${JSON.stringify(oldPlan)}`);
+const designPerTeam = oldPlan.map((g) => g.members.filter((m) => m.skills.some((s) => s.toLowerCase() === 'design')).length);
+if (designPerTeam.some((n) => n > 1) || designPerTeam.filter((n) => n === 1).length !== 2) throw new Error(`The skill-balanced preview should spread designers across the two teams: ${JSON.stringify(oldPlan)}`);
+await as(matchUsers[0], () => tryq('attendee cannot see organiser match previews (should fail)', q(`select * from public.team_match_previews where event_id=$1`, [matchEventId])));
+await as(matchUsers[3], () => q(`select public.set_team_match_opt_in($1, false)`, [matchEventId]));
+await as(org, () => tryq('stale preview cannot be confirmed (should fail)', q(`select public.confirm_team_match($1)`, [oldMatchPreview[0].preview_id])));
+await as(matchUsers[3], () => q(`select public.set_team_match_opt_in($1, true)`, [matchEventId]));
+const currentMatchPreview = await as(org, () => q(`select * from public.preview_team_matches($1)`, [matchEventId]));
+await as(null, () => tryq('anonymous cannot confirm team matches (should fail)', q(`select public.confirm_team_match($1)`, [currentMatchPreview[0].preview_id])));
+const createdGroups = await as(org, () => q(`select public.confirm_team_match($1) as n`, [currentMatchPreview[0].preview_id]));
+if (createdGroups[0].n !== 2) throw new Error(`Expected two confirmed teams, got ${createdGroups[0].n}.`);
+const matchedTeamRows = await q(`select t.name, count(tm.user_id)::int as members from public.teams t join public.team_members tm on tm.team_id=t.id where t.event_id=$1 group by t.id order by t.name`, [matchEventId]);
+if (matchedTeamRows.length !== 2 || matchedTeamRows.some((t) => t.members !== 2)) throw new Error(`Confirmed groups are not within the event team size: ${JSON.stringify(matchedTeamRows)}`);
+const remainingMatchOptIns = await q(`select count(*)::int as n from public.team_match_optins where event_id=$1`, [matchEventId]);
+if (remainingMatchOptIns[0].n !== 0) throw new Error('Matched attendees must be removed from the opt-in list.');
+await as(org, () => tryq('organiser cannot confirm a preview twice (should fail)', q(`select public.confirm_team_match($1)`, [currentMatchPreview[0].preview_id])));
+console.log('  ok   auto-match opt-in, skill-balanced preview, stale-plan checks and organiser confirmation');
+
+// project submissions: only event team members may write, organisers can review and public pages show submitted entries.
+const submissionTeam = await q(`select tm.team_id, tm.user_id from public.team_members tm
+  where tm.event_id=$1 and tm.user_id=$2`, [matchEventId, matchUsers[0]]);
+if (!submissionTeam.length) throw new Error('Auto-match fixture should have placed the submitter on a team.');
+const otherTeamUser = (await q(`select user_id from public.team_members where event_id=$1 and team_id<>$2 limit 1`, [matchEventId, submissionTeam[0].team_id]))[0].user_id;
+await as(matchUsers[4], () => tryq('waitlisted attendee cannot save a project (should fail)', q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8)`, [matchEventId, 'Demo App', 'A short pitch', '', '', '', [], false])));
+const projectArgs = [matchEventId, 'Campus Connect', 'Find your next project teammate.', 'A simple student networking app built during the hackathon.', 'https://github.com/uwl/campus-connect', 'https://campus-connect.example', ['Svelte', 'Supabase']];
+await as(matchUsers[0], () => q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8)`, [...projectArgs, false]));
+const savedProject = await as(matchUsers[0], () => q(`select public.my_team_submission($1) as project`, [matchEventId]));
+if (savedProject[0].project.status !== 'draft') throw new Error('Saving without submit should leave a draft.');
+await as(matchUsers[0], () => q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8)`, [...projectArgs, true]));
+const otherTeamProject = await as(otherTeamUser, () => q(`select public.my_team_submission($1) as project`, [matchEventId]));
+if (otherTeamProject[0].project !== null) throw new Error('A different team must not receive another team’s private project draft.');
+await as(null, () => tryq('anonymous cannot read a team project draft (should fail)', q(`select public.my_team_submission($1)`, [matchEventId])));
+const managedProjects = await as(org, () => q(`select * from public.event_submissions($1)`, [matchEventId]));
+if (managedProjects.length !== 1 || managedProjects[0].team_id !== submissionTeam[0].team_id || managedProjects[0].status !== 'submitted') throw new Error('Organiser should see the team’s submitted project.');
+await as(null, () => tryq('anonymous cannot browse organiser submissions (should fail)', q(`select * from public.event_submissions($1)`, [matchEventId])));
+const publicProjects = await as(null, () => q(`select * from public.public_event_submissions($1)`, [matchEventId]));
+if (publicProjects.length !== 1 || publicProjects[0].title !== 'Campus Connect') throw new Error('Public showcase should list submitted projects only.');
+await as(matchUsers[0], () => tryq('project links must use HTTPS (should fail)', q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8)`, [matchEventId, 'Bad link', 'A useful short pitch', '', 'http://example.com', '', [], true])));
+console.log('  ok   project drafts, approved-member access, organiser review and public submitted-project showcase');

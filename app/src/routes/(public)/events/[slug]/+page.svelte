@@ -6,7 +6,7 @@
 	import { ago, fDate, fTime, fWhen, isLive, isPast, plural, download } from '$lib/format';
 	import { errText, mediaUrl } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { Announcement, Checkpoint, Criterion, Registration, Ticket, UwlEvent } from '$lib/types';
+	import type { Announcement, Checkpoint, Criterion, PublicSubmission, Registration, Ticket, UwlEvent } from '$lib/types';
 	import Cover from '$lib/components/Cover.svelte';
 	import TypeTag from '$lib/components/TypeTag.svelte';
 	import Modal from '$lib/components/Modal.svelte';
@@ -23,6 +23,7 @@
 	let anns = $state<Announcement[]>([]);
 	let cps = $state<Checkpoint[]>([]);
 	let crit = $state<Criterion[]>([]);
+	let showcase = $state<PublicSubmission[]>([]);
 
 	let regOpen = $state(false);
 	let ticketOpen = $state(false);
@@ -39,16 +40,18 @@
 			e = await api.eventBySlug(slug);
 			if (!e) return;
 			const id = e.id;
-			const [g, a, c, k] = await Promise.all([
+			const [g, a, c, k, projects] = await Promise.all([
 				api.going([id]),
 				api.announcements(id).catch(() => []),
 				isCompetition(e.type) ? api.checkpoints(id) : Promise.resolve([]),
-				isCompetition(e.type) ? api.criteria(id) : Promise.resolve([])
+				isCompetition(e.type) ? api.criteria(id) : Promise.resolve([]),
+				isCompetition(e.type) ? api.publicEventSubmissions(id) : Promise.resolve([])
 			]);
 			taken = g[id] ?? 0;
 			anns = a;
 			cps = c;
 			crit = k;
+			showcase = projects;
 		} catch (x) {
 			error = errText(x);
 		} finally {
@@ -269,6 +272,26 @@
 				</section>
 			{/if}
 
+			{#if isCompetition(e.type) && showcase.length}
+				<section class="sec" aria-labelledby="showcase-heading">
+						<h2 class="h3" id="showcase-heading">Project showcase</h2>
+						<div class="showcase-grid">
+							{#each showcase as project (`${project.team_name}-${project.title}`)}
+								<article class="card stack">
+									<div><p class="note">{project.team_name}</p><h3 class="h4">{project.title}</h3></div>
+									<p><b>{project.tagline}</b></p>
+									{#if project.description}<p class="small prose">{project.description}</p>{/if}
+									{#if project.technologies.length}<div class="tags">{#each project.technologies as tech (`${project.title}-${tech}`)}<span class="tag grey">{tech}</span>{/each}</div>{/if}
+									<div class="row">
+										{#if project.demo_url}<a class="btn sm pri" href={project.demo_url} target="_blank" rel="noopener noreferrer">View demo</a>{/if}
+										{#if project.repository_url}<a class="btn sm" href={project.repository_url} target="_blank" rel="noopener noreferrer">View code</a>{/if}
+									</div>
+								</article>
+							{/each}
+						</div>
+				</section>
+			{/if}
+
 			{#if isCompetition(e.type) && auth.user && active?.status === 'approved'}
 				<section class="sec" id="team-management" aria-labelledby="team-heading">
 					<h2 class="h3" id="team-heading">Your team</h2>
@@ -371,6 +394,8 @@
 	.sp { display: flex; gap: 12px; align-items: center; }
 	.sp span { display: flex; flex-direction: column; line-height: 1.3; }
 	.sp small { color: var(--mute); }
+	.showcase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+	.prose { white-space: pre-line; }
 	.anns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 	.anns li { padding: 14px 16px; border-radius: var(--r); background: var(--skyl); }
 	.side { position: sticky; top: 92px; }

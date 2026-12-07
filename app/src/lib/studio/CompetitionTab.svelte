@@ -188,7 +188,7 @@
 		<div><button class="btn sm" type="button" onclick={() => crs.push({ name: '', description: '', weight: 25 })}>Add a criterion</button></div>
 	</section>
 
-	<p class="notice">Team formation, project submissions and scoring tools build on these settings and are coming in the next version.</p>
+	<p class="notice">Team formation is available on the event page. Confirmed team members can save project drafts and submit them before the deadline; organisers can review entries in the Submissions tab.</p>
 </div>
 
 <style>

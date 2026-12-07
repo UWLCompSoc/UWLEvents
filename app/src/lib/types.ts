@@ -207,3 +207,44 @@ export interface EventTeam {
 	my_request_status: TeamRequestStatus | null;
 	join_requests: TeamJoinRequest[];
 }
+export interface TeamMatchPerson {
+	user_id: string;
+	full_name: string;
+	skills: string[];
+}
+export interface TeamMatchGroup {
+	members: TeamMatchPerson[];
+}
+export interface TeamMatchPreview {
+	preview_id: string;
+	plan: TeamMatchGroup[];
+}
+export interface TeamSubmission {
+	id: string;
+	event_id: string;
+	team_id: string;
+	title: string;
+	tagline: string;
+	description: string;
+	repository_url: string;
+	demo_url: string;
+	technologies: string[];
+	status: 'draft' | 'submitted';
+	submitted_at: string | null;
+	updated_at: string;
+}
+export interface ManagedSubmission extends Omit<TeamSubmission, 'id' | 'event_id'> {
+	submission_id: string;
+	event_id: string;
+	team_name: string;
+}
+export interface PublicSubmission {
+	team_name: string;
+	title: string;
+	tagline: string;
+	description: string;
+	repository_url: string;
+	demo_url: string;
+	technologies: string[];
+	submitted_at: string;
+}

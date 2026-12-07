@@ -24,10 +24,12 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Installable PWA app shell: event and Studio routes load offline after first visit; check-in uses the locally saved event and guest roster
 - Updates to everyone, confirmed guests or the waitlist
 - **Competition setup** for hackathons and competitions: each organiser sets the maximum team size, submission deadline, checkpoints and weighted judging criteria. None of it is hard-coded
+- **Auto-match teams**: attendees opt in, then organisers review a skill-balanced preview before creating teams
+- **Project submissions**: teams save drafts and submit a project before the deadline; organisers review entries in Studio and submitted projects appear on the public event page
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 
-Not in v1 yet, but in the prototype: team auto-matching, project submissions, judging and scoring, people's choice voting, live Q&A and polls, the live screen, Open Badges certificates, email delivery.
+Still to build: judging and scoring, people's choice voting, live Q&A and polls, the live screen, Open Badges certificates, email delivery.
 
 ## Run it locally
 

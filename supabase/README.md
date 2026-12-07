@@ -22,6 +22,8 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `07_luma_guests.sql` | Secure Luma CSV guest import and verified sign-in matching | Yes, after `05` (and `06` if used) |
 | `08_calendar_feeds.sql` | Public and private calendar feed access with resettable user tokens | Yes, after `07` |
 | `09_teams.sql` | Hackathon and competition teams, invite links, join requests and capacity-safe membership | Yes, after `08` |
+| `10_team_auto_match.sql` | Attendee opt-in, skill-balanced previews and organiser-confirmed team creation | Yes, after `09` |
+| `11_team_submissions.sql` | Team project drafts, deadline-aware submissions and public showcase | Yes, after `10` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
@@ -36,6 +38,10 @@ To remove the demo events later:
 ```sql
 delete from public.events where slug like 'demo-%';
 ```
+
+After `09_teams.sql`, run `10_team_auto_match.sql` to enable attendee opt-in and organiser-reviewed team matching. Existing projects that have already run `01` through `09` should run only `10_team_auto_match.sql`. Organisers can preview a skill-balanced grouping and confirm it; attendees are assigned only if they opted in and still have a confirmed place.
+
+After `10_team_auto_match.sql`, run `11_team_submissions.sql` to let confirmed team members save and submit a project before the event deadline. Existing projects that have already run `01` through `10` should run only `11_team_submissions.sql`. Organisers can review drafts and submissions in Studio. Submitted projects appear on the public event page.
 
 ## 3. Connect the app
 

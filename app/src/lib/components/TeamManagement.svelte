@@ -5,6 +5,7 @@
 	import { auth } from '$lib/auth.svelte';
 	import { errText } from '$lib/supabase';
 	import type { EventTeam, UwlEvent } from '$lib/types';
+	import TeamProjectSubmission from '$lib/components/TeamProjectSubmission.svelte';
 
 	let { e }: { e: UwlEvent } = $props();
 	let teams = $state<EventTeam[]>([]);
@@ -17,13 +18,15 @@
 	let skills = $state('');
 	let code = $state('');
 	let nextCaptain = $state('');
+	let matchOptIn = $state(false);
 
 	const mine = $derived(teams.find((t) => t.members.some((m) => m.user_id === auth.user?.id)) ?? null);
 	const myRequest = $derived(teams.find((t) => t.my_request_status === 'pending') ?? null);
 
 	async function refresh() {
-		const next = await api.eventTeams(e.id);
+		const [next, optedIn] = await Promise.all([api.eventTeams(e.id), api.teamMatchOptIn(e.id)]);
 		teams = next;
+		matchOptIn = optedIn;
 		const own = next.find((t) => t.members.some((m) => m.user_id === auth.user?.id));
 		if (own) {
 			teamName = own.name;
@@ -159,9 +162,18 @@
 				}}>Leave team</button>
 			{/if}
 		</div>
+		<TeamProjectSubmission {e} />
 	</div>
 {:else}
 	<div class="stack">
+		<div class="card stack">
+			<div><h3 class="h3">Auto-match</h3><p class="small muted">Opt in if you don’t have a team. The organiser can preview a skill-balanced grouping and confirm it; no team is created until they do.</p></div>
+			<div class="row">
+				<span class="tag {matchOptIn ? 'ok' : 'grey'}">{matchOptIn ? 'Opted in' : 'Not opted in'}</span>
+				<button class="btn sm {matchOptIn ? '' : 'pri'}" type="button" disabled={busy} aria-pressed={matchOptIn}
+					onclick={() => run(() => api.setTeamMatchOptIn(e.id, !matchOptIn), matchOptIn ? 'You’re no longer opted in to team matching.' : 'You’re opted in to team matching.')}>{matchOptIn ? 'Opt out' : 'Opt in'}</button>
+			</div>
+		</div>
 		<div class="grid g2">
 			<form class="card stack" onsubmit={create}>
 				<h3 class="h3">Create a team</h3>

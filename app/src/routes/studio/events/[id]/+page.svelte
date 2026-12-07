@@ -15,8 +15,10 @@
 	import AnnouncementsTab from '$lib/studio/AnnouncementsTab.svelte';
 	import CompetitionTab from '$lib/studio/CompetitionTab.svelte';
 	import SettingsTab from '$lib/studio/SettingsTab.svelte';
+	import TeamMatchingTab from '$lib/studio/TeamMatchingTab.svelte';
+	import SubmissionsTab from '$lib/studio/SubmissionsTab.svelte';
 
-	type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements' | 'competition' | 'settings';
+	type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements' | 'teams' | 'submissions' | 'competition' | 'settings';
 
 	let e = $state<UwlEvent | null>(null);
 	let stats = $state<ManagedEvent | null>(null);
@@ -61,6 +63,8 @@
 			{ k: 'checkin', label: 'Check-in' },
 			{ k: 'announcements', label: 'Updates' }
 		];
+		if (isCompetition(e.type)) t.push({ k: 'teams', label: 'Teams' });
+		if (isCompetition(e.type)) t.push({ k: 'submissions', label: 'Submissions' });
 		if (isCompetition(e.type)) t.push({ k: 'competition', label: 'Competition setup' });
 		t.push({ k: 'settings', label: 'Settings' });
 		return t;
@@ -165,6 +169,10 @@
 			<CheckinTab {e} />
 		{:else if tab === 'announcements'}
 			<AnnouncementsTab {e} />
+		{:else if tab === 'teams'}
+			<TeamMatchingTab {e} />
+		{:else if tab === 'submissions'}
+			<SubmissionsTab {e} />
 		{:else if tab === 'competition'}
 			<CompetitionTab {e} onchange={updated} />
 		{:else if tab === 'settings'}
