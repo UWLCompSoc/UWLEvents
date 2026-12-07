@@ -54,7 +54,7 @@ a { color: var(--link); }
 img, svg { max-width: 100%; }
 button { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
-:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--blue); color: #fff; padding: 8px 14px; border-radius: 8px; z-index: 100; }
@@ -101,6 +101,7 @@ input, select, textarea {
 	border: 1px solid var(--line2); background: var(--card); color: var(--ink); min-height: 44px;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px var(--focus); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 textarea { min-height: 110px; resize: vertical; }
 input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-height: 20px; accent-color: var(--blue); padding: 0; flex: none; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; font-size: 15px; margin-bottom: 10px; }
@@ -155,7 +156,7 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 
 .tabsbar { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 22px; overflow-x: auto; scrollbar-width: none; }
 .tabsbar a, .tabsbar button { border: 0; background: none; padding: 12px 14px; font-weight: 600; color: var(--mute); cursor: pointer; white-space: nowrap; min-height: 46px; text-decoration: none; flex: none; font-size: 15px; }
-.tabsbar [aria-current='page'], .tabsbar [aria-selected='true'] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
+.tabsbar [aria-current='page'], .tabsbar [aria-selected='true'], .tabsbar [aria-pressed='true'] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
 
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -191,6 +192,15 @@ tbody tr:hover td { background: color-mix(in srgb, var(--surf) 60%, transparent)
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--line2); border-top-color: var(--blue); animation: spin 0.8s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .loading { display: grid; place-items: center; padding: 64px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}
 
 /* ---------- date box (agenda rows, tickets) ---------- */
 .datebox { width: 56px; height: 58px; border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line2); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; box-shadow: inset 0 3px 0 var(--c); flex: none; }

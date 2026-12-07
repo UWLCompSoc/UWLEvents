@@ -12,8 +12,18 @@
 	onMount(() => {
 		initTheme();
 		initAuth();
+		if ('serviceWorker' in navigator) {
+			navigator.serviceWorker.register('/service-worker.js').catch(() => {
+				// The app remains usable when a browser or static host blocks service workers.
+			});
+		}
 	});
 </script>
+
+<svelte:head>
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<meta name="theme-color" content="#0055a3" />
+</svelte:head>
 
 <a class="skip" href="#main">Skip to content</a>
 {#if configured}

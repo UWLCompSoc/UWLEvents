@@ -31,8 +31,15 @@
 			const [ev, all] = await Promise.all([api.eventById(id), api.managedEvents()]);
 			e = ev;
 			stats = all.find((m) => m.id === id) ?? null;
+			if (stats) localStorage.setItem(`uwl-offline-event-${id}`, JSON.stringify({ event: ev, stats }));
 		} catch (x) {
-			error = errText(x);
+			try {
+				const cached = JSON.parse(localStorage.getItem(`uwl-offline-event-${id}`) ?? 'null');
+				if (cached?.event?.id === id && cached?.stats?.id === id) {
+					e = cached.event;
+					stats = cached.stats;
+				} else error = errText(x);
+			} catch { error = errText(x); }
 		} finally {
 			loading = false;
 		}
@@ -113,15 +120,15 @@
 	</div>
 
 	{#if tabs.length > 1}
-		<div class="tabsbar" role="tablist">
+		<div class="tabsbar" role="group" aria-label="Event sections">
 			{#each tabs as t}
-				<button role="tab" type="button" aria-selected={tab === t.k} onclick={() => go(t.k)}>{t.label}</button>
+				<button type="button" aria-pressed={tab === t.k} onclick={() => go(t.k)}>{t.label}</button>
 			{/each}
 		</div>
 	{/if}
 
 	{#key e.id}
-	<div role="tabpanel">
+	<div>
 		{#if tab === 'overview'}
 			<div class="grid g4 kpis">
 				<div class="card kpi"><span>Confirmed</span><b>{stats.approved}<small> / {e.capacity}</small></b><div class="bar"><i style="width:{fill}%"></i></div></div>

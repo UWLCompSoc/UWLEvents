@@ -88,6 +88,6 @@
 	.prev.logo { aspect-ratio: 1; max-width: 160px; }
 	.prev img { width: 100%; height: 100%; object-fit: contain; }
 	label.btn { cursor: pointer; }
-	label.btn:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+	label.btn:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
 	@media (max-width: 700px) { .media { grid-template-columns: 1fr; } }
 </style>

@@ -140,14 +140,14 @@
 				<span class="num">{n + 1}</span>
 				<div class="grow stack tight">
 					<div class="grid g2">
-						<input aria-label="Checkpoint title" placeholder="Title" maxlength="120" bind:value={c.title} />
-						<input aria-label="Due" type="datetime-local" bind:value={c.due} />
+						<input aria-label="Checkpoint {n + 1} title" placeholder="Title" maxlength="120" bind:value={c.title} />
+						<input aria-label="Checkpoint {n + 1} due date and time" type="datetime-local" bind:value={c.due} />
 					</div>
-					<input aria-label="What teams should have done" placeholder="What teams should have done by then (optional)" maxlength="500" bind:value={c.description} />
+					<input aria-label="Checkpoint {n + 1}: what teams should have done" placeholder="What teams should have done by then (optional)" maxlength="500" bind:value={c.description} />
 				</div>
 				<div class="acts">
-					<button class="btn xs pri" type="button" onclick={() => saveCheckpoint(c, n)}>{c.id ? 'Save' : 'Add'}</button>
-					<button class="btn xs ghost" type="button" onclick={() => removeCheckpoint(c, n)}>{c.id ? 'Delete' : 'Discard'}</button>
+					<button class="btn xs pri" type="button" aria-label="{c.id ? 'Save' : 'Add'} checkpoint {n + 1}" onclick={() => saveCheckpoint(c, n)}>{c.id ? 'Save' : 'Add'}</button>
+					<button class="btn xs ghost" type="button" aria-label="{c.id ? 'Delete' : 'Discard'} checkpoint {n + 1}" onclick={() => removeCheckpoint(c, n)}>{c.id ? 'Delete' : 'Discard'}</button>
 				</div>
 			</div>
 		{/each}
@@ -168,14 +168,14 @@
 				<span class="num">{total ? Math.round(((Number(c.weight) || 0) / total) * 100) : 0}%</span>
 				<div class="grow stack tight">
 					<div class="crit-row">
-						<input aria-label="Criterion name" placeholder="Name, e.g. Impact" maxlength="80" bind:value={c.name} />
-						<input aria-label="Weight" type="number" min="1" max="100" bind:value={c.weight} />
+						<input aria-label="Criterion {n + 1} name" placeholder="Name, e.g. Impact" maxlength="80" bind:value={c.name} />
+						<input aria-label="Criterion {n + 1} weight" type="number" min="1" max="100" bind:value={c.weight} />
 					</div>
-					<input aria-label="What judges look for" placeholder="What judges look for (optional)" maxlength="500" bind:value={c.description} />
+					<input aria-label="Criterion {n + 1}: what judges look for" placeholder="What judges look for (optional)" maxlength="500" bind:value={c.description} />
 				</div>
 				<div class="acts">
-					<button class="btn xs pri" type="button" onclick={() => saveCriterion(c, n)}>{c.id ? 'Save' : 'Add'}</button>
-					<button class="btn xs ghost" type="button" onclick={() => removeCriterion(c, n)}>{c.id ? 'Delete' : 'Discard'}</button>
+					<button class="btn xs pri" type="button" aria-label="{c.id ? 'Save' : 'Add'} criterion {n + 1}" onclick={() => saveCriterion(c, n)}>{c.id ? 'Save' : 'Add'}</button>
+					<button class="btn xs ghost" type="button" aria-label="{c.id ? 'Delete' : 'Discard'} criterion {n + 1}" onclick={() => removeCriterion(c, n)}>{c.id ? 'Delete' : 'Discard'}</button>
 				</div>
 			</div>
 		{/each}

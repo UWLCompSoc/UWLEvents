@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 
 	let { open = $bindable(false), title, wide = false, children }: { open: boolean; title: string; wide?: boolean; children: Snippet } = $props();
+	const titleId = `modal-title-${++modalSequence}`;
 	let dlg = $state<HTMLDialogElement | undefined>();
 
 	$effect(() => {
@@ -12,18 +13,22 @@
 	});
 </script>
 
+<script module lang="ts">
+	let modalSequence = 0;
+</script>
+
 <dialog
 	bind:this={dlg}
 	class:wide
-	aria-labelledby="modal-title"
+	aria-labelledby={titleId}
 	onclose={() => (open = false)}
 	onclick={(e) => { if (e.target === dlg) open = false; }}
 >
 	{#if open}
 		<div class="in">
 			<div class="hd">
-				<h2 id="modal-title">{title}</h2>
-				<button class="icon-btn" type="button" aria-label="Close" onclick={() => (open = false)}>✕</button>
+				<h2 id={titleId}>{title}</h2>
+				<button class="icon-btn" type="button" aria-label="Close dialog" onclick={() => (open = false)}>✕</button>
 			</div>
 			{@render children()}
 		</div>

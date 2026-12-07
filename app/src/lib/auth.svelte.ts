@@ -11,10 +11,16 @@ export const auth = $state({
 
 let started = false;
 let loadingFor: string | null = null;
+const offlineAuthKey = (id: string) => `uwl-offline-auth-${id}`;
 
 async function load(user: User | null) {
 	auth.user = user;
 	if (!user) {
+		if (typeof localStorage !== 'undefined') {
+			for (const key of Object.keys(localStorage)) {
+				if (key.startsWith('uwl-offline-auth-') || key.startsWith('uwl-offline-event-')) localStorage.removeItem(key);
+			}
+		}
 		auth.profile = null;
 		auth.roles = [];
 		loadingFor = null;
@@ -27,8 +33,26 @@ async function load(user: User | null) {
 		supabase.from('members').select('id,user_id,role,host_id,event_id,host:hosts(name)').eq('user_id', user.id)
 	]);
 	if (loadingFor !== user.id) return;
-	auth.profile = (p.data as Profile) ?? null;
-	auth.roles = (r.data as unknown as Member[]) ?? [];
+	const key = offlineAuthKey(user.id);
+	let cached: { profile: Profile | null; roles: Member[] } | null = null;
+	try { cached = JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { /* ignore invalid local cache */ }
+	if (!p.error && !r.error) {
+		auth.profile = (p.data as Profile) ?? null;
+		auth.roles = (r.data as unknown as Member[]) ?? [];
+		const profile = auth.profile;
+		localStorage.setItem(key, JSON.stringify({
+			profile: profile ? { id: profile.id, full_name: profile.full_name } : null,
+			roles: auth.roles
+		}));
+	} else {
+		const fallbackProfile = cached?.profile as Pick<Profile, 'id' | 'full_name'> | null | undefined;
+		auth.profile = !p.error ? (p.data as Profile) ?? null : fallbackProfile ? {
+			id: fallbackProfile.id, email: null, full_name: fallbackProfile.full_name,
+			university: '', course: '', year_of_study: '', skills: [], is_uwl: false,
+			networking_opt_in: false, calendar_feed_token: null
+		} : null;
+		auth.roles = !r.error ? (r.data as unknown as Member[]) ?? [] : cached?.roles ?? [];
+	}
 }
 
 export async function initAuth() {

@@ -20,6 +20,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Registrations: confirm, waitlist or decline people, search them, export to CSV
 - Import a Luma guest-list CSV, issuing tickets to verified accounts and matching other guests when they verify their email
 - Check-in: camera QR scanner, typed codes and guest search. Keeps working offline and syncs when the connection is back
+- Installable PWA app shell: event and Studio routes load offline after first visit; check-in uses the locally saved event and guest roster
 - Updates to everyone, confirmed guests or the waitlist
 - **Competition setup** for hackathons and competitions: each organiser sets the maximum team size, submission deadline, checkpoints and weighted judging criteria. None of it is hard-coded
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
@@ -47,6 +48,8 @@ npm run check     # type and accessibility checks
 npm run build     # static site in build/
 npm run preview   # serve the build locally
 ```
+
+The build generates a service worker that caches the app shell and route bundles. Browsers can offer **Install app** or **Add to Home Screen** after the first online visit. Offline check-in requires the organiser to open the event and load its guest list while online first; queued scans remain on that device until they sync. The service worker does not cache Supabase requests. Signing out clears the locally cached Studio role and event metadata; the existing check-in roster and queued scans remain on that device so they are not lost before syncing.
 
 ## Deploy
 

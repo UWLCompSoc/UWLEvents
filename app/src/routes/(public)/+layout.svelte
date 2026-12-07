@@ -9,6 +9,7 @@
 
 	let { children }: { children: Snippet } = $props();
 	let menu = $state(false);
+	let accountButton = $state<HTMLButtonElement | undefined>();
 
 	const links = [
 		{ href: '/', label: 'Home' },
@@ -24,7 +25,10 @@
 	}
 </script>
 
-<svelte:window onclick={(e) => { if (menu && !(e.target as Element).closest('.me')) menu = false; }} />
+<svelte:window
+	 onclick={(e) => { if (menu && !(e.target as Element).closest('.me')) menu = false; }}
+	 onkeydown={(e) => { if (e.key === 'Escape' && menu) { menu = false; accountButton?.focus(); } }}
+/>
 
 <header class="nav">
 	<div class="wrap in">
@@ -51,17 +55,17 @@
 			{:else if auth.user}
 				{#if hasStudio()}<a class="btn sm" href="/studio">Studio</a>{/if}
 				<div class="me">
-					<button class="mebtn" type="button" aria-expanded={menu} aria-haspopup="menu" onclick={() => (menu = !menu)}>
+					<button bind:this={accountButton} class="mebtn" type="button" aria-expanded={menu} aria-controls={menu ? 'account-menu' : undefined} onclick={() => (menu = !menu)}>
 						<Avatar name={displayName()} size="sm" />
 						<span class="sr">Account menu</span>
 					</button>
 					{#if menu}
-						<div class="menu" role="menu">
+						<div class="menu" id="account-menu">
 							<div class="who"><b>{displayName()}</b><small>{auth.user.email}</small></div>
-							<a role="menuitem" href="/my" onclick={() => (menu = false)}>My tickets</a>
-							<a role="menuitem" href="/profile" onclick={() => (menu = false)}>Profile</a>
-							{#if hasStudio()}<a role="menuitem" href="/studio" onclick={() => (menu = false)}>Studio</a>{/if}
-							<button role="menuitem" type="button" onclick={out}>Sign out</button>
+							<a href="/my" onclick={() => (menu = false)}>My tickets</a>
+							<a href="/profile" onclick={() => (menu = false)}>Profile</a>
+							{#if hasStudio()}<a href="/studio" onclick={() => (menu = false)}>Studio</a>{/if}
+							<button type="button" onclick={out}>Sign out</button>
 						</div>
 					{/if}
 				</div>
