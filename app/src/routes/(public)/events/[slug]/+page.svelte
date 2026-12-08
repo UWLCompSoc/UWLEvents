@@ -4,7 +4,7 @@
 	import { auth, canPublishFor, displayName, refreshProfile } from '$lib/auth.svelte';
 	import { MODES, REG_STATUS, STATUS, isCompetition } from '$lib/eventTypes';
 	import { ago, fDate, fTime, fWhen, isLive, isPast, plural, download } from '$lib/format';
-	import { errText, mediaUrl } from '$lib/supabase';
+	import { errText, mediaUrl, providers } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
 	import type { Announcement, Checkpoint, Criterion, PeopleChoiceTally, PublicSubmission, Registration, Ticket, UwlEvent } from '$lib/types';
 	import Cover from '$lib/components/Cover.svelte';
@@ -379,7 +379,7 @@
 					<span class="spinner"></span>
 				{:else if !auth.user}
 					<a class="btn pri block" href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in to register</a>
-					<p class="small muted">{isUniversityMode ? 'Use your university account, or a personal one if you’re a guest.' : 'Sign in with a personal account to get your free ticket.'}</p>
+					<p class="small muted">{isUniversityMode ? 'Use your university account, or a personal one if you’re a guest.' : providers.includes('azure') ? 'Use a personal account or your University Microsoft account to get a free ticket.' : 'Sign in with a personal account to get your free ticket.'}</p>
 				{:else}
 					<button class="btn pri block" type="button" onclick={() => (regOpen = true)}>
 						{left ? (e.requires_approval && !(e.auto_approve_uwl && auth.profile?.is_uwl) ? 'Request a place' : 'Get a free ticket') : 'Join the waitlist'}

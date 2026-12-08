@@ -47,7 +47,7 @@ Email requires migration `18_email_delivery.sql` and a deployed Cloudflare Worke
 
 ### Community or University mode
 
-The event scope defaults to the University of West London, with the Computing Society shown as the independent operator. Set `PUBLIC_ORGANISATION_NAME`, optionally `PUBLIC_PLATFORM_NAME`, and `PUBLIC_BRAND_LOGO_URL` for the operator identity. Keep `PUBLIC_ORGANISATION_MODE=society` while community operated. After University approval, set `PUBLIC_ORGANISATION_MODE=university`, configure the approved organisation name/platform name/logo, and add `azure` to `PUBLIC_AUTH_PROVIDERS` after Microsoft Entra is connected in Supabase. Match the organisation name in the calendar Worker, badge issuer (`BADGE_ISSUER_NAME`) and mail Worker (`EMAIL_ORGANISATION_NAME`). These are public display settings; never place credentials in them.
+The event scope defaults to the University of West London, with the Computing Society shown as the independent operator. Set `PUBLIC_ORGANISATION_NAME`, optionally `PUBLIC_PLATFORM_NAME`, and `PUBLIC_BRAND_LOGO_URL` for the operator identity. Keep `PUBLIC_ORGANISATION_MODE=society` while community operated. University Microsoft sign-in can be enabled separately by adding `azure` to `PUBLIC_AUTH_PROVIDERS` after Microsoft Entra is configured in Supabase; this does not change the operator identity or branding. After University approval, set `PUBLIC_ORGANISATION_MODE=university` and configure the approved organisation name/platform name/logo. Match the organisation name in the calendar Worker, badge issuer (`BADGE_ISSUER_NAME`) and mail Worker (`EMAIL_ORGANISATION_NAME`). These are public display settings; never place credentials in them.
 
 ## Run it locally
 

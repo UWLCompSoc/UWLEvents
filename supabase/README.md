@@ -113,7 +113,7 @@ UWL IT registers an app in **Microsoft Entra ID**:
 - Redirect URI (Web): the Supabase callback URL above.
 - They share the **Application (client) ID**, a **client secret**, and the tenant URL `https://login.microsoftonline.com/<tenant-id>`.
 
-Enter these on Supabase's **Azure** provider page, then add `azure` to `PUBLIC_AUTH_PROVIDERS` in the app.
+Enter these on Supabase's **Azure** provider page. For UWL-only sign-in, set its Azure Tenant URL to `https://login.microsoftonline.com/<tenant-id>`. Then add `azure` to `PUBLIC_AUTH_PROVIDERS` in Vercel and redeploy. This enables University Microsoft sign-in while keeping `PUBLIC_ORGANISATION_MODE=society` and the Computing Society operator branding. UWL IT approval and the Entra app credentials are required; adding the provider does not grant an attendee or organiser role in the platform.
 
 ## 5. Make yourself an admin
 
