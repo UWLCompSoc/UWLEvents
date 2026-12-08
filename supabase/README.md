@@ -30,6 +30,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `15_networking_careers_passport.sql` | Event opt-in attendee directories, careers-fair meeting requests and a check-in-backed skills passport | Yes, after `14` |
 | `16_feedback_recaps_leaderboard.sql` | Private attendee feedback, public recaps, opt-in seasonal leaderboard and revocable passport links | Yes, after `15` |
 | `17_open_badges.sql` | Private Open Badges credential storage, learner downloads and organiser/learner revocation | Yes, after `16` |
+| `18_email_delivery.sql` | Transactional email outbox, opt-in announcements and scoped delivery statistics | Yes, after `17` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
@@ -60,6 +61,8 @@ After `14_live_q_and_a_polls.sql`, run `15_networking_careers_passport.sql`. Exi
 After `15_networking_careers_passport.sql`, run `16_feedback_recaps_leaderboard.sql`. Existing projects that have already run `01` through `15` should run only this file. Checked-in attendees can leave anonymous post-event feedback; event organisers can review it and add a summary to the automatically generated recap page. The academic-year leaderboard only includes people who opted in. Public passport links require separate opt-in and can be revoked from Profile.
 
 After `16_feedback_recaps_leaderboard.sql`, run `17_open_badges.sql`. Existing projects that have already run `01` through `16` should run only this file. It creates a private table for signed attendance credentials and scoped functions for learners to view/revoke their own credentials and event organisers to review/revoke theirs. Then follow [`../workers/badges/README.md`](../workers/badges/README.md) to deploy the signing Worker and configure its server-side secrets.
+
+After `17_open_badges.sql`, run `18_email_delivery.sql`. Existing projects that have already run `01` through `17` should run only this file. It adds an opt-in for event announcement emails and a restricted outbox for the Microsoft Graph Worker. Registration status messages are transactional; announcement messages are sent only to opted-in attendees. Follow [`../workers/email/README.md`](../workers/email/README.md) for the UWL IT and Cloudflare setup.
 
 ## 3. Connect the app
 
@@ -143,4 +146,4 @@ The anon key is intended for public clients and is protected by the project's ro
 
 ## Personal data
 
-The database stores names, email addresses, course, access or dietary needs, feedback and attendance. Public passports and the leaderboard are separate opt-ins; public passport links can be revoked by the user. Before real students use it, UWL needs a Data Protection Impact Assessment and a privacy notice (build plan step 7). Partner sharing and the attendee directory are opt-in on every registration.
+The database stores names, email addresses, course, access or dietary needs, feedback and attendance. The email outbox also holds recipients and message content until delivery or retry completion; optional event announcement emails require an explicit Profile opt-in. Public passports and the leaderboard are separate opt-ins; public passport links can be revoked by the user. Before real students use it, UWL needs a Data Protection Impact Assessment and a privacy notice (build plan step 7). Partner sharing and the attendee directory are opt-in on every registration.

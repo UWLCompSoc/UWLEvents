@@ -4,7 +4,7 @@
 	import { ago } from '$lib/format';
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { Announcement, Audience, UwlEvent } from '$lib/types';
+	import type { Announcement, Audience, UwlEvent, EventEmailUsage } from '$lib/types';
 
 	let { e }: { e: UwlEvent } = $props();
 	const AUD: Record<Audience, string> = { everyone: 'Everyone (public on the event page)', confirmed: 'Confirmed guests only', waitlist: 'People on the waitlist' };
@@ -13,8 +13,12 @@
 	let body = $state('');
 	let audience = $state<Audience>('confirmed');
 	let busy = $state(false);
+	let mailUsage = $state<EventEmailUsage | null>(null);
 
-	const load = () => api.announcements(e.id).then((a) => (list = a)).catch((x) => toast(errText(x), true));
+	const load = () => {
+		api.announcements(e.id).then((a) => (list = a)).catch((x) => toast(errText(x), true));
+		api.eventEmailUsage(e.id).then((usage) => (mailUsage = usage)).catch(() => (mailUsage = null));
+	};
 	$effect(() => { load(); });
 
 	async function post(ev: SubmitEvent) {
@@ -53,11 +57,12 @@
 			<label for="aa">Who sees it</label>
 			<select id="aa" bind:value={audience}>{#each Object.entries(AUD) as [k, v]}<option value={k}>{v}</option>{/each}</select>
 		</div>
-		<p class="hint">Updates appear on the event page and in each person’s My tickets. Email delivery is planned for a later version.</p>
+		<p class="hint">Updates appear on the event page and in My tickets. Email goes only to attendees who opted in; registration status messages are sent separately.</p>
 		<div><button class="btn pri" type="submit" disabled={busy || !body.trim()}>{busy ? 'Posting…' : 'Post update'}</button></div>
 	</form>
 	<div class="card c6">
 		<h2 class="h3" style="margin-bottom:12px">Sent</h2>
+		{#if mailUsage}<p class="hint" aria-live="polite">Email delivery: {mailUsage.sent_today} sent today · {mailUsage.queued} queued · {mailUsage.failed} failed</p>{/if}
 		{#if list.length}
 			<ul class="list">
 				{#each list as a (a.id)}

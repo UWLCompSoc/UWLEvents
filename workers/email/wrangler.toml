@@ -1,0 +1,14 @@
+name = "uwl-events-email"
+main = "src/index.ts"
+compatibility_date = "2026-12-08"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+SUPABASE_URL = "https://your-project-ref.supabase.co"
+EMAIL_SENDER = "events@uwl.ac.uk"
+PUBLIC_SITE_URL = "https://your-deployed-app.example"
+EMAIL_DAILY_RECIPIENT_LIMIT = "1000"
+EMAIL_BATCH_SIZE = "10"

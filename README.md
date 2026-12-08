@@ -13,7 +13,7 @@ It is built by students and designed to run for **£0 a year** on free tiers plu
 | --- | --- |
 | `app/` | **v1 of the real app**: SvelteKit + Supabase, deployable as a static site. See [`app/README.md`](app/README.md) |
 | `supabase/` | SQL to paste into the Supabase SQL editor, plus setup steps. See [`supabase/README.md`](supabase/README.md) |
-| `workers/` | Cloudflare Workers for calendar feeds and signed Open Badges. See each Worker folder's README |
+| `workers/` | Cloudflare Workers for calendar feeds, signed Open Badges and email delivery. See each Worker folder's README |
 | `prototype/` | The original clickable prototype, kept unchanged as the design reference |
 
 Quick start: set up Supabase with the files in `supabase/`, then follow `app/README.md`.

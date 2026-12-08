@@ -19,6 +19,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Opt-in academic-year skills leaderboard and revocable public passport links, with LinkedIn sharing
 - Automatic recap pages for past events, with optional organiser-written summaries
 - Signed Open Badges 3.0 attendance credentials, public signature verification, LinkedIn profile links and credential revocation
+- Registration status emails and opt-in event announcements through the Microsoft Graph mail Worker
 - Sign in with a Microsoft UWL account (once IT sets it up), GitHub, Google or an email link
 - Light and dark themes. Works on phones
 
@@ -42,7 +43,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 
-Still to build: email delivery.
+Email requires migration `18_email_delivery.sql`, a deployed Cloudflare Worker and a Microsoft Graph app and mailbox approved by UWL IT. See [`../workers/email/README.md`](../workers/email/README.md).
 
 ## Run it locally
 

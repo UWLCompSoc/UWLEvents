@@ -23,6 +23,7 @@ export interface Profile {
 	skills: string[];
 	is_uwl: boolean;
 	networking_opt_in: boolean;
+	event_email_opt_in: boolean;
 	leaderboard_opt_in: boolean;
 	passport_public_opt_in: boolean;
 	calendar_feed_token: string | null;
@@ -341,6 +342,7 @@ export interface SeasonLeader { rank: number; full_name: string; university: str
 export interface PublicPassport { full_name: string; university: string; course: string; event_records: { title: string; slug: string; type: EventType; starts_at: string; checked_in_at: string; skills: string[] }[]; skills: string[] }
 export interface OpenBadgeRow { id: string; event_id: string; event_title: string; issued_at: string; revoked_at: string | null }
 export interface ManagedOpenBadge { id: string; recipient_name: string; issued_at: string; revoked_at: string | null }
+export interface EventEmailUsage { sent_today: number; queued: number; failed: number }
 export interface OpenBadgeCredential {
 	id: string;
 	name: string;

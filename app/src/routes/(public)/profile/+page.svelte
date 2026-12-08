@@ -15,6 +15,7 @@
 	let year = $state('');
 	let skills = $state('');
 	let networking = $state(false);
+	let eventEmailOptIn = $state(false);
 	let leaderboardOptIn = $state(false);
 	let passportPublicOptIn = $state(false);
 	let busy = $state(false);
@@ -44,6 +45,7 @@
 			year = p.year_of_study;
 			skills = (p.skills ?? []).join(', ');
 			networking = p.networking_opt_in;
+			eventEmailOptIn = p.event_email_opt_in;
 			leaderboardOptIn = p.leaderboard_opt_in;
 			passportPublicOptIn = p.passport_public_opt_in;
 		}
@@ -85,7 +87,8 @@
 			course: course.trim(),
 			year_of_study: year,
 			skills: skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20),
-			networking_opt_in: networking
+			networking_opt_in: networking,
+			event_email_opt_in: eventEmailOptIn
 		};
 		const { error } = await supabase.from('profiles').update(patch).eq('id', auth.user.id);
 		busy = false;
@@ -207,6 +210,8 @@
 				</div>
 				<div class="field"><label for="s">Skills <span class="hint">Separate with commas</span></label><input id="s" bind:value={skills} placeholder="Python, UX research, public speaking" /></div>
 				<label class="check"><input type="checkbox" bind:checked={networking} /> Show me in attendee directories at events I go to</label>
+				<label class="check"><input type="checkbox" bind:checked={eventEmailOptIn} /> Email me optional event announcements</label>
+				<p class="hint">Registration status emails are sent separately. You can change this announcement preference here at any time.</p>
 				<label class="check"><input type="checkbox" checked={leaderboardOptIn} onchange={updateLeaderboardOptIn} /> Include me on the public season leaderboard</label>
 				<div><button class="btn pri" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button></div>
 			</form>
@@ -242,7 +247,7 @@
 					{/if}
 					{#if passportError}<p class="hint">The latest attendance record could not be loaded.</p>{/if}
 					<button class="btn sm" type="button" disabled={!passport.length} onclick={downloadPassport}>Download attendance passport</button>
-					<p class="hint">The JSON export records check-ins and event skills. Open Badges support is not available yet.</p>
+					<p class="hint">The JSON export records check-ins and event skills. Open Badges are available below.</p>
 					<div class="share-controls">
 						<label class="check"><input type="checkbox" checked={passportPublicOptIn} disabled={sharingBusy || !passport.length} onchange={updatePublicPassport} /> Create a public passport link</label>
 						<p class="hint">Anyone with the link can see your name, university, course, attended events and skills. Turn it off any time.</p>

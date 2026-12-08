@@ -5,7 +5,7 @@ import type {
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
 	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
 	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
-	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport, OpenBadgeRow, ManagedOpenBadge, OpenBadgeCredential
+	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport, OpenBadgeRow, ManagedOpenBadge, OpenBadgeCredential, EventEmailUsage
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -218,6 +218,11 @@ export async function myAnnouncements(eventIds: string[]): Promise<Announcement[
 
 export async function postAnnouncement(eventId: string, body: string, audience: Audience, userId: string) {
 	must(await supabase.from('announcements').insert({ event_id: eventId, body, audience, created_by: userId }));
+}
+
+export async function eventEmailUsage(eventId: string): Promise<EventEmailUsage> {
+	const rows = must(await supabase.rpc('event_email_usage', { p_event: eventId })) as EventEmailUsage[];
+	return rows[0] ?? { sent_today: 0, queued: 0, failed: 0 };
 }
 
 export async function deleteAnnouncement(id: string) {
