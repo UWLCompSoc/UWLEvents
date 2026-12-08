@@ -27,6 +27,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `12_judging.sql` | Event-scoped judge access, private weighted scorecards, conflicts and normalised results | Yes, after `11` |
 | `13_people_choice.sql` | Approved-attendee quadratic votes with 25 credits per event | Yes, after `12` |
 | `14_live_q_and_a_polls.sql` | Moderated Q&A, attendee polls and public live-screen data | Yes, after `13` |
+| `15_networking_careers_passport.sql` | Event opt-in attendee directories, careers-fair meeting requests and a check-in-backed skills passport | Yes, after `14` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
@@ -51,6 +52,8 @@ After `11_team_submissions.sql`, run `12_judging.sql` to enable event judge invi
 After `12_judging.sql`, run `13_people_choice.sql` to let confirmed attendees vote for submitted projects using 25 quadratic credits per event. Existing projects that have already run `01` through `12` should run only `13_people_choice.sql`. Voting opens when submissions close (or when the event starts if no submission deadline is set) and closes when the event ends.
 
 After `13_people_choice.sql`, run `14_live_q_and_a_polls.sql` to enable attendee Q&A and polls, organiser moderation and the projector live screen. Existing projects that have already run `01` through `13` should run only `14_live_q_and_a_polls.sql`. Organisers open the event's **Live** tab; attendees use Q&A and polls on the public event page; `/live/<event-id>` opens the screen.
+
+After `14_live_q_and_a_polls.sql`, run `15_networking_careers_passport.sql`. Existing projects that have already run `01` through `14` should run only this file. Confirmed attendees can browse profiles that opted into networking, careers-fair organisers can list employers and meeting slots, and attendees can request meetings. The profile page can export check-in history and event skills as JSON; this is a personal export, not a signed Open Badge.
 
 ## 3. Connect the app
 

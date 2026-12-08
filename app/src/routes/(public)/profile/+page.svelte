@@ -2,9 +2,10 @@
 	import { goto } from '$app/navigation';
 	import * as api from '$lib/api';
 	import { auth, refreshProfile, roleSummary } from '$lib/auth.svelte';
-import { calendarFeedBase, errText, supabase } from '$lib/supabase';
+	import { download } from '$lib/format';
+	import { calendarFeedBase, errText, supabase } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { Host, Registration, UwlEvent } from '$lib/types';
+	import type { Host, Registration, UwlEvent, PassportEvent } from '$lib/types';
 	import Avatar from '$lib/components/Avatar.svelte';
 
 	let full_name = $state('');
@@ -23,6 +24,8 @@ import { calendarFeedBase, errText, supabase } from '$lib/supabase';
 	let calendarBusy = $state(false);
 	let calendarError = $state('');
 	let calendarLoadedFor = '';
+	let passport = $state<PassportEvent[]>([]);
+	let passportError = $state(false);
 
 	$effect(() => {
 		if (!auth.ready) return;
@@ -43,6 +46,7 @@ import { calendarFeedBase, errText, supabase } from '$lib/supabase';
 		const uid = auth.user?.id;
 		if (!uid) return;
 		api.myRegistrations(uid).then((r) => (attended = r.filter((x) => x.checked_in_at))).catch(() => {});
+		api.mySkillsPassport().then((r) => { passport = r; }).catch(() => { passportError = true; });
 		Promise.all([api.myFollows(), api.hosts()]).then(([f, h]) => { follows = f; hostList = h; }).catch(() => {});
 	});
 
@@ -95,6 +99,18 @@ import { calendarFeedBase, errText, supabase } from '$lib/supabase';
 			await navigator.clipboard.writeText(ticketFeedUrl);
 			toast('Calendar link copied');
 		} catch (e) { toast(errText(e), true); }
+	}
+
+	function downloadPassport() {
+		if (!auth.profile) return;
+		const record = {
+			format: 'uwl-events-attendance-passport', version: 1, issued_at: new Date().toISOString(),
+			person: { name: auth.profile.full_name, university: auth.profile.university, course: auth.profile.course },
+			issuer: 'UWL Events',
+			statement: 'Attendance records are based on event check-ins. This personal export is not a cryptographically signed credential.',
+			events: passport.map((x) => ({ title: x.event_title, type: x.event_type, starts_at: x.starts_at, checked_in_at: x.checked_in_at, skills: x.skills ?? [] }))
+		};
+		download('uwl-events-attendance-passport.json', JSON.stringify(record, null, 2), 'application/json');
 	}
 
 	async function resetCalendarLink() {
@@ -177,6 +193,9 @@ import { calendarFeedBase, errText, supabase } from '$lib/supabase';
 					{:else}
 						<p class="small muted">Go to an event and get checked in to start your record.</p>
 					{/if}
+					{#if passportError}<p class="hint">The latest attendance record could not be loaded.</p>{/if}
+					<button class="btn sm" type="button" disabled={!passport.length} onclick={downloadPassport}>Download attendance passport</button>
+					<p class="hint">The JSON export records check-ins and event skills. Open Badges support is not available yet.</p>
 				</div>
 				<div class="card">
 					<h2 class="h3">Following</h2>

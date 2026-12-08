@@ -14,6 +14,8 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import TeamManagement from '$lib/components/TeamManagement.svelte';
 	import LiveInteractions from '$lib/components/LiveInteractions.svelte';
+	import EventNetworking from '$lib/components/EventNetworking.svelte';
+	import CareerFairBookings from '$lib/components/CareerFairBookings.svelte';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -227,6 +229,8 @@
 			{/if}
 
 			{#if e.status === 'published'}<LiveInteractions {e} canParticipate={active?.status === 'approved'} />{/if}
+			{#if e.status === 'published' && e.type === 'careers'}<CareerFairBookings {e} confirmed={active?.status === 'approved'} />{/if}
+			{#if e.status === 'published' && auth.user && active?.status === 'approved'}<EventNetworking {e} />{/if}
 
 			{#if paragraphs.length}
 				<section class="sec">

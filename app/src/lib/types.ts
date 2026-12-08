@@ -326,3 +326,9 @@ export interface PublicLiveAnnouncement {
 	body: string;
 	created_at: string;
 }
+
+export interface NetworkingPerson { full_name: string; university: string; course: string; year_of_study: string; skills: string[] }
+export interface CareerBooth { id: string; company_name: string; contact_name: string; description: string; meeting_slots: string[]; capacity_per_slot: number }
+export interface CareerMeeting { id: string; booth_id: string; company_name: string; starts_at: string; note: string; status: 'pending' | 'accepted' | 'declined' | 'cancelled' }
+export interface ManagedCareerMeeting extends CareerMeeting { attendee_name: string; attendee_university: string }
+export interface PassportEvent { event_id: string; event_title: string; event_type: EventType; starts_at: string; checked_in_at: string; skills: string[] }

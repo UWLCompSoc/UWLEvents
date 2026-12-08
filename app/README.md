@@ -12,6 +12,9 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Signed QR tickets, saveable ticket images for offline access, per-event calendar downloads, subscribe to all events or a host, and a private feed for your confirmed tickets
 - Hackathon and competition teams: create a team, share an invite code or link, request to join, manage team details, and transfer captaincy. Confirmed places and the event’s team limit are checked by Supabase
 - My tickets, organiser updates, a profile and a skills record built from attended events
+- Event attendee directories for confirmed guests who opted in, without exposing contact details
+- Careers fairs with exhibitor profiles, meeting slots and attendee requests
+- Downloadable JSON attendance passport built from checked-in events and their skills
 - Sign in with a Microsoft UWL account (once IT sets it up), GitHub, Google or an email link
 - Light and dark themes. Works on phones
 
@@ -30,10 +33,11 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - **People’s choice**: confirmed attendees get 25 quadratic-voting credits per event; vote counts appear in the public showcase
 - **Live Q&A and polls**: confirmed attendees can post and upvote questions, or vote in organiser-run polls; organisers can moderate and answer questions
 - **Projector live screen**: event countdown, public updates, top audience questions and poll results refresh automatically
+- **Careers fair meetings**: organisers manage exhibitor slots and review meeting requests; confirmed attendees can request and cancel meetings
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 
-Still to build: Open Badges certificates, email delivery.
+Still to build: signed Open Badges certificates, email delivery.
 
 ## Run it locally
 

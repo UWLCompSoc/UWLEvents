@@ -4,7 +4,7 @@ import type {
 	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
 	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
-	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement
+	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -91,6 +91,41 @@ export async function myCalendarFeedToken(): Promise<string> {
 }
 export async function resetCalendarFeedToken(): Promise<string> {
 	return must(await supabase.rpc('reset_calendar_feed_token', {})) as string;
+}
+
+// ---------- networking, careers and attendance passport ----------
+export async function eventNetworkingDirectory(eventId: string): Promise<NetworkingPerson[]> {
+	return must(await supabase.rpc('event_networking_directory', { p_event: eventId })) as NetworkingPerson[];
+}
+export async function careerBoothsPublic(eventId: string): Promise<CareerBooth[]> {
+	return must(await supabase.rpc('career_booths_public', { p_event: eventId })) as CareerBooth[];
+}
+export async function myCareerMeetings(eventId: string): Promise<CareerMeeting[]> {
+	return must(await supabase.rpc('my_career_meetings', { p_event: eventId })) as CareerMeeting[];
+}
+export async function bookCareerMeeting(boothId: string, slot: string, note: string): Promise<string> {
+	return must(await supabase.rpc('book_career_meeting', { p_booth: boothId, p_slot: slot, p_note: note })) as string;
+}
+export async function cancelCareerMeeting(meetingId: string) {
+	must(await supabase.rpc('cancel_career_meeting', { p_meeting: meetingId }));
+}
+export async function careerBoothsManage(eventId: string): Promise<CareerBooth[]> {
+	return must(await supabase.rpc('career_booths_manage', { p_event: eventId })) as CareerBooth[];
+}
+export async function saveCareerBooth(eventId: string, id: string | null, company: string, contact: string, description: string, slots: string[], capacity: number): Promise<string> {
+	return must(await supabase.rpc('save_career_booth', { p_event: eventId, p_id: id, p_company: company, p_contact: contact, p_description: description, p_slots: slots, p_capacity: capacity })) as string;
+}
+export async function deleteCareerBooth(id: string) {
+	must(await supabase.rpc('delete_career_booth', { p_booth: id }));
+}
+export async function careerMeetingsManage(eventId: string): Promise<ManagedCareerMeeting[]> {
+	return must(await supabase.rpc('career_meetings_manage', { p_event: eventId })) as ManagedCareerMeeting[];
+}
+export async function setCareerMeetingStatus(id: string, status: 'accepted' | 'declined') {
+	must(await supabase.rpc('set_career_meeting_status', { p_meeting: id, p_status: status }));
+}
+export async function mySkillsPassport(): Promise<PassportEvent[]> {
+	return must(await supabase.rpc('my_skills_passport', {})) as PassportEvent[];
 }
 
 // ---------- announcements ----------
