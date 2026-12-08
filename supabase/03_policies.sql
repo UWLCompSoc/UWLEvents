@@ -2,6 +2,16 @@
 -- Students see their own data, organisers see the events they run, admins see everything.
 -- Registrations have no insert/update policies on purpose: they only change through the functions in 02.
 
+-- Postgres table privileges allow the API roles to reach RLS; the policies below still decide
+-- which rows each role can actually read or change. Default privileges cover later migrations.
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon, authenticated;
+grant insert, update, delete on all tables in schema public to authenticated;
+alter default privileges in schema public
+  grant select on tables to anon, authenticated;
+alter default privileges in schema public
+  grant insert, update, delete on tables to authenticated;
+
 alter table public.hosts             enable row level security;
 alter table public.profiles          enable row level security;
 alter table public.events            enable row level security;
