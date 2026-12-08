@@ -24,13 +24,13 @@ create table private.app_secrets (
 insert into private.app_secrets (name, value)
 values ('ticket_signing_key', encode(extensions.gen_random_bytes(32), 'hex'));
 
--- Ticket codes are made on the server only: UWL- plus 8 characters from an alphabet with no look-alikes (0/O, 1/I).
+-- Ticket codes are made on the server only: EVT- plus 8 characters from an alphabet with no look-alikes (0/O, 1/I).
 create or replace function private.new_ticket_code()
 returns text language plpgsql volatile set search_path = '' as $$
 declare
   alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   b bytea := extensions.gen_random_bytes(8);
-  out text := 'UWL-';
+  out text := 'EVT-';
 begin
   for i in 0..7 loop
     out := out || substr(alphabet, (get_byte(b, i) % 32) + 1, 1);

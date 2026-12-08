@@ -1,6 +1,6 @@
-# UWL Events app (v1)
+# Events at UWL app
 
-The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds to plain static files, so it runs on any static host (Vercel, Cloudflare Pages, Netlify or a UWL web server) for £0.
+The events platform for the University of West London community: SvelteKit, TypeScript and Supabase. While UWL approval is pending, the Computing Society can operate it as an independent student-run platform. It builds to plain static files for hosts such as Cloudflare Pages, Vercel or Netlify. Set `PUBLIC_ORGANISATION_MODE=university` and use university-approved branding/providers only if UWL later approves an official University deployment.
 
 ## What v1 does
 
@@ -8,7 +8,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Home page with the "This term at a glance" timeline, upcoming events and a featured hackathon
 - Explore with search and filters for kind, date, format, and school or society. Follow schools and societies
 - Event pages with agenda, speakers and skills. Hackathons and competitions also show team size, checkpoints and judging criteria
-- Free tickets with capacity, a waitlist that moves people up automatically, and optional approval (UWL students can be confirmed straight away)
+- Free tickets with capacity, a waitlist that moves people up automatically, and optional organiser approval (university auto-confirmation is an optional mode)
 - Signed QR tickets, saveable ticket images for offline access, per-event calendar downloads, subscribe to all events or a host, and a private feed for your confirmed tickets
 - Hackathon and competition teams: create a team, share an invite code or link, request to join, manage team details, and transfer captaincy. Confirmed places and the event’s team limit are checked by Supabase
 - My tickets, organiser updates, a profile and a skills record built from attended events
@@ -20,7 +20,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Automatic recap pages for past events, with optional organiser-written summaries
 - Signed Open Badges 3.0 attendance credentials, public signature verification, LinkedIn profile links and credential revocation
 - Registration status emails and opt-in event announcements through the Microsoft Graph mail Worker
-- Sign in with a Microsoft UWL account (once IT sets it up), GitHub, Google or an email link
+- Sign in with GitHub, Google or an email link; university Microsoft sign-in is optional
 - Light and dark themes. Works on phones
 
 **Studio (organisers)**
@@ -43,7 +43,11 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 
-Email requires migration `18_email_delivery.sql`, a deployed Cloudflare Worker and a Microsoft Graph app and mailbox approved by UWL IT. See [`../workers/email/README.md`](../workers/email/README.md).
+Email requires migration `18_email_delivery.sql` and a deployed Cloudflare Worker. Community deployments can use Resend with a society-controlled verified sender domain; University deployments can use an approved Microsoft Graph mailbox. The app still works with email sending disabled, using in-app tickets and updates. See [`../workers/email/README.md`](../workers/email/README.md).
+
+### Community or University mode
+
+The event scope defaults to the University of West London, with the Computing Society shown as the independent operator. Set `PUBLIC_ORGANISATION_NAME`, optionally `PUBLIC_PLATFORM_NAME`, and `PUBLIC_BRAND_LOGO_URL` for the operator identity. Keep `PUBLIC_ORGANISATION_MODE=society` while community operated. After University approval, set `PUBLIC_ORGANISATION_MODE=university`, configure the approved organisation name/platform name/logo, and add `azure` to `PUBLIC_AUTH_PROVIDERS` after Microsoft Entra is connected in Supabase. Match the organisation name in the calendar Worker, badge issuer (`BADGE_ISSUER_NAME`) and mail Worker (`EMAIL_ORGANISATION_NAME`). These are public display settings; never place credentials in them.
 
 ## Run it locally
 

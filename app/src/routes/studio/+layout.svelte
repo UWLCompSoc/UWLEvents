@@ -6,6 +6,7 @@
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import { platformName } from '$lib/siteConfig';
 
 	let { children }: { children: Snippet } = $props();
 	let navOpen = $state(false);
@@ -31,7 +32,7 @@
 	};
 </script>
 
-<svelte:head><title>Studio · UWL Events</title></svelte:head>
+<svelte:head><title>Studio · {platformName}</title></svelte:head>
 
 {#if !auth.ready || !auth.user}
 	<div class="wrap band"><div class="loading"><span class="spinner"></span> Loading Studio</div></div>
@@ -44,7 +45,7 @@
 {:else}
 	<div class="studio">
 		<aside class="side" class:open={navOpen}>
-			<a href="/studio" class="brand"><Logo mark height={32} /><span><b>Studio</b><small>UWL Events</small></span></a>
+			<a href="/studio" class="brand"><Logo mark height={32} /><span><b>Studio</b><small>{platformName}</small></span></a>
 			<nav aria-label="Studio">
 				{#each links as l}
 					<a href={l.href} aria-current={here(l.href, l.exact) ? 'page' : undefined}>{l.label}</a>

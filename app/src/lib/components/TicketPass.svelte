@@ -5,6 +5,7 @@
 	import { toast } from '$lib/toast.svelte';
 	import type { Ticket, UwlEvent } from '$lib/types';
 	import QrCode from './QrCode.svelte';
+	import { platformName } from '$lib/siteConfig';
 
 	let { e, name, ticket }: { e: UwlEvent; name: string; ticket: Ticket } = $props();
 	let saving = $state(false);
@@ -51,7 +52,7 @@
 
 			ctx.fillStyle = '#0055A3';
 			ctx.font = '600 30px Arial, sans-serif';
-			ctx.fillText('UWL Events', 64, 76);
+			ctx.fillText(platformName, 64, 76);
 			ctx.fillStyle = '#5a6573';
 			ctx.font = '20px Arial, sans-serif';
 			ctx.fillText(`${typeName(e.type)} ticket`, 64, 108);
@@ -128,8 +129,7 @@
 
 <div class="pass" style="--c:{typeColour(e.type)}">
 	<div class="top">
-		<img src="/brand/uwl-mark.svg" alt="" class="mark" />
-		<span><b>UWL Events</b><small>{typeName(e.type)} ticket</small></span>
+		<span><b>{platformName}</b><small>{typeName(e.type)} ticket</small></span>
 		<span class="date">{fDate(e.starts_at, { day: 'numeric', month: 'short' })}</span>
 	</div>
 	<div class="body">

@@ -72,7 +72,7 @@
 	<div class="dash">
 		<form class="card c5 stack" onsubmit={invite}>
 			<h2 class="h3">Add someone</h2>
-			<div class="field"><label for="em">Email</label><input id="em" type="email" required bind:value={email} placeholder="name@uwl.ac.uk" /></div>
+			<div class="field"><label for="em">Email</label><input id="em" type="email" required bind:value={email} placeholder="name@example.com" /></div>
 			<div class="field">
 				<label for="ro">Role</label>
 				<select id="ro" bind:value={role}>{#each Object.entries(ROLES) as [k, v]}<option value={k}>{v.name}</option>{/each}</select>

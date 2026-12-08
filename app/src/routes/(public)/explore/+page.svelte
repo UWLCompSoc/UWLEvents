@@ -10,6 +10,7 @@
 	import type { EventMode, EventType, Host, UwlEvent } from '$lib/types';
 	import EventCard from '$lib/components/EventCard.svelte';
 	import AgendaRow from '$lib/components/AgendaRow.svelte';
+	import { platformName } from '$lib/siteConfig';
 
 	type When = 'upcoming' | 'week' | 'month' | 'past';
 	const sp = page.url.searchParams;
@@ -107,7 +108,7 @@
 	}
 </script>
 
-<svelte:head><title>Explore events · UWL Events</title></svelte:head>
+<svelte:head><title>Explore events · {platformName}</title></svelte:head>
 
 <div class="wrap band">
 	<div class="page-h">

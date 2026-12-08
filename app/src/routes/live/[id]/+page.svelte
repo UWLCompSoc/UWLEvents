@@ -6,6 +6,8 @@
 	import type { LivePoll, LiveQuestion, PublicLiveAnnouncement, UwlEvent } from '$lib/types';
 	import TypeTag from '$lib/components/TypeTag.svelte';
 	import { page } from '$app/state';
+	import Logo from '$lib/components/Logo.svelte';
+	import { organisationName, platformName } from '$lib/siteConfig';
 
 	let event = $state<UwlEvent | null>(null);
 	let questions = $state<LiveQuestion[]>([]);
@@ -61,7 +63,7 @@
 	}
 </script>
 
-<svelte:head><title>{event ? `${event.title} · Live screen · UWL Events` : 'Live screen · UWL Events'}</title><meta name="theme-color" content="#101b2a" /></svelte:head>
+<svelte:head><title>{event ? `${event.title} · Live screen · ${platformName}` : `Live screen · ${platformName}`}</title><meta name="theme-color" content="#101b2a" /></svelte:head>
 
 {#if loading}
 	<div class="screen-state"><span class="spinner"></span> Loading the live screen…</div>
@@ -70,14 +72,14 @@
 {:else}
 	<main class="live-screen">
 		<header class="live-header">
-			<div class="brand"><span class="uwl-mark">UWL</span><span><small>University of West London</small><b>{event.title}</b></span></div>
+			<div class="brand"><Logo mark height={42} /><span><small>{organisationName}</small><b>{event.title}</b></span></div>
 			<div class="header-right"><span class="live-indicator"><i></i> Live screen</span><button class="screen-button" type="button" onclick={fullscreen}>Full screen</button></div>
 		</header>
 		<div class="live-content">
 			<section class="hero">
 				<div class="hero-meta"><TypeTag type={event.type} /><span>{fDate(event.starts_at, { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
 				<h1>{event.title}</h1>
-				<p>{event.summary || event.venue || 'University of West London'}</p>
+				<p>{event.summary || event.venue || organisationName}</p>
 				<div class="clock-card"><small>{now.getTime() < Date.parse(event.starts_at) ? 'Starts in' : now.getTime() < Date.parse(event.ends_at) ? 'Event ends in' : 'Thank you for joining us'}</small><b>{timeLabel}</b><span>{fTime(event.starts_at)}–{fTime(event.ends_at)}</span></div>
 			</section>
 			<div class="screen-grid">
@@ -113,7 +115,7 @@
 				</div>
 			</div>
 		</div>
-		<footer><span>UWL Events</span><span>Questions and polls refresh automatically</span></footer>
+		<footer><span>{platformName}</span><span>Questions and polls refresh automatically</span></footer>
 	</main>
 {/if}
 

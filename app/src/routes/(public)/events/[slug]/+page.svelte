@@ -17,6 +17,7 @@
 	import EventNetworking from '$lib/components/EventNetworking.svelte';
 	import CareerFairBookings from '$lib/components/CareerFairBookings.svelte';
 	import EventFeedbackForm from '$lib/components/EventFeedbackForm.svelte';
+	import { platformName, isUniversityMode } from '$lib/siteConfig';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -155,8 +156,8 @@
 		const stamp = (s: string) => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 		const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => '\\' + m);
 		const body = [
-			'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UWL Events//EN', 'BEGIN:VEVENT',
-			`UID:${e.id}@uwl-events`, `DTSTAMP:${stamp(new Date().toISOString())}`,
+			'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${platformName}//EN`, 'BEGIN:VEVENT',
+			`UID:${e.id}@community-events`, `DTSTAMP:${stamp(new Date().toISOString())}`,
 			`DTSTART:${stamp(e.starts_at)}`, `DTEND:${stamp(e.ends_at)}`,
 			`SUMMARY:${esc(e.title)}`, `LOCATION:${esc(e.mode === 'online' ? 'Online' : e.venue)}`,
 			`DESCRIPTION:${esc(e.summary + '\n\n' + location.href)}`, `URL:${location.href}`,
@@ -176,7 +177,7 @@
 	}
 </script>
 
-<svelte:head><title>{e ? `${e.title} · UWL Events` : 'Event · UWL Events'}</title></svelte:head>
+<svelte:head><title>{e ? `${e.title} · ${platformName}` : `Event · ${platformName}`}</title></svelte:head>
 
 {#if loading}
 	<div class="wrap band"><div class="loading"><span class="spinner"></span> Loading event</div></div>
@@ -378,12 +379,12 @@
 					<span class="spinner"></span>
 				{:else if !auth.user}
 					<a class="btn pri block" href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in to register</a>
-					<p class="small muted">Use your UWL account, or a personal one if you’re a guest.</p>
+					<p class="small muted">{isUniversityMode ? 'Use your university account, or a personal one if you’re a guest.' : 'Sign in with a personal account to get your free ticket.'}</p>
 				{:else}
 					<button class="btn pri block" type="button" onclick={() => (regOpen = true)}>
 						{left ? (e.requires_approval && !(e.auto_approve_uwl && auth.profile?.is_uwl) ? 'Request a place' : 'Get a free ticket') : 'Join the waitlist'}
 					</button>
-					{#if e.requires_approval}<p class="small muted">{e.auto_approve_uwl ? 'UWL students are confirmed straight away. Guests are confirmed by the organiser.' : 'The organiser confirms each place.'}</p>{/if}
+					{#if e.requires_approval}<p class="small muted">{isUniversityMode && e.auto_approve_uwl ? 'University students are confirmed straight away. Other guests are confirmed by the organiser.' : 'The organiser confirms each place.'}</p>{/if}
 				{/if}
 
 				<div class="row acts">

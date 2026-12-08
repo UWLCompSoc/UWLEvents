@@ -9,6 +9,7 @@
 	import TermLine from '$lib/components/TermLine.svelte';
 	import EventCard from '$lib/components/EventCard.svelte';
 	import Cover from '$lib/components/Cover.svelte';
+	import { eventScopeName, platformName, isUniversityMode } from '$lib/siteConfig';
 
 	let events = $state<UwlEvent[]>([]);
 	let goingBy = $state<Record<string, number>>({});
@@ -46,12 +47,12 @@
 	}
 </script>
 
-<svelte:head><title>UWL Events</title></svelte:head>
+<svelte:head><title>{platformName}</title></svelte:head>
 
 <section class="hero wrap">
-	<p class="eyebrow">University of West London</p>
+	<p class="eyebrow">{eventScopeName}</p>
 	<h1>Learn something new.<br />Build something real.</h1>
-	<p class="lead">Workshops, talks, careers fairs and hackathons across every school. Every ticket is free, and everything you attend counts towards your skills.</p>
+	<p class="lead">Discover workshops, talks, careers events and hackathons across UWL's schools, services and societies. Every ticket is free, and everything you attend counts towards your skills.</p>
 	<form class="search" role="search" onsubmit={search}>
 		<label for="q" class="sr">Search events</label>
 		<input id="q" type="search" placeholder="Search events, skills or schools" bind:value={q} />

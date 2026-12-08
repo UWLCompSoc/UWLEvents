@@ -42,7 +42,8 @@
 
 	const codeOf = (token: string) => {
 		const c = token.toUpperCase().replace(/\s/g, '').split('.')[0];
-		return c.startsWith('UWL-') ? c : `UWL-${c}`;
+		if (/^(UWL|EVT)-/.test(c)) return c;
+		return roster.find((row) => row.ticket_code.endsWith(`-${c}`))?.ticket_code ?? `EVT-${c}`;
 	};
 
 	function push(r: Omit<Result, 'at'>) {
@@ -144,7 +145,7 @@
 			<Scanner onscan={handle} />
 			<form class="row" onsubmit={submitCode}>
 				<label for="code" class="sr">Ticket code</label>
-				<input id="code" class="grow mono" placeholder="Type a ticket code, e.g. UWL-7K2M9QXA" autocomplete="off" autocapitalize="characters" bind:value={code} />
+				<input id="code" class="grow mono" placeholder="Type a ticket code, e.g. EVT-7K2M9QXA" autocomplete="off" autocapitalize="characters" bind:value={code} />
 				<button class="btn" type="submit">Check in</button>
 			</form>
 			{#if queue.length}<p class="notice warn">{queue.length} {queue.length === 1 ? 'scan is' : 'scans are'} saved on this device and will sync when you’re back online.</p>{/if}

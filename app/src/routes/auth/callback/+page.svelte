@@ -5,6 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { supabase } from '$lib/supabase';
 	import { refreshProfile } from '$lib/auth.svelte';
+	import { platformName } from '$lib/siteConfig';
 
 	let error = $state('');
 
@@ -29,7 +30,7 @@
 	});
 </script>
 
-<svelte:head><title>Signing in · UWL Events</title></svelte:head>
+<svelte:head><title>Signing in · {platformName}</title></svelte:head>
 
 <main id="main" class="wrap band" style="max-width:520px">
 	{#if error}

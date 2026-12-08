@@ -4,6 +4,7 @@
 	import { auth } from '$lib/auth.svelte';
 	import { errText, providers, supabase } from '$lib/supabase';
 	import type { Provider } from '@supabase/supabase-js';
+	import { platformName, isUniversityMode } from '$lib/siteConfig';
 
 	const next = (() => {
 		const n = page.url.searchParams.get('next') ?? '/';
@@ -18,8 +19,8 @@
 
 	$effect(() => { if (auth.ready && auth.user) goto(next, { replaceState: true }); });
 
-	const LABEL: Record<string, string> = { azure: 'UWL account (Microsoft)', github: 'GitHub', google: 'Google' };
-	const oauth = providers.filter((p) => p in LABEL).sort((a, b) => (a === 'azure' ? -1 : b === 'azure' ? 1 : 0));
+	const LABEL: Record<string, string> = { azure: 'University account (Microsoft)', github: 'GitHub', google: 'Google' };
+	const oauth = providers.filter((p) => p in LABEL && (p !== 'azure' || isUniversityMode)).sort((a, b) => (a === 'azure' ? -1 : b === 'azure' ? 1 : 0));
 
 	async function withProvider(p: string) {
 		error = '';
@@ -42,7 +43,7 @@
 	}
 </script>
 
-<svelte:head><title>Sign in · UWL Events</title></svelte:head>
+<svelte:head><title>Sign in · {platformName}</title></svelte:head>
 
 <div class="wrap band">
 	<div class="box card">
@@ -72,7 +73,7 @@
 					<button class="btn block" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
 				</form>
 			{/if}
-			<p class="small muted">UWL students and staff: use your @uwl.ac.uk address so we can confirm you’re part of the university.</p>
+			{#if isUniversityMode}<p class="small muted">University students and staff can use their approved university account.</p>{/if}
 		{/if}
 	</div>
 </div>

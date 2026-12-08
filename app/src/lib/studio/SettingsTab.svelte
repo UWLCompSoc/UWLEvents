@@ -6,6 +6,7 @@
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
 	import type { EventStatus, UwlEvent } from '$lib/types';
+	import { isUniversityMode } from '$lib/siteConfig';
 
 	let { e, onchange }: { e: UwlEvent; onchange: (ev: UwlEvent) => void } = $props();
 	let busy = $state(false);
@@ -89,8 +90,8 @@
 		<h2 class="h3">Registration</h2>
 		<label class="switch"><span><b>Confirm each place myself</b><small>People request a place and you confirm them in Registrations.</small></span>
 			<input class="toggle" type="checkbox" checked={e.requires_approval} onchange={(ev) => toggle('requires_approval', ev.currentTarget.checked)} /></label>
-		{#if e.requires_approval}
-			<label class="switch"><span><b>Confirm UWL students straight away</b><small>Only guests from outside UWL wait for you.</small></span>
+		{#if e.requires_approval && isUniversityMode}
+			<label class="switch"><span><b>Confirm university students straight away</b><small>Other guests wait for you.</small></span>
 				<input class="toggle" type="checkbox" checked={e.auto_approve_uwl} onchange={(ev) => toggle('auto_approve_uwl', ev.currentTarget.checked)} /></label>
 		{/if}
 	</section>

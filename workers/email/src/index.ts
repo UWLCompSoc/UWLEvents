@@ -5,8 +5,11 @@ interface Env {
 	EMAIL_TENANT_ID: string;
 	EMAIL_CLIENT_ID: string;
 	EMAIL_CLIENT_SECRET: string;
+	EMAIL_PROVIDER?: string;
+	RESEND_API_KEY?: string;
 	EMAIL_WORKER_TOKEN: string;
 	PUBLIC_SITE_URL: string;
+	EMAIL_ORGANISATION_NAME?: string;
 	EMAIL_DAILY_RECIPIENT_LIMIT?: string;
 	EMAIL_BATCH_SIZE?: string;
 }
@@ -30,6 +33,7 @@ function escapeHtml(value: string) {
 
 function message(item: MailItem, env: Env) {
 	const p = item.payload;
+	const organisation = env.EMAIL_ORGANISATION_NAME || 'Computing Society Events';
 	const name = p.recipient_name || 'there';
 	const event = p.event_title || 'your event';
 	const eventUrl = `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/events/${encodeURIComponent(p.event_slug || '')}`;
@@ -37,8 +41,8 @@ function message(item: MailItem, env: Env) {
 		const body = p.body || '';
 		return {
 			subject: `Update: ${event}`,
-			text: `Hello ${name},\n\n${body}\n\n${eventUrl}\n\nUWL Events`,
-			html: `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(body).replace(/\n/g, '<br>')}</p><p><a href="${escapeHtml(eventUrl)}">View event</a></p><p>UWL Events</p>`
+			text: `Hello ${name},\n\n${body}\n\n${eventUrl}\n\n${organisation}`,
+			html: `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(body).replace(/\n/g, '<br>')}</p><p><a href="${escapeHtml(eventUrl)}">View event</a></p><p>${escapeHtml(organisation)}</p>`
 		};
 	}
 	const labels: Record<string, string> = {
@@ -49,11 +53,11 @@ function message(item: MailItem, env: Env) {
 	const detail = labels[status] || 'Your registration has been updated';
 	const when = p.event_starts_at ? new Date(p.event_starts_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' }) : '';
 	const venue = p.event_venue ? `\n${p.event_venue}` : '';
-	const text = `Hello ${name},\n\n${detail} for ${event}.${when ? `\n${when}${venue}` : ''}\n\n${eventUrl}\n\nUWL Events`;
+	const text = `Hello ${name},\n\n${detail} for ${event}.${when ? `\n${when}${venue}` : ''}\n\n${eventUrl}\n\n${organisation}`;
 	return {
 		subject: `${detail}: ${event}`,
 		text,
-		html: `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(detail)} for <strong>${escapeHtml(event)}</strong>.</p>${when ? `<p>${escapeHtml(when)}${venue ? `<br>${escapeHtml(p.event_venue)}` : ''}</p>` : ''}<p><a href="${escapeHtml(eventUrl)}">View event</a></p><p>UWL Events</p>`
+		html: `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(detail)} for <strong>${escapeHtml(event)}</strong>.</p>${when ? `<p>${escapeHtml(when)}${venue ? `<br>${escapeHtml(p.event_venue)}` : ''}</p>` : ''}<p><a href="${escapeHtml(eventUrl)}">View event</a></p><p>${escapeHtml(organisation)}</p>`
 	};
 }
 
@@ -71,7 +75,10 @@ async function rpc<T>(env: Env, name: string, body: unknown): Promise<T> {
 }
 
 function configured(env: Env) {
-	return Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && env.EMAIL_SENDER && env.EMAIL_TENANT_ID && env.EMAIL_CLIENT_ID && env.EMAIL_CLIENT_SECRET);
+	const common = Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && env.EMAIL_SENDER);
+	return common && (env.EMAIL_PROVIDER === 'resend'
+		? Boolean(env.RESEND_API_KEY)
+		: Boolean(env.EMAIL_TENANT_ID && env.EMAIL_CLIENT_ID && env.EMAIL_CLIENT_SECRET));
 }
 
 async function graphToken(env: Env) {
@@ -85,8 +92,18 @@ async function graphToken(env: Env) {
 	return result.access_token;
 }
 
-async function send(item: MailItem, env: Env, token: string) {
+async function send(item: MailItem, env: Env, token: string | null) {
 	const content = message(item, env);
+	if (env.EMAIL_PROVIDER === 'resend') {
+		const response = await fetch('https://api.resend.com/emails', {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': item.id },
+			body: JSON.stringify({ from: env.EMAIL_SENDER, to: [item.recipient_email], subject: content.subject, html: content.html, text: content.text })
+		});
+		if (!response.ok) throw new Error(`Resend send failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+		return;
+	}
+	if (!token) throw new Error('Microsoft Graph token is missing.');
 	const response = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(env.EMAIL_SENDER)}/sendMail`, {
 		method: 'POST',
 		headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -112,7 +129,7 @@ async function drain(env: Env) {
 	let failed = 0;
 	for (const item of items) {
 		try {
-			token ??= await graphToken(env);
+			if (env.EMAIL_PROVIDER !== 'resend') token ??= await graphToken(env);
 			await send(item, env, token);
 			await rpc(env, 'complete_email', { p_id: item.id, p_success: true, p_error: null });
 			sent++;

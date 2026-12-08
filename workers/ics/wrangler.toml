@@ -1,3 +1,7 @@
-name = "uwl-events-ics"
+name = "community-events-ics"
 main = "src/index.ts"
 compatibility_date = "2026-12-07"
+
+[vars]
+PUBLIC_ORGANISATION_NAME = "Computing Society"
+PUBLIC_PLATFORM_NAME = "Computing Society Events"

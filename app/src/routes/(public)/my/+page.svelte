@@ -10,6 +10,7 @@
 	import DateBox from '$lib/components/DateBox.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import TicketPass from '$lib/components/TicketPass.svelte';
+	import { platformName } from '$lib/siteConfig';
 
 	type Row = Registration & { event: UwlEvent };
 	let rows = $state<Row[]>([]);
@@ -58,7 +59,7 @@
 	}
 </script>
 
-<svelte:head><title>My tickets · UWL Events</title></svelte:head>
+<svelte:head><title>My tickets · {platformName}</title></svelte:head>
 
 <div class="wrap band">
 	<div class="page-h"><h1>My tickets</h1><p>Everything you’ve registered for.</p></div>

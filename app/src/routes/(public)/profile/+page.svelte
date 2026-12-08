@@ -8,6 +8,7 @@
 	import type { Host, Registration, UwlEvent, PassportEvent } from '$lib/types';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import OpenBadgesList from '$lib/components/OpenBadgesList.svelte';
+	import { platformName } from '$lib/siteConfig';
 
 	let full_name = $state('');
 	let university = $state('');
@@ -115,13 +116,13 @@
 	function downloadPassport() {
 		if (!auth.profile) return;
 		const record = {
-			format: 'uwl-events-attendance-passport', version: 1, issued_at: new Date().toISOString(),
+			format: 'event-attendance-passport', version: 1, issued_at: new Date().toISOString(),
 			person: { name: auth.profile.full_name, university: auth.profile.university, course: auth.profile.course },
-			issuer: 'UWL Events',
+			issuer: platformName,
 			statement: 'Attendance records are based on event check-ins. This personal export is not a cryptographically signed credential.',
 			events: passport.map((x) => ({ title: x.event_title, type: x.event_type, starts_at: x.starts_at, checked_in_at: x.checked_in_at, skills: x.skills ?? [] }))
 		};
-		download('uwl-events-attendance-passport.json', JSON.stringify(record, null, 2), 'application/json');
+		download('event-attendance-passport.json', JSON.stringify(record, null, 2), 'application/json');
 	}
 
 	async function updateLeaderboardOptIn(event: Event) {
@@ -174,7 +175,7 @@
 	}
 </script>
 
-<svelte:head><title>Profile · UWL Events</title></svelte:head>
+<svelte:head><title>Profile · {platformName}</title></svelte:head>
 
 <div class="wrap band">
 	{#if !auth.profile}
@@ -222,7 +223,7 @@
 					<p class="muted small">Subscribe to events where you have a confirmed ticket. Your calendar app will refresh the feed periodically.</p>
 					{#if calendarError}<p class="notice bad" role="alert">{calendarError}</p>{/if}
 					{#if !calendarFeedBase}
-						<p class="notice">Calendar feeds will be available when the UWL Events calendar Worker is deployed and configured.</p>
+						<p class="notice">Calendar feeds will be available when the {platformName} calendar Worker is deployed and configured.</p>
 					{:else if calendarToken}
 						<div class="field"><label for="ticket-feed">Your private calendar link</label><input id="ticket-feed" readonly value={ticketFeedUrl} onfocus={(event) => event.currentTarget.select()} /></div>
 						<p class="hint">Anyone with this link can see the events you have confirmed tickets for. Keep it private. Resetting it disables the old link.</p>

@@ -1,6 +1,8 @@
 interface Env {
 	SUPABASE_URL: string;
 	SUPABASE_ANON_KEY: string;
+	PUBLIC_ORGANISATION_NAME?: string;
+	PUBLIC_PLATFORM_NAME?: string;
 }
 
 interface EventRow {
@@ -25,7 +27,7 @@ function response(body: string, status: number, isPrivate = false): Response {
 		status,
 		headers: {
 			'Content-Type': 'text/calendar; charset=utf-8',
-			'Content-Disposition': 'inline; filename="uwl-events.ics"',
+			'Content-Disposition': 'inline; filename="community-events.ics"',
 			'Cache-Control': isPrivate ? 'private, no-store' : 'public, max-age=300, s-maxage=300',
 			'X-Content-Type-Options': 'nosniff'
 		}
@@ -115,11 +117,11 @@ function icalDate(value: string): string {
 	return new Date(value).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
 
-function calendar(events: EventRow[], name: string): string {
+function calendar(events: EventRow[], name: string, platformName: string): string {
 	const lines = [
 		'BEGIN:VCALENDAR',
 		'VERSION:2.0',
-		'PRODID:-//UWL Events//Calendar Feeds//EN',
+		`PRODID:-//${platformName}//Calendar Feeds//EN`,
 		'CALSCALE:GREGORIAN',
 		'METHOD:PUBLISH',
 		`X-WR-CALNAME:${escapeText(name)}`
@@ -128,7 +130,7 @@ function calendar(events: EventRow[], name: string): string {
 		const start = Date.parse(event.starts_at);
 		const end = Date.parse(event.ends_at);
 		if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
-		const host = event.host_name || event.host?.name || 'University of West London';
+		const host = event.host_name || event.host?.name || 'Event organiser';
 		const location = event.mode === 'online' ? 'Online' : event.venue || (event.mode === 'hybrid' ? 'Online and in person' : '');
 		const description = [event.summary, `Hosted by: ${host}`].filter(Boolean).join('\n');
 		lines.push(
@@ -156,7 +158,9 @@ export default {
 
 		const path = new URL(request.url).pathname;
 		let events: EventRow[];
-		let name = 'UWL Events';
+		const organisation = env.PUBLIC_ORGANISATION_NAME || 'Computing Society';
+		const platform = env.PUBLIC_PLATFORM_NAME || `${organisation} Events`;
+		let name = platform;
 		let privateFeed = false;
 		try {
 			if (path === '/feed/all.ics') {
@@ -166,15 +170,15 @@ export default {
 				const user = /^\/feed\/user\/([a-f0-9]{64})\.ics$/i.exec(path);
 				if (host) {
 					events = await publicEvents(env, host[1].toLowerCase());
-					name = 'UWL events by host';
+					name = `${organisation} events by host`;
 				} else if (user) {
 					events = await ticketEvents(env, user[1].toLowerCase());
-					name = 'My UWL event tickets';
+					name = 'My event tickets';
 					privateFeed = true;
 				} else return error(404, 'Calendar feed not found.');
 			}
 			if (request.method === 'HEAD') return new Response(null, { status: 200, headers: response('', 200, privateFeed).headers });
-			return response(calendar(events, name), 200, privateFeed);
+			return response(calendar(events, name, platform), 200, privateFeed);
 		} catch {
 			return error(502, 'The calendar feed could not be loaded. Please try again later.');
 		}

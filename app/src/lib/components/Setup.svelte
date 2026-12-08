@@ -1,11 +1,12 @@
 <script lang="ts">
 	import Logo from './Logo.svelte';
+	import { platformName } from '$lib/siteConfig';
 	// Shown instead of the app when .env has no Supabase details, so a fresh clone explains itself.
 </script>
 
 <main id="main" class="wrap band setup">
 	<div class="logo"><Logo height={44} /></div>
-	<h1>UWL Events needs a database</h1>
+	<h1>{platformName} needs a database</h1>
 	<p class="lead">This copy of the app isn’t connected to Supabase yet. It takes about ten minutes and costs nothing.</p>
 	<ol>
 		<li>Create a free project at <a href="https://supabase.com" rel="noopener">supabase.com</a>.</li>

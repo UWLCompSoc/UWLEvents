@@ -2,6 +2,7 @@
 	import * as api from '$lib/api';
 	import { badgeWorkerBase, errText } from '$lib/supabase';
 	import type { OpenBadgeCredential } from '$lib/types';
+	import { platformName } from '$lib/siteConfig';
 	let raw = $state('');
 	let loading = $state(false);
 	let error = $state('');
@@ -23,7 +24,7 @@
 	}
 </script>
 
-<svelte:head><title>Verify an Open Badge · UWL Events</title></svelte:head>
+<svelte:head><title>Verify an Open Badge · {platformName}</title></svelte:head>
 
 <div class="wrap band">
 	<div class="card verify-card stack">
@@ -34,7 +35,7 @@
 			<button class="btn pri" disabled={loading || !raw.trim()} onclick={verify}>{loading ? 'Verifying…' : 'Verify credential'}</button>
 		{/if}
 		{#if error}<p class="notice bad" role="alert">{error}</p>{/if}
-		{#if result}<div class="notice {result.valid ? 'ok' : 'bad'}" role="status"><b>{result.valid ? 'Signature verified' : result.revoked ? 'Credential revoked' : 'Not verified'}</b><p>{result.valid ? `${result.credential?.credentialSubject.achievement.name ?? 'Credential'} was issued by UWL Events and is active.` : result.reason}</p></div>{/if}
+		{#if result}<div class="notice {result.valid ? 'ok' : 'bad'}" role="status"><b>{result.valid ? 'Signature verified' : result.revoked ? 'Credential revoked' : 'Not verified'}</b><p>{result.valid ? `${result.credential?.credentialSubject.achievement.name ?? 'Credential'} was issued by ${result.credential?.issuer.name ?? platformName} and is active.` : result.reason}</p></div>{/if}
 	</div>
 </div>
 

@@ -6,6 +6,7 @@
 	import { MODES, TYPES, TYPE_KEYS, isCompetition } from '$lib/eventTypes';
 	import { isoToLondonInput, londonInputToISO } from '$lib/format';
 	import type { AgendaItem, EventMode, EventType, Host, Speaker, UwlEvent } from '$lib/types';
+	import { isUniversityMode, organisationName } from '$lib/siteConfig';
 
 	type Mode = 'create' | 'edit';
 	let {
@@ -31,7 +32,7 @@
 	let evMode = $state<EventMode>(i?.mode ?? 'in_person');
 	let capacity = $state(i?.capacity ?? 50);
 	let requires_approval = $state(i?.requires_approval ?? false);
-	let auto_approve_uwl = $state(i?.auto_approve_uwl ?? true);
+	let auto_approve_uwl = $state(isUniversityMode && (i?.auto_approve_uwl ?? true));
 	let skills = $state((i?.skills ?? []).join(', '));
 	let agenda = $state<AgendaItem[]>(structuredClone(i?.agenda ?? []));
 	let speakers = $state<Speaker[]>(structuredClone(i?.speakers ?? []));
@@ -44,7 +45,7 @@
 		api.hosts().then((h) => {
 			hostList = h;
 			const mine = isAdmin() ? h : h.filter((x) => myHostIds().includes(x.id));
-			if (!host_id && mine.length) host_id = mine[0].id;
+			if (!host_id && mine.length) host_id = (!isUniversityMode ? mine.find((host) => host.name === organisationName)?.id : undefined) ?? mine[0].id;
 		});
 	});
 
@@ -170,8 +171,8 @@
 			<span class="hint">When it’s full, people join a waitlist and move up automatically.</span>
 		</div>
 		<label class="switch"><span><b>Confirm each place myself</b><small>People request a place and you confirm them.</small></span><input class="toggle" type="checkbox" bind:checked={requires_approval} /></label>
-		{#if requires_approval}
-			<label class="switch"><span><b>Confirm UWL students straight away</b><small>Only guests from outside UWL wait for you to confirm them.</small></span><input class="toggle" type="checkbox" bind:checked={auto_approve_uwl} /></label>
+		{#if requires_approval && isUniversityMode}
+			<label class="switch"><span><b>Confirm university students straight away</b><small>Other guests wait for organiser approval.</small></span><input class="toggle" type="checkbox" bind:checked={auto_approve_uwl} /></label>
 		{/if}
 	</section>
 

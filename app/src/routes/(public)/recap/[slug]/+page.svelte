@@ -4,6 +4,7 @@
 	import { errText } from '$lib/supabase';
 	import { fDate, fTime } from '$lib/format';
 	import type { EventRecap } from '$lib/types';
+	import { platformName } from '$lib/siteConfig';
 	let recap = $state<EventRecap | null>(null);
 	let loading = $state(true);
 	let error = $state('');
@@ -14,7 +15,7 @@
 	});
 </script>
 
-<svelte:head><title>{recap ? `${recap.title} recap · UWL Events` : 'Event recap · UWL Events'}</title></svelte:head>
+<svelte:head><title>{recap ? `${recap.title} recap · ${platformName}` : `Event recap · ${platformName}`}</title></svelte:head>
 
 <div class="wrap band">
 	{#if loading}<div class="loading"><span class="spinner"></span> Loading recap</div>

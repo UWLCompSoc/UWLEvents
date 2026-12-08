@@ -1,4 +1,4 @@
-name = "uwl-events-badges"
+name = "community-events-badges"
 main = "src/index.ts"
 compatibility_date = "2026-12-08"
 
@@ -6,4 +6,5 @@ compatibility_date = "2026-12-08"
 SUPABASE_URL = "https://your-project-ref.supabase.co"
 SUPABASE_ANON_KEY = "set-this-public-key"
 PUBLIC_SITE_URL = "https://your-deployed-app.example"
-BADGE_ISSUER_ID = "https://uwl-events-badges.your-account.workers.dev/issuer"
+BADGE_ISSUER_ID = "https://community-events-badges.your-account.workers.dev/issuer"
+BADGE_ISSUER_NAME = "Computing Society Events"

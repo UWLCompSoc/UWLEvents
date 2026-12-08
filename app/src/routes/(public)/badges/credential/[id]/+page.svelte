@@ -4,6 +4,7 @@
 	import { errText } from '$lib/supabase';
 	import { download, fDate } from '$lib/format';
 	import type { OpenBadgeCredential } from '$lib/types';
+	import { platformName } from '$lib/siteConfig';
 	let credential = $state<OpenBadgeCredential | null>(null);
 	let verified = $state(false);
 	let loading = $state(true);
@@ -38,7 +39,7 @@
 	}
 </script>
 
-<svelte:head><title>{credential ? `${credential.credentialSubject.achievement.name} · UWL Events` : 'Open Badge · UWL Events'}</title><meta name="robots" content="noindex,nofollow" /></svelte:head>
+<svelte:head><title>{credential ? `${credential.credentialSubject.achievement.name} · ${platformName}` : `Open Badge · ${platformName}`}</title><meta name="robots" content="noindex,nofollow" /></svelte:head>
 
 <div class="wrap band">
 	{#if loading}<div class="loading"><span class="spinner"></span> Checking the issuer and signature</div>
@@ -46,7 +47,7 @@
 	{:else if credential}
 		<div class="badge-card card">
 			<span class="tag ok">Signature verified</span>
-			<p class="eyebrow">Open Badges 3.0 · UWL Events</p>
+			<p class="eyebrow">Open Badges 3.0 · {credential.issuer.name}</p>
 			<h1 class="h1">{credential.credentialSubject.achievement.name}</h1>
 			<p class="lead">Awarded to {credential.credentialSubject.name}</p>
 			<p>{credential.credentialSubject.achievement.description}</p>

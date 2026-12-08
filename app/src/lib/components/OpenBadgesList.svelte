@@ -4,6 +4,7 @@
 	import { badgeWorkerBase, errText } from '$lib/supabase';
 	import { download } from '$lib/format';
 	import { toast } from '$lib/toast.svelte';
+	import { platformName } from '$lib/siteConfig';
 	import type { OpenBadgeRow, PassportEvent } from '$lib/types';
 	let { events }: { events: PassportEvent[] } = $props();
 	let badges = $state<OpenBadgeRow[]>([]);
@@ -17,14 +18,14 @@
 		try {
 			const result = await api.issueAttendanceBadge(event.event_id);
 			badges = await api.myOpenBadges();
-			const name = event.event_title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') || 'uwl-event';
+			const name = event.event_title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') || 'community-event';
 			download(`${name}-attendance-badge.json`, JSON.stringify(result.credential,null,2), 'application/ld+json');
 			toast(result.existing ? 'Downloaded your attendance badge' : 'Open Badge issued and downloaded');
 		} catch (x) { error = errText(x); }
 		finally { busy = ''; }
 	}
 	async function revoke(badge: OpenBadgeRow) {
-		if (!confirm('Revoke this badge? Verifiers using the UWL Events link will no longer accept it.')) return;
+		if (!confirm(`Revoke this badge? Verifiers using the ${platformName} link will no longer accept it.`)) return;
 		busy = badge.event_id;
 		try { await api.revokeMyOpenBadge(badge.id); badges = await api.myOpenBadges(); toast('Badge revoked'); }
 		catch (x) { error = errText(x); }
@@ -35,8 +36,8 @@
 		const date = new Date(badge.issued_at);
 		const params = new URLSearchParams({
 			startTask: 'CERTIFICATION_NAME',
-			name: `UWL Events attendance · ${badge.event_title}`,
-			organizationName: 'UWL Events',
+			name: `${platformName} attendance · ${badge.event_title}`,
+			organizationName: platformName,
 			issueYear: String(date.getFullYear()),
 			issueMonth: String(date.getMonth()+1),
 			certId: badge.id,

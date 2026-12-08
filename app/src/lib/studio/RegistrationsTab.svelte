@@ -8,6 +8,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { parseLumaCsv } from '$lib/lumaCsv';
+	import { isUniversityMode } from '$lib/siteConfig';
 
 	let { e, onchange }: { e: UwlEvent; onchange?: () => void } = $props();
 
@@ -76,9 +77,9 @@
 	}
 
 	function exportCsv() {
-		const head = ['Name', 'Email', 'University', 'Course', 'UWL', 'Status', 'Ticket', 'Checked in', 'Access or dietary needs', 'Partner sharing', 'Registered'];
+		const head = ['Name', 'Email', 'University', 'Course', ...(isUniversityMode ? ['University account'] : []), 'Status', 'Ticket', 'Checked in', 'Access or dietary needs', 'Partner sharing', 'Registered'];
 		const body = rows.filter((r) => r.status !== 'cancelled').map((r) => [
-			r.full_name, r.email, r.university, r.course, r.is_uwl ? 'Yes' : 'No', REG_STATUS[r.status], r.ticket_code,
+			r.full_name, r.email, r.university, r.course, ...(isUniversityMode ? [r.is_uwl ? 'Yes' : 'No'] : []), REG_STATUS[r.status], r.ticket_code,
 			r.checked_in_at ? `${fDate(r.checked_in_at)} ${fTime(r.checked_in_at)}` : '', r.needs, r.partner_consent ? 'Yes' : 'No',
 			`${fDate(r.created_at)} ${fTime(r.created_at)}`
 		]);
@@ -158,7 +159,7 @@
 							<td>
 								<div class="who">
 									<Avatar name={r.full_name || r.email || '?'} size="sm" />
-									<span><b>{r.full_name || 'No name yet'}</b>{#if r.is_uwl}<span class="tag ok xs">UWL</span>{/if}<small>{r.email}</small></span>
+									<span><b>{r.full_name || 'No name yet'}</b>{#if isUniversityMode && r.is_uwl}<span class="tag ok xs">University account</span>{/if}<small>{r.email}</small></span>
 								</div>
 							</td>
 							<td class="small">{r.course || '—'}<br /><span class="note">{r.is_uwl ? '' : r.university}</span></td>

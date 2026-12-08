@@ -1,14 +1,14 @@
 {
 	"id": "/",
-	"name": "UWL Events",
-	"short_name": "UWL Events",
-	"description": "Discover and manage University of West London events.",
+	"name": "Events at UWL",
+	"short_name": "Events",
+	"description": "Discover and manage events across UWL communities.",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
 	"background_color": "#f7f8fa",
 	"theme_color": "#0055a3",
 	"icons": [
-		{ "src": "/brand/uwl-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+		{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
 	]
 }

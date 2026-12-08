@@ -9,6 +9,7 @@ interface Env {
 	SUPABASE_SERVICE_ROLE_KEY: string;
 	PUBLIC_SITE_URL: string;
 	BADGE_ISSUER_ID: string;
+	BADGE_ISSUER_NAME?: string;
 	BADGE_KEY_JSON: string;
 }
 
@@ -110,6 +111,8 @@ async function issuerKey(env: Env) {
 	return { pair, publicKey };
 }
 
+function issuerName(env: Env) { return env.BADGE_ISSUER_NAME || 'Computing Society Events'; }
+
 async function issuerProfile(env: Env, publicKey: Record<string, unknown>) {
 	return {
 		'@context': [
@@ -119,7 +122,7 @@ async function issuerProfile(env: Env, publicKey: Record<string, unknown>) {
 		],
 		id: env.BADGE_ISSUER_ID,
 		type: ['Profile'],
-		name: 'UWL Events',
+		name: issuerName(env),
 		url: env.PUBLIC_SITE_URL,
 		assertionMethod: [publicKey]
 	};
@@ -222,19 +225,19 @@ async function issueBadge(request: Request, env: Env) {
 		credentialSubject: {
 			id: await recipientId(pair, user.id),
 			type: ['AchievementSubject'],
-			name: profile.full_name || user.email || 'UWL Events attendee',
+			name: profile.full_name || user.email || `${issuerName(env)} attendee`,
 			achievement: {
 				id: achievementId,
 				type: ['Achievement'],
 				name: `Attendance: ${event.title}`,
-				description: 'Recognises checked-in attendance at a UWL Events activity. It does not certify mastery of the event skills.',
+				description: `Recognises checked-in attendance at a ${issuerName(env)} activity. It does not certify mastery of the event skills.`,
 				criteria: { narrative: 'The recipient held an approved event place and was checked in by an authorised event team member.' }
 			},
 			evidence: {
 				id: `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/events/${event.slug}`,
 				type: ['Evidence'],
 				name: event.title,
-				narrative: `Attendance recorded by UWL Events on ${(Date.parse(attended.checked_in_at) ? new Date(attended.checked_in_at) : new Date(event.ends_at)).toISOString().slice(0,10)}.`
+				narrative: `Attendance recorded by ${issuerName(env)} on ${(Date.parse(attended.checked_in_at) ? new Date(attended.checked_in_at) : new Date(event.ends_at)).toISOString().slice(0,10)}.`
 			}
 		}
 	};
@@ -282,7 +285,7 @@ async function verifyCredential(request: Request, env: Env) {
 	const match = credential.id.match(/\/credentials\/([0-9a-f-]{36})$/i);
 	const stored = match ? await getCredential(env, match[1]) : null;
 	if (!stored) {
-		return authorizedJson(request, env, { valid: false, reason: 'This credential is not present in the UWL Events issuer record.' });
+		return authorizedJson(request, env, { valid: false, reason: `This credential is not present in the ${issuerName(env)} issuer record.` });
 	}
 	if (stored.revoked_at) return authorizedJson(request, env, { valid: false, revoked: true, reason: 'This credential has been revoked by its holder or event organiser.' });
 	return authorizedJson(request, env, { valid: true, revoked: false, credential });

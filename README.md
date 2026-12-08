@@ -1,11 +1,11 @@
-# UWL Events
+# Events at UWL
 
-The University of West London's own events platform. It covers workshops, talks, bootcamps, careers fairs and hackathons, and has two sides:
+A platform for events across the University of West London: workshops, talks, bootcamps, careers fairs and hackathons. While University approval is pending, the Computing Society can operate it as an independent student-run service; an official University deployment can be enabled if UWL approves it. It has two sides:
 
 - **Participants** (students, alumni, guests) find events, get free QR tickets, join hackathon teams, submit projects, and build a skills passport.
 - **Studio** (staff, student societies, judges) create and run events: registrations, check-in, announcements, judging, live Q&A and the big screen.
 
-It is built by students and designed to run for **£0 a year** on free tiers plus systems UWL already has (Microsoft sign-in and email).
+It is built by students to run on free tiers where available. University accounts, official branding and mail are optional integrations rather than launch requirements.
 
 ## What's in this repo right now
 
@@ -40,9 +40,9 @@ In the prototype, sign-in is simulated. The sign-in page lets you try each role:
 | --- | --- | --- |
 | Website | Cloudflare Pages | Static hosting |
 | Database, auth, file storage | Supabase (free plan) | Postgres + row-level security; a scheduled ping stops the free project pausing |
-| Sign-in | Microsoft Entra ID (UWL accounts) via Supabase Auth's Azure provider | Guests: GitHub, Google or email link |
+| Sign-in | GitHub, Google or email link for a community deployment | Optional Microsoft Entra ID after University approval |
 | Background jobs, calendar feeds | Cloudflare Workers | |
-| Email | UWL Microsoft 365 mailbox (Graph API), Resend free tier as backup | |
+| Email | Resend for a society-controlled domain; optional Microsoft Graph mailbox after University approval | |
 | Push | Web Push | |
 
 See `CLAUDE.md` for the architecture and the build plan.

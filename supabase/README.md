@@ -1,6 +1,6 @@
 # Supabase setup
 
-These files create the whole UWL Events database: tables, security rules, functions, image storage and starter data. Everything fits in Supabase's free plan.
+These files create the event platform database: tables, security rules, functions, image storage and starter data. The starter hosts include Computing Society; edit them for a community deployment. University-specific features remain optional.
 
 ## 1. Create the project
 
@@ -17,7 +17,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `02_functions.sql` | Role checks, registration, waitlist, tickets, check-in, team management | Yes |
 | `03_policies.sql` | Row-level security on every table | Yes |
 | `04_storage.sql` | The `event-media` bucket for banners and logos | Yes |
-| `05_hosts.sql` | UWL schools, services and a few societies. Edit the list first if you like | Yes |
+| `05_hosts.sql` | Computing Society and other sample hosts. Edit for the organisations you run | Yes |
 | `06_demo_events.sql` | Seven sample events dated around today, for demos | Optional |
 | `07_luma_guests.sql` | Secure Luma CSV guest import and verified sign-in matching | Yes, after `05` (and `06` if used) |
 | `08_calendar_feeds.sql` | Public and private calendar feed access with resettable user tokens | Yes, after `07` |
@@ -31,6 +31,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `16_feedback_recaps_leaderboard.sql` | Private attendee feedback, public recaps, opt-in seasonal leaderboard and revocable passport links | Yes, after `15` |
 | `17_open_badges.sql` | Private Open Badges credential storage, learner downloads and organiser/learner revocation | Yes, after `16` |
 | `18_email_delivery.sql` | Transactional email outbox, opt-in announcements and scoped delivery statistics | Yes, after `17` |
+| `19_community_ticket_codes.sql` | Neutral `EVT-` prefix for newly generated tickets; existing codes remain valid | Yes, after `18` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
@@ -62,7 +63,9 @@ After `15_networking_careers_passport.sql`, run `16_feedback_recaps_leaderboard.
 
 After `16_feedback_recaps_leaderboard.sql`, run `17_open_badges.sql`. Existing projects that have already run `01` through `16` should run only this file. It creates a private table for signed attendance credentials and scoped functions for learners to view/revoke their own credentials and event organisers to review/revoke theirs. Then follow [`../workers/badges/README.md`](../workers/badges/README.md) to deploy the signing Worker and configure its server-side secrets.
 
-After `17_open_badges.sql`, run `18_email_delivery.sql`. Existing projects that have already run `01` through `17` should run only this file. It adds an opt-in for event announcement emails and a restricted outbox for the Microsoft Graph Worker. Registration status messages are transactional; announcement messages are sent only to opted-in attendees. Follow [`../workers/email/README.md`](../workers/email/README.md) for the UWL IT and Cloudflare setup.
+After `17_open_badges.sql`, run `18_email_delivery.sql`. Existing projects that have already run `01` through `17` should run only this file. It adds an opt-in for event announcement emails and a restricted outbox for the mail Worker. Registration status messages are transactional; announcement messages are sent only to opted-in attendees. Follow [`../workers/email/README.md`](../workers/email/README.md) for community or University mail-provider setup.
+
+After `18_email_delivery.sql`, run `19_community_ticket_codes.sql`. Existing projects that have already run `01` through `18` should run only this file. New tickets use the neutral `EVT-` prefix; already issued `UWL-` tickets are unchanged and continue to scan.
 
 ## 3. Connect the app
 
@@ -79,7 +82,7 @@ Put them in `app/.env` (copy `app/.env.example`), or in your host's environment 
 
 In **Authentication → URL configuration**:
 
-- **Site URL**: your live address, for example `https://uwl-events.vercel.app`
+- **Site URL**: your live address, for example `https://computing-society-events.pages.dev`
 - **Redirect URLs**: add both
   - `https://your-live-address/auth/callback`
   - `http://localhost:5173/auth/callback` (for local development)
@@ -88,7 +91,7 @@ Then turn on sign-in methods in **Authentication → Sign in / Providers**.
 
 ### Email link (on by default)
 
-This works straight away, but Supabase's built-in email service is only for testing: it sends a handful of emails an hour. For a demo, use GitHub or Google sign-in as well. For real use, add free SMTP in **Authentication → Emails → SMTP settings**. [Resend](https://resend.com)'s free plan (3,000 emails a month) works, or a UWL Microsoft 365 mailbox once IT agrees.
+This works straight away, but Supabase's built-in email service is only for testing: it sends a handful of emails an hour. For a demo, use GitHub or Google sign-in as well. For real use, configure SMTP in **Authentication → Emails → SMTP settings**. Resend currently lists a free tier, but it requires a verified sending domain; a UWL Microsoft 365 mailbox is an optional University-mode integration.
 
 ### GitHub (free, about 5 minutes)
 
@@ -117,7 +120,7 @@ Enter these on Supabase's **Azure** provider page, then add `azure` to `PUBLIC_A
 Sign in to the app once, so your account exists. Then run this in the SQL editor:
 
 ```sql
-select private.make_admin('you@uwl.ac.uk');
+select private.make_admin('you@example.com');
 ```
 
 Sign out and back in. **Studio** appears in the menu. Add everyone else from **Studio → Team and roles**. Roles always come from that list, never from email addresses.
@@ -128,7 +131,7 @@ The repository includes `.github/workflows/keepalive.yml`, which checks the depl
 
 | Variable | Value |
 | --- | --- |
-| `SITE_URL` | Deployed app URL, such as `https://uwl-events.example` (optional until the app is deployed) |
+| `SITE_URL` | Deployed app URL, such as `https://computing-society-events.pages.dev` (optional until the app is deployed) |
 | `PUBLIC_SUPABASE_URL` | Project URL from Supabase settings |
 | `PUBLIC_SUPABASE_ANON_KEY` | Supabase anon/publishable key |
 
@@ -140,10 +143,10 @@ The anon key is intended for public clients and is protected by the project's ro
 - **Registrations only change through database functions.** These enforce capacity, the waitlist, approvals and automatic promotion. Nobody can give themselves a confirmed place by editing a row.
 - **Tickets are signed.** The QR code holds the ticket code plus an HMAC signature made with a key in the private schema, which the API can't reach. A forged or edited QR code fails at the door. Typing just the code also works, for when a phone screen won't scan.
 - **Student organisers can't publish.** Their events wait as "Awaiting approval" until an admin approves them. A database trigger enforces this, as well as the app.
-- **UWL status comes from a verified email address.** `is_uwl` is set only when a confirmed `@uwl.ac.uk` address signs in (including student subdomains). Users can't change it themselves.
+- **University status is optional.** In university mode, `is_uwl` is set only when a confirmed `@uwl.ac.uk` address signs in (including student subdomains). It is not needed to run community events.
 - **Personal calendar links are bearer credentials.** The 256-bit token only returns published events for confirmed tickets. Users can reset it from Profile; anyone with the old URL loses access immediately.
 - **Every ticket is free.** There is no price column anywhere.
 
 ## Personal data
 
-The database stores names, email addresses, course, access or dietary needs, feedback and attendance. The email outbox also holds recipients and message content until delivery or retry completion; optional event announcement emails require an explicit Profile opt-in. Public passports and the leaderboard are separate opt-ins; public passport links can be revoked by the user. Before real students use it, UWL needs a Data Protection Impact Assessment and a privacy notice (build plan step 7). Partner sharing and the attendee directory are opt-in on every registration.
+The database stores names, email addresses, course, access or dietary needs, feedback and attendance. The email outbox also holds recipients and message content until delivery or retry completion; optional event announcement emails require an explicit Profile opt-in. Public passports and the leaderboard are separate opt-ins; public passport links can be revoked by the user. Before real attendees use it, the operating society should agree the data owner, privacy notice, retention period and incident process. Involve UWL's data protection team when the University supplies attendee data, accounts or systems. Partner sharing and the attendee directory are opt-in on every registration.

@@ -4,6 +4,7 @@
 	import { errText } from '$lib/supabase';
 	import { download, fDate } from '$lib/format';
 	import type { PublicPassport } from '$lib/types';
+	import { platformName } from '$lib/siteConfig';
 	let person = $state<PublicPassport | null>(null);
 	let loading = $state(true);
 	let error = $state('');
@@ -14,21 +15,21 @@
 	});
 	function exportRecord() {
 		if (!person) return;
-		download('uwl-events-attendance-passport.json', JSON.stringify({
-			format:'uwl-events-attendance-passport',version:1,person:{name:person.full_name,university:person.university,course:person.course},
-			issuer:'UWL Events',statement:'This public record is based on event check-ins and is not a cryptographically signed credential.',events:person.event_records
+		download('event-attendance-passport.json', JSON.stringify({
+			format:'event-attendance-passport',version:1,person:{name:person.full_name,university:person.university,course:person.course},
+			issuer:platformName,statement:'This public record is based on event check-ins and is not a cryptographically signed credential.',events:person.event_records
 		},null,2),'application/json');
 	}
 </script>
 
-<svelte:head><title>{person ? `${person.full_name} · Skills passport` : 'Skills passport · UWL Events'}</title><meta name="robots" content="noindex,nofollow" /></svelte:head>
+<svelte:head><title>{person ? `${person.full_name} · Skills passport` : `Skills passport · ${platformName}`}</title><meta name="robots" content="noindex,nofollow" /></svelte:head>
 
 <div class="wrap band">
 	{#if loading}<div class="loading"><span class="spinner"></span> Loading skills passport</div>
 	{:else if error}<p class="notice bad" role="alert">This passport link is unavailable.</p>
 	{:else if !person}<div class="card"><h1 class="h2">Passport unavailable</h1><p class="muted">The owner may have turned off this public link.</p></div>
 	{:else}
-		<div class="head"><p class="eyebrow">UWL Events · Attendance passport</p><h1 class="h1">{person.full_name}</h1><p class="lead">{[person.course,person.university].filter(Boolean).join(' · ')}</p>
+		<div class="head"><p class="eyebrow">{platformName} · Attendance passport</p><h1 class="h1">{person.full_name}</h1><p class="lead">{[person.course,person.university].filter(Boolean).join(' · ')}</p>
 			<p class="small muted">A personal record of events checked in to and the skills listed for those events. This is not a cryptographically signed certificate.</p>
 			<div class="row" style="margin-top:16px"><button class="btn sm" onclick={exportRecord}>Download JSON</button><a class="btn sm ghost" href="/leaderboard">Season leaderboard</a></div>
 		</div>
