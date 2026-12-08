@@ -35,6 +35,8 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `20_public_table_grants.sql` | API table privileges needed for RLS policies to take effect, including profile editing | Yes, after `19` |
 | `21_ticket_checkin_prefix.sql` | Accepts new `EVT-` QR and typed codes alongside legacy `UWL-` codes | Yes, after `20` |
 | `22_judge_invitation_emails.sql` | Queues invitation emails for judges who have not signed in before | Yes, after `21` and `18` |
+| `23_protect_profile_columns.sql` | Lets people edit only their own editable profile fields, so the private calendar feed token can't be overwritten | Yes, after `20` |
+| `24_purge_access_needs.sql` | Deletes access needs and dietary requirements 30 days after each event, as the privacy notice promises (daily job via pg_cron) | Yes |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
@@ -72,7 +74,7 @@ After `18_email_delivery.sql`, run `19_community_ticket_codes.sql`. Existing pro
 
 After `19_community_ticket_codes.sql`, run `20_public_table_grants.sql`. Existing projects that have already run `01` through `19` should run only this file. It grants the Supabase API roles table-level privileges, while the existing row-level security policies continue to restrict which rows they can read or change. It also sets default privileges for later public tables created by SQL migrations.
 
-After `20_public_table_grants.sql`, run `21_ticket_checkin_prefix.sql` to enable check-in for newly issued `EVT-` tickets while preserving legacy `UWL-` codes. Then run `22_judge_invitation_emails.sql` to queue an email when a new judge is invited. Deploy the updated email Worker as described in [`../workers/email/README.md`](../workers/email/README.md); until it is configured and running, invitations stay queued and are not delivered.
+After `20_public_table_grants.sql`, run `21_ticket_checkin_prefix.sql` to enable check-in for newly issued `EVT-` tickets while preserving legacy `UWL-` codes. Then run `22_judge_invitation_emails.sql` to queue an email when a new judge is invited. Deploy the updated email Worker as described in [`../workers/email/README.md`](../workers/email/README.md); until it is configured and running, invitations stay queued and are not delivered. Then run `23_protect_profile_columns.sql` and `24_purge_access_needs.sql`.
 
 ## 3. Connect the app
 

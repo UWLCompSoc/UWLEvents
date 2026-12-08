@@ -33,3 +33,20 @@ export function errText(e: unknown): string {
 	if (/JWT|not authenticated/i.test(m)) return 'Your session has ended. Sign in again.';
 	return m;
 }
+
+/**
+ * The sign-in methods to show: those listed in PUBLIC_AUTH_PROVIDERS that are also switched on
+ * in Supabase. This stops a button appearing for a provider that would only show an error.
+ * Falls back to the configured list if Supabase can't be reached.
+ */
+export async function enabledProviders(): Promise<string[]> {
+	if (!configured) return [];
+	try {
+		const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+		if (!r.ok) return providers;
+		const s = (await r.json()) as { external?: Record<string, boolean> };
+		return providers.filter((p) => s.external?.[p] === true);
+	} catch {
+		return providers;
+	}
+}

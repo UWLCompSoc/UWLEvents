@@ -118,7 +118,8 @@ const ticketFeed = await as(null, () => q(`select id from public.user_calendar_e
 if (!ticketFeed.some((r) => r.id === evId)) throw new Error('A valid ticket feed token did not return its approved event.');
 console.log('  ok   private calendar feed returns approved tickets');
 await as(null, () => tryq('anonymous cannot create a calendar token (should fail)', q(`select public.my_calendar_feed_token()`)));
-await as(stu, () => tryq('student cannot edit token directly (should fail)', q(`update public.profiles set calendar_feed_token='${'a'.repeat(64)}' where id=auth.uid()`)));
+await as(stu, () => tryq('student cannot edit token directly (should fail)', q(`update public.profiles set calendar_feed_token='${'a'.repeat(64)}' where id=auth.uid() returning calendar_feed_token`)));
+await as(stu, () => tryq('student can still edit own course', q(`update public.profiles set course='BSc Computing' where id=auth.uid() returning course`)));
 const stillOwnToken = await as(stu, () => q(`select public.my_calendar_feed_token() as token`));
 if (stillOwnToken[0].token !== oldFeedToken) throw new Error('Reading a calendar token should not rotate it.');
 const resetFeedToken = await as(stu, () => q(`select public.reset_calendar_feed_token() as token`));
@@ -187,7 +188,7 @@ await as(guest, () => tryq('approved attendee reads event teams', q(`select id, 
 await as(guest, () => tryq('approved attendees can read team membership', q(`select user_id from public.team_members where team_id=$1`, [teamAId])));
 await as(stu, () => tryq('team member can read own invite record', q(`select code from public.team_invites where team_id=$1 and code=$2`, [teamAId, codeA[0].invite_code])));
 await as(guest, () => tryq('other attendees cannot read team invite codes', q(`select code from public.team_invites where team_id=$1`, [teamAId])));
-await as(guest, () => tryq('attendee cannot change team membership directly (should fail)', q(`delete from public.team_members where team_id=$1`, [teamAId])));
+await as(guest, () => tryq('attendee cannot change team membership directly (should fail)', q(`delete from public.team_members where team_id=$1 returning user_id`, [teamAId])));
 await as(guest, () => tryq('attendee cannot write team rows directly (should fail)', q(`insert into public.teams (event_id, name, captain_id) values ($1, 'Direct write', auth.uid())`, [teamEventId])));
 const requestA = await as(guest, () => q(`select public.request_team_join($1, 'I can help with design') as id`, [teamAId]));
 await as(waiter, () => tryq('waitlisted attendee cannot request a team place (should fail)', q(`select public.request_team_join($1, '')`, [teamAId])));
@@ -253,7 +254,7 @@ await as(matchUsers[2], () => q(`select public.set_team_match_opt_in($1, true)`,
 await as(matchUsers[3], () => q(`select public.set_team_match_opt_in($1, true)`, [matchEventId]));
 const privateOptIns = await as(matchUsers[0], () => q(`select user_id from public.team_match_optins where event_id=$1`, [matchEventId]));
 if (privateOptIns.length !== 1 || privateOptIns[0].user_id !== matchUsers[0]) throw new Error('Attendees may only read their own auto-match opt-in.');
-await as(matchUsers[0], () => tryq('attendee cannot edit opt-in rows directly (should fail)', q(`delete from public.team_match_optins where event_id=$1`, [matchEventId])));
+await as(matchUsers[0], () => tryq('attendee cannot edit opt-in rows directly (should fail)', q(`delete from public.team_match_optins where event_id=$1 returning user_id`, [matchEventId])));
 const matchCount = await as(org, () => q(`select public.team_match_optin_count($1) as n`, [matchEventId]));
 if (matchCount[0].n !== 4) throw new Error(`Expected four confirmed opt-ins; got ${matchCount[0].n}.`);
 await as(matchUsers[0], () => tryq('attendee cannot list opted-in participants (should fail)', q(`select public.team_match_optin_count($1)`, [matchEventId])));
@@ -401,3 +402,11 @@ await as(org, () => q(`insert into public.announcements(event_id,body,audience,c
 const screenAnnouncements = await as(null, () => q(`select * from public.public_live_announcements($1)`, [liveEventId]));
 if (screenAnnouncements.length !== 1 || screenAnnouncements[0].body !== 'Public screen notice') throw new Error('Public live screen must not display attendee-only announcements.');
 console.log('  ok   attendee Q&A, anonymous questions, moderation, live polls and safe projector announcements');
+
+// 24: access needs are cleared 30 days after an event ends, and only then
+await q(`update public.events set starts_at = now() - interval '40 days', ends_at = now() - interval '39 days' where id = $1`, [evId]);
+await q(`update public.registrations set needs = 'step-free access' where event_id = $1`, [evId]);
+await tryq('purge clears needs for events over 30 days old', q(`select private.purge_old_needs() as cleared`));
+const leftNeeds = await q(`select count(*)::int as n from public.registrations where event_id = $1 and needs <> ''`, [evId]);
+if (leftNeeds[0].n !== 0) throw new Error('Access needs were not cleared after 30 days.');
+await as(stu, () => tryq('students cannot run the purge (should fail)', q(`select private.purge_old_needs()`)));

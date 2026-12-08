@@ -402,12 +402,13 @@
 		<form onsubmit={doRegister} class="stack">
 			<p class="muted">{e.title} · {fWhen(e.starts_at, e.ends_at)}</p>
 			<div class="field">
-				<label for="needs">Access needs or dietary requirements <span class="hint">Optional. Only the organisers see this.</span></label>
-				<textarea id="needs" rows="3" maxlength="500" bind:value={needs}></textarea>
+				<label for="needs">Access needs or dietary requirements <span class="hint">Optional. If you fill this in, you consent to the organisers using it to make arrangements for you. It’s deleted within 30 days after the event.</span></label>
+				<textarea id="needs" rows="3" maxlength="300" bind:value={needs}></textarea>
 			</div>
 			<label class="check"><input type="checkbox" bind:checked={networking} /> List me in the attendee directory so others can connect with me</label>
 			<label class="check"><input type="checkbox" bind:checked={partner} /> Share my name and course with this event’s partners and sponsors</label>
-			<label class="check"><input type="checkbox" required bind:checked={conduct} /> I agree to follow the UWL code of conduct at this event</label>
+			<label class="check"><input type="checkbox" required bind:checked={conduct} /> I agree to follow the <a href="/code-of-conduct" target="_blank" rel="noopener">code of conduct</a> at this event</label>
+			<p class="small muted">See our <a href="/privacy" target="_blank" rel="noopener">privacy notice</a> for how we use your details.</p>
 			<div class="row" style="justify-content:flex-end">
 				<button class="btn" type="button" onclick={() => (regOpen = false)}>Not now</button>
 				<button class="btn pri" type="submit" disabled={busy || !conduct}>{busy ? 'Registering…' : left ? 'Confirm' : 'Join the waitlist'}</button>

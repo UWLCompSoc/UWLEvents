@@ -6,7 +6,7 @@
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { organisationName, eventScopeName, platformName, isUniversityMode } from '$lib/siteConfig';
+	import { organisationName, eventScopeName, platformName, isUniversityMode, contactEmail } from '$lib/siteConfig';
 
 	let { children }: { children: Snippet } = $props();
 	let menu = $state(false);
@@ -98,6 +98,7 @@
 		<div class="cols">
 			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/profile">Profile</a><a href="/badges/verify">Verify a badge</a></div>
 			<div><b>Organisers</b><a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a></div>
+			<div><b>About</b><a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a>{#if contactEmail}<a href="mailto:{contactEmail}">Contact us</a>{/if}</div>
 		</div>
 	</div>
 	{#if isUniversityMode}<div class="wrap small muted legal">University of West London, St Mary’s Road, Ealing, London W5 5RF</div>{/if}

@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/auth.svelte';
-	import { errText, providers, supabase } from '$lib/supabase';
+	import { enabledProviders, errText, supabase } from '$lib/supabase';
 	import type { Provider } from '@supabase/supabase-js';
 	import { platformName } from '$lib/siteConfig';
 
@@ -14,13 +14,18 @@
 
 	let email = $state('');
 	let sent = $state(false);
+	let code = $state('');
 	let busy = $state(false);
 	let error = $state('');
 
 	$effect(() => { if (auth.ready && auth.user) goto(next, { replaceState: true }); });
 
 	const LABEL: Record<string, string> = { azure: 'University account (Microsoft)', github: 'GitHub', google: 'Google' };
-	const oauth = providers.filter((p) => p in LABEL).sort((a, b) => (a === 'azure' ? -1 : b === 'azure' ? 1 : 0));
+	// Only show sign-in methods that are actually switched on in Supabase.
+	let shown = $state<string[] | null>(null);
+	enabledProviders().then((p) => (shown = p));
+	const providers = $derived(shown ?? []);
+	const oauth = $derived(providers.filter((p) => p in LABEL).sort((a, b) => (a === 'azure' ? -1 : b === 'azure' ? 1 : 0)));
 
 	async function withProvider(p: string) {
 		error = '';
@@ -30,6 +35,17 @@
 			options: { redirectTo, scopes: p === 'azure' ? 'openid email profile' : undefined }
 		});
 		if (err) { error = errText(err); busy = false; }
+	}
+
+	// Email scanners (for example in Outlook) can open a sign-in link before the person does,
+	// which uses it up. Typing the code from the same email avoids that.
+	async function verifyCode(e: SubmitEvent) {
+		e.preventDefault();
+		error = '';
+		busy = true;
+		const { error: err } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.replace(/\s/g, ''), type: 'email' });
+		busy = false;
+		if (err) error = /expired|invalid/i.test(err.message) ? 'That code is wrong or has expired. Check the latest email, or send a new one.' : errText(err);
 	}
 
 	async function magic(e: SubmitEvent) {
@@ -54,9 +70,20 @@
 
 		{#if sent}
 			<div class="notice ok" role="status">
-				<div><b>Check your inbox.</b> We’ve sent a sign-in link to {email}. It works once and expires after an hour. Check your junk folder if it doesn’t arrive.</div>
+				<div><b>Check your inbox.</b> We’ve sent an email to {email}. Open the link in it, or type the code from it below. Check your junk folder if it doesn’t arrive within a few minutes.</div>
 			</div>
-			<button class="btn" type="button" onclick={() => (sent = false)}>Use a different email</button>
+			<form class="stack" onsubmit={verifyCode}>
+				<div class="field">
+					<label for="code">Code from the email</label>
+					<input id="code" class="mono" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="10" required bind:value={code} />
+				</div>
+				<button class="btn pri block" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
+			</form>
+			<button class="btn" type="button" onclick={() => { sent = false; code = ''; }}>Use a different email or send a new one</button>
+		{:else if shown === null}
+			<div class="loading"><span class="spinner"></span> Loading sign-in options</div>
+		{:else if !providers.length}
+			<p class="notice bad" role="alert">Sign-in isn’t available right now. Please try again later.</p>
 		{:else}
 			<div class="stack">
 				{#each oauth as p}
@@ -75,6 +102,7 @@
 			{/if}
 			{#if providers.includes('azure')}<p class="small muted">UWL students and staff can sign in with their University Microsoft account.</p>{/if}
 		{/if}
+		<p class="small muted">By signing in you agree to how we use your details, as set out in our <a href="/privacy">privacy notice</a>.</p>
 	</div>
 </div>
 
