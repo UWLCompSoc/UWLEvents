@@ -14,6 +14,7 @@
 	const links = [
 		{ href: '/', label: 'Home' },
 		{ href: '/explore', label: 'Explore' },
+		{ href: '/leaderboard', label: 'Leaderboard' },
 		{ href: '/my', label: 'My tickets' }
 	];
 	const here = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));

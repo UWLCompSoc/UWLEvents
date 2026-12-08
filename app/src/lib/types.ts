@@ -23,6 +23,8 @@ export interface Profile {
 	skills: string[];
 	is_uwl: boolean;
 	networking_opt_in: boolean;
+	leaderboard_opt_in: boolean;
+	passport_public_opt_in: boolean;
 	calendar_feed_token: string | null;
 }
 
@@ -332,3 +334,8 @@ export interface CareerBooth { id: string; company_name: string; contact_name: s
 export interface CareerMeeting { id: string; booth_id: string; company_name: string; starts_at: string; note: string; status: 'pending' | 'accepted' | 'declined' | 'cancelled' }
 export interface ManagedCareerMeeting extends CareerMeeting { attendee_name: string; attendee_university: string }
 export interface PassportEvent { event_id: string; event_title: string; event_type: EventType; starts_at: string; checked_in_at: string; skills: string[] }
+export interface EventFeedback { rating: number; comment: string }
+export interface ManagedFeedback extends EventFeedback { created_at: string }
+export interface EventRecap { event_id: string; slug: string; title: string; summary: string; body: string; starts_at: string; ends_at: string; venue: string; mode: EventMode; skills: string[]; checked_in: number; feedback_count: number; average_rating: number | null; published_at: string }
+export interface SeasonLeader { rank: number; full_name: string; university: string; events_attended: number; skills_practised: number; points: number }
+export interface PublicPassport { full_name: string; university: string; course: string; event_records: { title: string; slug: string; type: EventType; starts_at: string; checked_in_at: string; skills: string[] }[]; skills: string[] }

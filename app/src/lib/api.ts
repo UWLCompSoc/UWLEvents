@@ -4,7 +4,8 @@ import type {
 	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
 	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
-	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent
+	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
+	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -126,6 +127,43 @@ export async function setCareerMeetingStatus(id: string, status: 'accepted' | 'd
 }
 export async function mySkillsPassport(): Promise<PassportEvent[]> {
 	return must(await supabase.rpc('my_skills_passport', {})) as PassportEvent[];
+}
+export async function submitEventFeedback(eventId: string, rating: number, comment: string) {
+	must(await supabase.rpc('submit_event_feedback', { p_event: eventId, p_rating: rating, p_comment: comment }));
+}
+export async function myEventFeedback(eventId: string): Promise<EventFeedback | null> {
+	const rows = must(await supabase.rpc('my_event_feedback', { p_event: eventId })) as EventFeedback[];
+	return rows[0] ?? null;
+}
+export async function eventFeedbackManage(eventId: string): Promise<ManagedFeedback[]> {
+	return must(await supabase.rpc('event_feedback_manage', { p_event: eventId })) as ManagedFeedback[];
+}
+export async function saveEventRecap(eventId: string, body: string, published: boolean) {
+	must(await supabase.rpc('save_event_recap', { p_event: eventId, p_body: body, p_published: published }));
+}
+export async function eventRecapManage(eventId: string): Promise<{ body: string; published: boolean; published_at: string | null } | null> {
+	const rows = must(await supabase.rpc('event_recap_manage', { p_event: eventId })) as { body: string; published: boolean; published_at: string | null }[];
+	return rows[0] ?? null;
+}
+export async function publicEventRecap(slug: string): Promise<EventRecap | null> {
+	const rows = must(await supabase.rpc('public_event_recap', { p_slug: slug })) as EventRecap[];
+	return rows[0] ?? null;
+}
+export async function seasonLeaderboard(start: string, end: string): Promise<SeasonLeader[]> {
+	return must(await supabase.rpc('season_leaderboard', { p_start: start, p_end: end })) as SeasonLeader[];
+}
+export async function setLeaderboardOptIn(enabled: boolean) {
+	must(await supabase.rpc('set_leaderboard_opt_in', { p_enabled: enabled }));
+}
+export async function setPublicPassport(enabled: boolean): Promise<string | null> {
+	return must(await supabase.rpc('set_public_passport', { p_enabled: enabled })) as string | null;
+}
+export async function myPublicPassport(): Promise<string | null> {
+	return must(await supabase.rpc('my_public_passport', {})) as string | null;
+}
+export async function publicSkillsPassport(token: string): Promise<PublicPassport | null> {
+	const rows = must(await supabase.rpc('public_skills_passport', { p_token: token })) as PublicPassport[];
+	return rows[0] ?? null;
 }
 
 // ---------- announcements ----------

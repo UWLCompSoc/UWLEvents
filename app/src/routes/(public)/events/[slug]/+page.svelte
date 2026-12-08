@@ -16,6 +16,7 @@
 	import LiveInteractions from '$lib/components/LiveInteractions.svelte';
 	import EventNetworking from '$lib/components/EventNetworking.svelte';
 	import CareerFairBookings from '$lib/components/CareerFairBookings.svelte';
+	import EventFeedbackForm from '$lib/components/EventFeedbackForm.svelte';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -29,6 +30,7 @@
 	let showcase = $state<PublicSubmission[]>([]);
 	let peopleChoice = $state<PeopleChoiceTally[]>([]);
 	let voteBusy = $state('');
+	let recapAvailable = $state(false);
 
 	let regOpen = $state(false);
 	let ticketOpen = $state(false);
@@ -41,9 +43,11 @@
 	async function load(slug: string) {
 		loading = true;
 		error = '';
+		recapAvailable = false;
 		try {
 			e = await api.eventBySlug(slug);
 			if (!e) return;
+		recapAvailable = Date.parse(e.ends_at) < Date.now() && !!(await api.publicEventRecap(e.slug).catch(() => null));
 			const id = e.id;
 			const [g, a, c, k, projects, votes] = await Promise.all([
 				api.going([id]),
@@ -216,6 +220,7 @@
 				<div><dt>Hosted by</dt><dd>{e.host?.name}{#if e.cohost}<small> with {e.cohost.name}</small>{/if}</dd></div>
 				<div><dt>Places</dt><dd>{plural(e.capacity, 'place')}<small> · {ended ? `${taken} attended or registered` : left ? `${left} left` : 'full, waitlist open'}</small></dd></div>
 			</dl>
+			{#if recapAvailable}<p style="margin-top:18px"><a class="btn sm" href="/recap/{e.slug}">Read the event recap ↗</a></p>{/if}
 
 			{#if anns.length}
 				<section class="sec">
@@ -231,6 +236,7 @@
 			{#if e.status === 'published'}<LiveInteractions {e} canParticipate={active?.status === 'approved'} />{/if}
 			{#if e.status === 'published' && e.type === 'careers'}<CareerFairBookings {e} confirmed={active?.status === 'approved'} />{/if}
 			{#if e.status === 'published' && auth.user && active?.status === 'approved'}<EventNetworking {e} />{/if}
+			{#if e.status === 'published' && ended && auth.user && active?.checked_in_at}<EventFeedbackForm eventId={e.id} />{/if}
 
 			{#if paragraphs.length}
 				<section class="sec">

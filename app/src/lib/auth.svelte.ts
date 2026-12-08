@@ -49,7 +49,8 @@ async function load(user: User | null) {
 		auth.profile = !p.error ? (p.data as Profile) ?? null : fallbackProfile ? {
 			id: fallbackProfile.id, email: null, full_name: fallbackProfile.full_name,
 			university: '', course: '', year_of_study: '', skills: [], is_uwl: false,
-			networking_opt_in: false, calendar_feed_token: null
+			networking_opt_in: false, calendar_feed_token: null,
+			leaderboard_opt_in: false, passport_public_opt_in: false
 		} : null;
 		auth.roles = !r.error ? (r.data as unknown as Member[]) ?? [] : cached?.roles ?? [];
 	}

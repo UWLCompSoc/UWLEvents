@@ -15,6 +15,9 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Event attendee directories for confirmed guests who opted in, without exposing contact details
 - Careers fairs with exhibitor profiles, meeting slots and attendee requests
 - Downloadable JSON attendance passport built from checked-in events and their skills
+- Anonymous post-event feedback for attendees who checked in
+- Opt-in academic-year skills leaderboard and revocable public passport links, with LinkedIn sharing
+- Automatic recap pages for past events, with optional organiser-written summaries
 - Sign in with a Microsoft UWL account (once IT sets it up), GitHub, Google or an email link
 - Light and dark themes. Works on phones
 
@@ -34,6 +37,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - **Live Q&A and polls**: confirmed attendees can post and upvote questions, or vote in organiser-run polls; organisers can moderate and answer questions
 - **Projector live screen**: event countdown, public updates, top audience questions and poll results refresh automatically
 - **Careers fair meetings**: organisers manage exhibitor slots and review meeting requests; confirmed attendees can request and cancel meetings
+- **Event follow-up**: organisers can review anonymous feedback and publish public event recaps with attendance and rating totals
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 

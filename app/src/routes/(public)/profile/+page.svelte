@@ -14,6 +14,8 @@
 	let year = $state('');
 	let skills = $state('');
 	let networking = $state(false);
+	let leaderboardOptIn = $state(false);
+	let passportPublicOptIn = $state(false);
 	let busy = $state(false);
 	let filled = false;
 
@@ -26,6 +28,8 @@
 	let calendarLoadedFor = '';
 	let passport = $state<PassportEvent[]>([]);
 	let passportError = $state(false);
+	let publicPassportToken = $state<string | null>(null);
+	let sharingBusy = $state(false);
 
 	$effect(() => {
 		if (!auth.ready) return;
@@ -39,6 +43,8 @@
 			year = p.year_of_study;
 			skills = (p.skills ?? []).join(', ');
 			networking = p.networking_opt_in;
+			leaderboardOptIn = p.leaderboard_opt_in;
+			passportPublicOptIn = p.passport_public_opt_in;
 		}
 	});
 
@@ -47,6 +53,7 @@
 		if (!uid) return;
 		api.myRegistrations(uid).then((r) => (attended = r.filter((x) => x.checked_in_at))).catch(() => {});
 		api.mySkillsPassport().then((r) => { passport = r; }).catch(() => { passportError = true; });
+		api.myPublicPassport().then((token) => { publicPassportToken = token; }).catch(() => {});
 		Promise.all([api.myFollows(), api.hosts()]).then(([f, h]) => { follows = f; hostList = h; }).catch(() => {});
 	});
 
@@ -113,6 +120,44 @@
 		download('uwl-events-attendance-passport.json', JSON.stringify(record, null, 2), 'application/json');
 	}
 
+	async function updateLeaderboardOptIn(event: Event) {
+		const enabled = (event.currentTarget as HTMLInputElement).checked;
+		try { await api.setLeaderboardOptIn(enabled); leaderboardOptIn = enabled; await refreshProfile(); }
+		catch (e) { leaderboardOptIn = !enabled; toast(errText(e), true); }
+	}
+
+	async function updatePublicPassport(event: Event) {
+		const enabled = (event.currentTarget as HTMLInputElement).checked;
+		sharingBusy = true;
+		try {
+			if (enabled) {
+				publicPassportToken = await api.setPublicPassport(true);
+				passportPublicOptIn = true;
+				toast('Your public passport link is ready');
+			} else {
+				await api.setPublicPassport(false);
+				publicPassportToken = null;
+				passportPublicOptIn = false;
+				toast('Your public passport link has been disabled');
+			}
+			await refreshProfile();
+		} catch (e) { passportPublicOptIn = !enabled; toast(errText(e), true); }
+		finally { sharingBusy = false; }
+	}
+
+	async function copyPublicPassport() {
+		if (!publicPassportToken) return;
+		const url = `${location.origin}/passport/${publicPassportToken}`;
+		try { await navigator.clipboard.writeText(url); toast('Public passport link copied'); }
+		catch (e) { toast(errText(e), true); }
+	}
+
+	function sharePassportOnLinkedIn() {
+		if (!publicPassportToken) return;
+		const url = `${location.origin}/passport/${publicPassportToken}`;
+		window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
+	}
+
 	async function resetCalendarLink() {
 		if (!confirm('Reset your calendar link? Anyone using the old link will lose access.')) return;
 		calendarBusy = true;
@@ -161,6 +206,7 @@
 				</div>
 				<div class="field"><label for="s">Skills <span class="hint">Separate with commas</span></label><input id="s" bind:value={skills} placeholder="Python, UX research, public speaking" /></div>
 				<label class="check"><input type="checkbox" bind:checked={networking} /> Show me in attendee directories at events I go to</label>
+				<label class="check"><input type="checkbox" checked={leaderboardOptIn} onchange={updateLeaderboardOptIn} /> Include me on the public season leaderboard</label>
 				<div><button class="btn pri" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button></div>
 			</form>
 
@@ -196,6 +242,11 @@
 					{#if passportError}<p class="hint">The latest attendance record could not be loaded.</p>{/if}
 					<button class="btn sm" type="button" disabled={!passport.length} onclick={downloadPassport}>Download attendance passport</button>
 					<p class="hint">The JSON export records check-ins and event skills. Open Badges support is not available yet.</p>
+					<div class="share-controls">
+						<label class="check"><input type="checkbox" checked={passportPublicOptIn} disabled={sharingBusy || !passport.length} onchange={updatePublicPassport} /> Create a public passport link</label>
+						<p class="hint">Anyone with the link can see your name, university, course, attended events and skills. Turn it off any time.</p>
+						{#if publicPassportToken}<div class="row"><button class="btn xs" type="button" onclick={copyPublicPassport}>Copy link</button><a class="btn xs ghost" href="/passport/{publicPassportToken}" target="_blank" rel="noopener">Preview</a><button class="btn xs ghost" type="button" onclick={sharePassportOnLinkedIn}>Share on LinkedIn</button></div>{/if}
+					</div>
 				</div>
 				<div class="card">
 					<h2 class="h3">Following</h2>
@@ -219,4 +270,5 @@
 	.me p { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
 	.card h2 { margin-bottom: 6px; }
+	.share-controls { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
 </style>
