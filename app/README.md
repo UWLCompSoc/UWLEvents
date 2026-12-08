@@ -18,6 +18,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Anonymous post-event feedback for attendees who checked in
 - Opt-in academic-year skills leaderboard and revocable public passport links, with LinkedIn sharing
 - Automatic recap pages for past events, with optional organiser-written summaries
+- Signed Open Badges 3.0 attendance credentials, public signature verification, LinkedIn profile links and credential revocation
 - Sign in with a Microsoft UWL account (once IT sets it up), GitHub, Google or an email link
 - Light and dark themes. Works on phones
 
@@ -41,7 +42,7 @@ The working version of UWL Events: SvelteKit, TypeScript and Supabase. It builds
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 
-Still to build: signed Open Badges certificates, email delivery.
+Still to build: email delivery.
 
 ## Run it locally
 
@@ -75,7 +76,8 @@ The build is a single-page app: `build/index.html` handles every route.
 1. Import the repository in Vercel and set **Root directory** to `app`.
 2. Framework preset: SvelteKit or Other. `vercel.json` already sets the build command, output folder and route rewrites.
 3. Add the environment variables `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and `PUBLIC_AUTH_PROVIDERS`.
-4. Deploy, then add `https://<your-domain>/auth/callback` to Supabase's redirect URLs.
+4. If the Open Badges Worker is deployed, add `PUBLIC_BADGE_WORKER_URL` and rebuild after deploying the Worker.
+5. Deploy, then add `https://<your-domain>/auth/callback` to Supabase's redirect URLs.
 
 ### Cloudflare Pages
 

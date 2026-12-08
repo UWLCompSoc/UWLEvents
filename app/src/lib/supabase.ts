@@ -4,6 +4,7 @@ import { env } from '$env/dynamic/public';
 const url = env.PUBLIC_SUPABASE_URL ?? '';
 const key = env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 export const calendarFeedBase = (env.PUBLIC_ICS_FEED_URL ?? '').replace(/\/+$/, '');
+export const badgeWorkerBase = (env.PUBLIC_BADGE_WORKER_URL ?? '').replace(/\/+$/, '');
 
 /** False until .env has the Supabase URL and key. The app shows setup steps instead of failing. */
 export const configured = /^https:\/\/.+/.test(url) && key.length > 20;

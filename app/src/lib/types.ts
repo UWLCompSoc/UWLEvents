@@ -339,3 +339,14 @@ export interface ManagedFeedback extends EventFeedback { created_at: string }
 export interface EventRecap { event_id: string; slug: string; title: string; summary: string; body: string; starts_at: string; ends_at: string; venue: string; mode: EventMode; skills: string[]; checked_in: number; feedback_count: number; average_rating: number | null; published_at: string }
 export interface SeasonLeader { rank: number; full_name: string; university: string; events_attended: number; skills_practised: number; points: number }
 export interface PublicPassport { full_name: string; university: string; course: string; event_records: { title: string; slug: string; type: EventType; starts_at: string; checked_in_at: string; skills: string[] }[]; skills: string[] }
+export interface OpenBadgeRow { id: string; event_id: string; event_title: string; issued_at: string; revoked_at: string | null }
+export interface ManagedOpenBadge { id: string; recipient_name: string; issued_at: string; revoked_at: string | null }
+export interface OpenBadgeCredential {
+	id: string;
+	name: string;
+	type: string[];
+	issuer: { id: string; name: string };
+	validFrom: string;
+	credentialSubject: { id: string; name: string; achievement: { id: string; name: string; description: string } };
+	proof?: { type: string; created: string; cryptosuite: string; proofPurpose: string; proofValue: string };
+}

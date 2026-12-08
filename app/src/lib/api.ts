@@ -1,11 +1,11 @@
-import { supabase } from './supabase';
+import { badgeWorkerBase, supabase } from './supabase';
 import type {
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
 	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
 	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
 	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
-	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport
+	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport, OpenBadgeRow, ManagedOpenBadge, OpenBadgeCredential
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -164,6 +164,44 @@ export async function myPublicPassport(): Promise<string | null> {
 export async function publicSkillsPassport(token: string): Promise<PublicPassport | null> {
 	const rows = must(await supabase.rpc('public_skills_passport', { p_token: token })) as PublicPassport[];
 	return rows[0] ?? null;
+}
+export async function myOpenBadges(): Promise<OpenBadgeRow[]> {
+	return must(await supabase.rpc('my_open_badges', {})) as OpenBadgeRow[];
+}
+export async function issueAttendanceBadge(eventId: string): Promise<{ id: string; credential: OpenBadgeCredential; existing: boolean }> {
+	if (!badgeWorkerBase) throw new Error('The Open Badges issuer has not been configured yet.');
+	const session = (await supabase.auth.getSession()).data.session;
+	if (!session) throw new Error('Sign in to issue your attendance badge.');
+	const response = await fetch(`${badgeWorkerBase}/issue`, {
+		method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+		body: JSON.stringify({ eventId })
+	});
+	const result = await response.json() as { id?: string; credential?: OpenBadgeCredential; existing?: boolean; error?: string };
+	if (!response.ok || !result.credential || !result.id) throw new Error(result.error ?? 'The badge could not be issued.');
+	return result as { id: string; credential: OpenBadgeCredential; existing: boolean };
+}
+export async function publicOpenBadge(id: string): Promise<OpenBadgeCredential | null> {
+	if (!badgeWorkerBase) throw new Error('The Open Badges issuer has not been configured yet.');
+	const response = await fetch(`${badgeWorkerBase}/credentials/${encodeURIComponent(id)}`);
+	if (response.status === 404) return null;
+	if (!response.ok) throw new Error(response.status === 410 ? 'This credential has been revoked.' : 'The credential could not be loaded.');
+	return await response.json() as OpenBadgeCredential;
+}
+export async function verifyOpenBadge(credential: OpenBadgeCredential): Promise<{ valid: boolean; revoked?: boolean; reason?: string; credential?: OpenBadgeCredential }> {
+	if (!badgeWorkerBase) throw new Error('The Open Badges issuer has not been configured yet.');
+	const response = await fetch(`${badgeWorkerBase}/verify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(credential) });
+	const result = await response.json() as { valid: boolean; revoked?: boolean; reason?: string; credential?: OpenBadgeCredential; error?: string };
+	if (!response.ok) throw new Error(result.error ?? 'Credential verification failed.');
+	return result;
+}
+export async function revokeMyOpenBadge(id: string) {
+	must(await supabase.rpc('revoke_my_open_badge', { p_badge: id }));
+}
+export async function eventBadgesManage(eventId: string): Promise<ManagedOpenBadge[]> {
+	return must(await supabase.rpc('event_badges_manage', { p_event: eventId })) as ManagedOpenBadge[];
+}
+export async function revokeEventBadge(id: string) {
+	must(await supabase.rpc('revoke_event_badge', { p_badge: id }));
 }
 
 // ---------- announcements ----------

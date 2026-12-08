@@ -93,7 +93,7 @@
 			<p class="muted small" style="margin-top:12px">Events, workshops and hackathons at the University of West London. Every ticket is free.</p>
 		</div>
 		<div class="cols">
-			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/profile">Profile</a></div>
+			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/profile">Profile</a><a href="/badges/verify">Verify a badge</a></div>
 			<div><b>Organisers</b><a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a></div>
 		</div>
 	</div>

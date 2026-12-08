@@ -7,6 +7,7 @@
 	import { toast } from '$lib/toast.svelte';
 	import type { Host, Registration, UwlEvent, PassportEvent } from '$lib/types';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import OpenBadgesList from '$lib/components/OpenBadgesList.svelte';
 
 	let full_name = $state('');
 	let university = $state('');
@@ -248,6 +249,7 @@
 						{#if publicPassportToken}<div class="row"><button class="btn xs" type="button" onclick={copyPublicPassport}>Copy link</button><a class="btn xs ghost" href="/passport/{publicPassportToken}" target="_blank" rel="noopener">Preview</a><button class="btn xs ghost" type="button" onclick={sharePassportOnLinkedIn}>Share on LinkedIn</button></div>{/if}
 					</div>
 				</div>
+				<OpenBadgesList events={passport} />
 				<div class="card">
 					<h2 class="h3">Following</h2>
 					{#if follows.length}

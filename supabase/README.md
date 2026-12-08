@@ -29,6 +29,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `14_live_q_and_a_polls.sql` | Moderated Q&A, attendee polls and public live-screen data | Yes, after `13` |
 | `15_networking_careers_passport.sql` | Event opt-in attendee directories, careers-fair meeting requests and a check-in-backed skills passport | Yes, after `14` |
 | `16_feedback_recaps_leaderboard.sql` | Private attendee feedback, public recaps, opt-in seasonal leaderboard and revocable passport links | Yes, after `15` |
+| `17_open_badges.sql` | Private Open Badges credential storage, learner downloads and organiser/learner revocation | Yes, after `16` |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 
@@ -57,6 +58,8 @@ After `13_people_choice.sql`, run `14_live_q_and_a_polls.sql` to enable attendee
 After `14_live_q_and_a_polls.sql`, run `15_networking_careers_passport.sql`. Existing projects that have already run `01` through `14` should run only this file. Confirmed attendees can browse profiles that opted into networking, careers-fair organisers can list employers and meeting slots, and attendees can request meetings. The profile page can export check-in history and event skills as JSON; this is a personal export, not a signed Open Badge.
 
 After `15_networking_careers_passport.sql`, run `16_feedback_recaps_leaderboard.sql`. Existing projects that have already run `01` through `15` should run only this file. Checked-in attendees can leave anonymous post-event feedback; event organisers can review it and add a summary to the automatically generated recap page. The academic-year leaderboard only includes people who opted in. Public passport links require separate opt-in and can be revoked from Profile.
+
+After `16_feedback_recaps_leaderboard.sql`, run `17_open_badges.sql`. Existing projects that have already run `01` through `16` should run only this file. It creates a private table for signed attendance credentials and scoped functions for learners to view/revoke their own credentials and event organisers to review/revoke theirs. Then follow [`../workers/badges/README.md`](../workers/badges/README.md) to deploy the signing Worker and configure its server-side secrets.
 
 ## 3. Connect the app
 

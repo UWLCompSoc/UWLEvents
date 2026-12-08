@@ -21,8 +21,9 @@
 	import LiveManagementTab from '$lib/studio/LiveManagementTab.svelte';
 	import CareersTab from '$lib/studio/CareersTab.svelte';
 	import RecapTab from '$lib/studio/RecapTab.svelte';
+	import OpenBadgesTab from '$lib/studio/OpenBadgesTab.svelte';
 
-type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements' | 'live' | 'teams' | 'submissions' | 'judging' | 'competition' | 'careers' | 'recap' | 'settings';
+type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements' | 'live' | 'teams' | 'submissions' | 'judging' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
 
 	let e = $state<UwlEvent | null>(null);
 	let stats = $state<ManagedEvent | null>(null);
@@ -74,6 +75,7 @@ type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements
 		if (isCompetition(e.type)) t.push({ k: 'competition', label: 'Competition setup' });
 		if (e.type === 'careers') t.push({ k: 'careers', label: 'Employers' });
 		t.push({ k: 'recap', label: 'Recap & feedback' });
+		t.push({ k: 'badges', label: 'Credentials' });
 		t.push({ k: 'settings', label: 'Settings' });
 		return t;
 	});
@@ -192,6 +194,8 @@ type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements
 			<CareersTab {e} />
 		{:else if tab === 'recap'}
 			<RecapTab {e} />
+		{:else if tab === 'badges'}
+			<OpenBadgesTab {e} />
 		{:else if tab === 'settings'}
 			<SettingsTab {e} onchange={(ev) => { updated(ev); formKey++; }} />
 		{/if}
