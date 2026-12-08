@@ -160,7 +160,6 @@
 	.pass { background: #fff; color: #121b26; border: 1px solid #dfe5ec; border-radius: 18px; overflow: hidden; width: 100%; max-width: 360px; margin: 0 auto; position: relative; }
 	.pass::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
 	.top { display: flex; align-items: center; gap: 10px; padding: 18px 22px 14px 26px; }
-	.mark { height: 30px; width: auto; }
 	.top span { display: flex; flex-direction: column; line-height: 1.2; }
 	.top b { font-weight: 600; font-size: 15px; }
 	.top small { font-size: 12.5px; color: #5a6573; }

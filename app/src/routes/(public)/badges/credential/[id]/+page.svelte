@@ -12,6 +12,7 @@
 	$effect(() => {
 		const id = page.params.id;
 		loading = true; error = ''; credential = null; verified = false;
+		if (!id) { error = 'This credential could not be found.'; loading = false; return; }
 		void (async () => {
 			try {
 				const item = await api.publicOpenBadge(id);

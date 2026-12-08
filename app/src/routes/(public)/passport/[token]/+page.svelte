@@ -11,6 +11,7 @@
 	$effect(() => {
 		const token = page.params.token;
 		loading = true; error = '';
+		if (!token) { error = 'This passport link is unavailable.'; loading = false; return; }
 		api.publicSkillsPassport(token).then((row) => person = row).catch((x) => error = errText(x)).finally(() => loading = false);
 	});
 	function exportRecord() {

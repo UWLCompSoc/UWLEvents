@@ -128,7 +128,6 @@
 	.brand > span:last-child { align-items: flex-start; flex-direction: column; gap: 2px; }
 	.brand b { font-size: 17px; }
 	.brand small, footer, .panel-note { color: #9fb1c3; }
-	.uwl-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #0055a3; font-weight: 800; letter-spacing: -.05em; }
 	.header-right { display: flex; align-items: center; gap: 18px; }
 	.live-indicator { color: #d7e7f5; font-size: 13px; display: flex; align-items: center; gap: 8px; }
 	.live-indicator i, .poll-live { width: 8px; height: 8px; border-radius: 50%; background: #f16b72; box-shadow: 0 0 14px #f16b72aa; }

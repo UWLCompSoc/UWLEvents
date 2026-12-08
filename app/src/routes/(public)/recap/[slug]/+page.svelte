@@ -11,6 +11,7 @@
 	$effect(() => {
 		const slug = page.params.slug;
 		loading = true; error = '';
+		if (!slug) { error = 'This event recap is unavailable.'; loading = false; return; }
 		api.publicEventRecap(slug).then((r) => recap = r).catch((x) => error = errText(x)).finally(() => loading = false);
 	});
 </script>
