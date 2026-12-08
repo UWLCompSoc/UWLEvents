@@ -1,4 +1,4 @@
-// Light, dark or follow the system. The CSS uses light-dark(), so setting color-scheme is enough.
+// Light, dark or follow the system. Explicit data-theme tokens keep both modes consistent.
 type Mode = 'system' | 'light' | 'dark';
 const KEY = 'uwlevents-theme';
 
@@ -9,7 +9,8 @@ let mq: MediaQueryList | null = null;
 function apply() {
 	const sys = mq?.matches ?? false;
 	theme.dark = theme.mode === 'dark' || (theme.mode === 'system' && sys);
-	document.documentElement.style.colorScheme = theme.mode === 'system' ? 'light dark' : theme.mode;
+	document.documentElement.dataset.theme = theme.dark ? 'dark' : 'light';
+	document.documentElement.style.colorScheme = theme.dark ? 'dark' : 'light';
 }
 
 export function initTheme() {

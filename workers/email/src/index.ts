@@ -17,7 +17,7 @@ interface Env {
 interface MailItem {
 	id: string;
 	recipient_email: string;
-	message_type: 'registration_status' | 'event_announcement';
+	message_type: 'registration_status' | 'event_announcement' | 'judge_invitation';
 	payload: Record<string, string>;
 	attempts: number;
 }
@@ -37,6 +37,16 @@ function message(item: MailItem, env: Env) {
 	const name = p.recipient_name || 'there';
 	const event = p.event_title || 'your event';
 	const eventUrl = `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/events/${encodeURIComponent(p.event_slug || '')}`;
+	if (item.message_type === 'judge_invitation') {
+		const judgingUrl = `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/signin?next=${encodeURIComponent('/studio/judging')}`;
+		const when = p.event_starts_at ? new Date(p.event_starts_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' }) : '';
+		const venue = p.event_venue ? `\n${p.event_venue}` : '';
+		return {
+			subject: `Judge invitation: ${event}`,
+			text: `Hello,\n\nYou have been invited to judge ${event}.${when ? `\n${when}${venue}` : ''}\n\nSign in using this email address to access the event scorecards: ${judgingUrl}\n\nEvent details: ${eventUrl}\n\n${organisation}`,
+			html: `<p>Hello,</p><p>You have been invited to judge <strong>${escapeHtml(event)}</strong>.</p>${when ? `<p>${escapeHtml(when)}${venue ? `<br>${escapeHtml(p.event_venue)}` : ''}</p>` : ''}<p><a href="${escapeHtml(judgingUrl)}">Sign in with this email to access your scorecards</a></p><p><a href="${escapeHtml(eventUrl)}">View event details</a></p><p>${escapeHtml(organisation)}</p>`
+		};
+	}
 	if (item.message_type === 'event_announcement') {
 		const body = p.body || '';
 		return {

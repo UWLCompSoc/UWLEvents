@@ -360,8 +360,8 @@ begin
 
   v_code := split_part(v_raw, '.', 1);
   v_sig  := nullif(split_part(v_raw, '.', 2), '');
-  if v_code !~ '^UWL-' then
-    v_code := 'UWL-' || v_code;
+  if v_code !~ '^(UWL|EVT)-' then
+    v_code := 'EVT-' || v_code;
   end if;
 
   if v_sig is not null and v_sig <> private.ticket_signature(v_code, p_event) then

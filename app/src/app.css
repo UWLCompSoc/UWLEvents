@@ -3,35 +3,58 @@
    Burgundy #652E43 only for live and winning moments. Type: Instrument Sans, headings at 88% width. */
 
 :root {
-	color-scheme: light dark;
+	color-scheme: light;
 	--blue: #0055a3;
 	--blue-d: #003e78;
 	--navy: #04223f;
 	--sky: #73a8c8;
 	--wine: #652e43;
-	--bg: light-dark(#ffffff, #0d141d);
-	--surf: light-dark(#f6f8fa, #111a25);
-	--card: light-dark(#ffffff, #131d29);
-	--ink: light-dark(#121b26, #e8edf3);
-	--mute: light-dark(#5a6573, #9aa7b6);
-	--line: light-dark(#e5e9ef, #223041);
-	--line2: light-dark(#d3dae3, #2e3e52);
-	--link: light-dark(#0055a3, #8dbdeb);
-	--skyl: light-dark(#eef4fa, #15273a);
-	--winel: light-dark(#f5e9ee, #3a1a27);
-	--winet: light-dark(#652e43, #f0a9c3);
-	--ok: light-dark(#0b7340, #4fd68f);
-	--okl: light-dark(#e3f4ea, #0f3323);
-	--warn: light-dark(#8a5300, #f5c063);
-	--warnl: light-dark(#fff3dc, #3a2a0c);
-	--bad: light-dark(#a0262c, #ff9b9b);
-	--badl: light-dark(#fbeaea, #3a1414);
-	--focus: light-dark(#0055a31f, #8dbdeb33);
-	--pop: light-dark(0 1px 2px #121b260d, 0 1px 2px #0008), light-dark(0 12px 32px -12px #121b2633, 0 12px 32px -12px #000a);
+	--bg: #ffffff;
+	--surf: #f6f8fa;
+	--card: #ffffff;
+	--ink: #121b26;
+	--mute: #5a6573;
+	--line: #e5e9ef;
+	--line2: #d3dae3;
+	--link: #0055a3;
+	--skyl: #eef4fa;
+	--winel: #f5e9ee;
+	--winet: #652e43;
+	--ok: #0b7340;
+	--okl: #e3f4ea;
+	--warn: #8a5300;
+	--warnl: #fff3dc;
+	--bad: #a0262c;
+	--badl: #fbeaea;
+	--focus: #0055a31f;
+	--pop: 0 1px 2px #121b260d, 0 12px 32px -12px #121b2633;
 	--r-lg: 16px;
 	--r: 12px;
 	--r-sm: 9px;
 	--font: 'Instrument Sans Variable', 'Instrument Sans', system-ui, sans-serif;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--bg: #0d141d;
+	--surf: #111a25;
+	--card: #131d29;
+	--ink: #e8edf3;
+	--mute: #9aa7b6;
+	--line: #223041;
+	--line2: #2e3e52;
+	--link: #8dbdeb;
+	--skyl: #15273a;
+	--winel: #3a1a27;
+	--winet: #f0a9c3;
+	--ok: #4fd68f;
+	--okl: #0f3323;
+	--warn: #f5c063;
+	--warnl: #3a2a0c;
+	--bad: #ff9b9b;
+	--badl: #3a1414;
+	--focus: #8dbdeb33;
+	--pop: 0 1px 2px #0008, 0 12px 32px -12px #000a;
 }
 
 * { box-sizing: border-box; min-width: 0; }

@@ -37,7 +37,9 @@
 		message = '';
 		try {
 			const response = await api.inviteEventJudge(e.id, email.trim().toLowerCase());
-			message = response === 'added' ? 'Judge access added.' : 'Invitation saved. Judge access will be added when they sign in with this email.';
+			message = response === 'added'
+				? 'Judge access added and an invitation email queued. Delivery requires the email Worker to be configured and deployed.'
+				: 'Invitation saved and email queued. Delivery requires the email Worker to be configured and deployed. Judge access starts when they sign in with this email.';
 			email = '';
 			await load();
 		} catch (x) { error = errText(x); }

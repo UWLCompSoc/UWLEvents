@@ -102,7 +102,7 @@
 <style>
 	.scan { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 	.cam { position: relative; width: 100%; max-width: 440px; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #000; }
-	video { width: 100%; height: 100%; object-fit: cover; display: block; }
+	video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
 	.frame { position: absolute; inset: 18%; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 0 0 999px #0006; }
 	.off { width: 100%; max-width: 440px; aspect-ratio: 16 / 9; border: 1px dashed var(--line2); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; }
 </style>

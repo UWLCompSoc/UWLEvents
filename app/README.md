@@ -19,7 +19,7 @@ The events platform for the University of West London community: SvelteKit, Type
 - Opt-in academic-year skills leaderboard and revocable public passport links, with LinkedIn sharing
 - Automatic recap pages for past events, with optional organiser-written summaries
 - Signed Open Badges 3.0 attendance credentials, public signature verification, LinkedIn profile links and credential revocation
-- Registration status emails and opt-in event announcements through the Microsoft Graph mail Worker
+- Registration status emails, judge invitations and opt-in event announcements through the mail Worker
 - Sign in with GitHub, Google or an email link; university Microsoft sign-in is optional
 - Light and dark themes. Works on phones
 

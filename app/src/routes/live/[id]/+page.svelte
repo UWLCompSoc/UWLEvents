@@ -48,11 +48,12 @@
 		const endsAt = Date.parse(event.ends_at);
 		const until = (now.getTime() < startsAt ? startsAt : endsAt) - now.getTime();
 		if (until <= 0) return now.getTime() >= Date.parse(event.ends_at) ? 'Event ended' : 'Starting now';
-		const seconds = Math.floor(until / 1000);
-		const hours = Math.floor(seconds / 3600);
-		const minutes = Math.floor((seconds % 3600) / 60);
-		const secs = seconds % 60;
-		return `${hours ? `${hours}h ` : ''}${minutes}m ${secs.toString().padStart(2, '0')}s`;
+		const totalMinutes = Math.floor(until / 60000);
+		const months = Math.floor(totalMinutes / (30 * 24 * 60));
+		const days = Math.floor((totalMinutes % (30 * 24 * 60)) / (24 * 60));
+		const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+		const minutes = totalMinutes % 60;
+		return `${months}mo ${days}d ${hours}h ${minutes}m`;
 	});
 
 	async function fullscreen() {
