@@ -45,11 +45,16 @@
 		api.hosts().then((h) => {
 			hostList = h;
 			const mine = isAdmin() ? h : h.filter((x) => myHostIds().includes(x.id));
-			if (!host_id && mine.length) host_id = (!isUniversityMode ? mine.find((host) => host.name === organisationName)?.id : undefined) ?? mine[0].id;
+			if (!host_id) {
+				host_id = (!isUniversityMode ? mine.find((host) => host.name === organisationName)?.id : undefined)
+					?? mine[0]?.id
+					?? h.find((host) => host.name === 'Independent')?.id
+					?? '';
+			}
 		});
 	});
 
-	const myHosts = $derived(isAdmin() ? hostList : hostList.filter((h) => myHostIds().includes(h.id) || h.id === initial?.host_id));
+	const myHosts = $derived(isAdmin() ? hostList : hostList.filter((h) => h.name === 'Independent' || myHostIds().includes(h.id) || h.id === initial?.host_id));
 	const canPublish = $derived(canPublishFor(host_id));
 
 	function build(): api.EventInput | null {
@@ -128,7 +133,7 @@
 		</div>
 		<div class="grid g2">
 			<div class="field">
-				<label for="h">Hosted by</label>
+				<label for="h">Hosted by <span class="hint">Choose Independent for an event not run by an organisation. It will need approval before publication.</span></label>
 				<select id="h" bind:value={host_id} required>
 					{#if !myHosts.length}<option value="">No hosts available</option>{/if}
 					{#each myHosts as h}<option value={h.id}>{h.name}</option>{/each}
@@ -143,6 +148,8 @@
 			</div>
 		</div>
 	</section>
+
+	<p class="hint">After saving, add an event banner or logo from the Images tab.</p>
 
 	<section class="card stack">
 		<h2 class="h3">When and where</h2>
@@ -234,4 +241,8 @@
 	.actions { display: flex; gap: 10px; justify-content: flex-end; position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 30%); }
 	.switch span { display: flex; flex-direction: column; }
 	.switch small { color: var(--mute); }
+	@media (max-width: 560px) {
+		.actions { justify-content: stretch; }
+		.actions .btn { flex: 1; white-space: normal; }
+	}
 </style>

@@ -23,7 +23,7 @@
 	import RecapTab from '$lib/studio/RecapTab.svelte';
 	import OpenBadgesTab from '$lib/studio/OpenBadgesTab.svelte';
 
-type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements' | 'live' | 'teams' | 'submissions' | 'judging' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
+type Tab = 'overview' | 'details' | 'images' | 'registrations' | 'checkin' | 'announcements' | 'live' | 'teams' | 'submissions' | 'judging' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
 
 	let e = $state<UwlEvent | null>(null);
 	let stats = $state<ManagedEvent | null>(null);
@@ -64,6 +64,7 @@ type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements
 		const t: { k: Tab; label: string }[] = [
 			{ k: 'overview', label: 'Overview' },
 			{ k: 'details', label: 'Details' },
+			{ k: 'images', label: 'Images' },
 			{ k: 'registrations', label: `Registrations${stats?.pending ? ` (${stats.pending})` : ''}` },
 			{ k: 'checkin', label: 'Check-in' },
 			{ k: 'announcements', label: 'Updates' },
@@ -141,7 +142,7 @@ type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements
 		</div>
 	{/if}
 
-	{#key e.id}
+	{#key `${e.id}:${tab}`}
 	<div>
 		{#if tab === 'overview'}
 			<div class="grid g4 kpis">
@@ -169,10 +170,14 @@ type Tab = 'overview' | 'details' | 'registrations' | 'checkin' | 'announcements
 			</div>
 		{:else if tab === 'details'}
 			<div class="stack" style="max-width:820px">
-				<MediaUpload {e} onchange={updated} />
 				{#key formKey}
 					<EventForm initial={e} mode="edit" onsave={saveDetails} />
 				{/key}
+			</div>
+		{:else if tab === 'images'}
+			<div class="stack" style="max-width:820px">
+				<MediaUpload {e} onchange={updated} />
+				<p class="hint">Images are resized on your device before upload. Banner and logo images are shown on the public event page.</p>
 			</div>
 		{:else if tab === 'registrations'}
 			<RegistrationsTab {e} onchange={refreshStats} />

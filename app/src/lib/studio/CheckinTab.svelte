@@ -55,27 +55,30 @@
 		if (row && !row.checked_in_at) row.checked_in_at = at;
 	}
 
-	async function handle(token: string) {
+	async function handle(token: string): Promise<boolean> {
 		token = token.trim();
-		if (!token) return;
+		if (!token) return false;
 		const at = new Date().toISOString();
 		if (!navigator.onLine) return queueIt(token, at);
 		try {
 			const r = await api.checkIn(id, token, at);
-			if (r.ok) {
+			if (r.ok || r.already) {
 				markLocal(codeOf(token), at);
-				push({ ok: true, title: r.already ? `${r.name}: already checked in` : `Welcome, ${r.name}`, detail: r.message || r.university || '' });
+				push({ ok: r.ok, title: r.already ? `${r.name}: already checked in` : `Welcome, ${r.name}`, detail: r.message || r.university || '' });
+				return true;
 			} else {
 				push({ ok: false, title: 'Not checked in', detail: r.message });
+				return false;
 			}
 		} catch (x) {
 			const m = errText(x);
-			if (/connection/i.test(m)) queueIt(token, at);
-			else push({ ok: false, title: 'Not checked in', detail: m });
+			if (/connection/i.test(m)) return queueIt(token, at);
+			push({ ok: false, title: 'Not checked in', detail: m });
+			return false;
 		}
 	}
 
-	function queueIt(token: string, at: string) {
+	function queueIt(token: string, at: string): boolean {
 		const c = codeOf(token);
 		const row = roster.find((x) => x.ticket_code === c);
 		queue = [...queue, { token, at }];
@@ -87,6 +90,7 @@
 			title: row ? `Saved offline: ${row.full_name}` : 'Saved offline: ticket not on the downloaded list',
 			detail: row ? 'It will sync when you’re back online.' : 'Check their ticket by eye. It will be verified when you’re back online.'
 		});
+		return !!row;
 	}
 
 	async function sync() {

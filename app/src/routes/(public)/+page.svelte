@@ -38,7 +38,8 @@
 
 	const live = $derived(events.filter((e) => isLive(e)));
 	const upcoming = $derived(events.filter((e) => Date.parse(e.starts_at) > Date.now()));
-	const featured = $derived(events.find((e) => isCompetition(e.type) && Date.parse(e.ends_at) > Date.now()));
+	const featured = $derived(events.find((e) => isCompetition(e.type) && Date.parse(e.starts_at) > Date.now()));
+	const comingUp = $derived(upcoming.filter((e) => e.id !== featured?.id).slice(0, 6));
 	const counts = $derived(Object.fromEntries(TYPE_KEYS.map((k) => [k, events.filter((e) => e.type === k).length])));
 
 	function search(e: SubmitEvent) {
@@ -83,14 +84,14 @@
 				<h2>Coming up</h2>
 				<a href="/explore">See all events</a>
 			</div>
-			{#if upcoming.length}
+			{#if comingUp.length}
 				<div class="grid g3">
-					{#each upcoming.slice(0, 6) as e (e.id)}
+					{#each comingUp as e (e.id)}
 						<EventCard {e} going={goingBy[e.id] ?? 0} mine={mine[e.id] ?? ''} />
 					{/each}
 				</div>
 			{:else}
-				<div class="empty">No events are published yet. Organisers can add them in Studio.</div>
+				<div class="empty">{featured ? 'The featured event is highlighted below.' : 'No events are published yet. Organisers can add them in Studio.'}</div>
 			{/if}
 		</section>
 

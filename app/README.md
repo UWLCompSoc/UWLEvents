@@ -41,6 +41,7 @@ The events platform for the University of West London community: SvelteKit, Type
 - **Careers fair meetings**: organisers manage exhibitor slots and review meeting requests; confirmed attendees can request and cancel meetings
 - **Event follow-up**: organisers can review anonymous feedback and publish public event recaps with attendance and rating totals
 - Student organisers' events wait for admin approval. Admins can approve them or ask for changes
+- Any signed-in user can submit an independent event for admin approval without being assigned to a society or other host
 - Team and roles: invite organisers, student organisers, check-in volunteers and judges
 
 Email requires migration `18_email_delivery.sql` and a deployed Cloudflare Worker. Community deployments can use Resend with a society-controlled verified sender domain; University deployments can use an approved Microsoft Graph mailbox. The app still works with email sending disabled, using in-app tickets and updates. See [`../workers/email/README.md`](../workers/email/README.md).

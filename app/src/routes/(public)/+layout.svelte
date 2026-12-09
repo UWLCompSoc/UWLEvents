@@ -127,15 +127,21 @@
 	.foot { border-top: 1px solid var(--line); margin-top: 48px; padding: 40px 0 28px; }
 	.foot .in { height: auto; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
 	.foot .in > div:first-child { max-width: 340px; }
-	.cols { display: flex; gap: 56px; }
-	.cols div { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+	.cols { display: flex; flex-wrap: wrap; gap: 24px 56px; }
+	.cols div { display: flex; flex-direction: column; gap: 6px; font-size: 15px; flex: 1 1 120px; }
 	.cols b { font-weight: 600; margin-bottom: 4px; }
 	.cols a { color: var(--mute); text-decoration: none; }
 	.cols a:hover { color: var(--ink); text-decoration: underline; }
 	.legal { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
 	@media (max-width: 760px) {
 		.in > nav { display: none; }
-		.mob { display: flex; border-top: 1px solid var(--line); padding: 4px max(5vw, 16px); overflow-x: auto; }
+		.mob { display: flex; flex-wrap: nowrap; border-top: 1px solid var(--line); padding: 4px max(5vw, 16px); overflow-x: auto; scrollbar-width: none; }
+		.mob::-webkit-scrollbar { display: none; }
+		.mob a { flex: none; white-space: nowrap; }
 		.name, .sep { display: none; }
+	}
+	@media (max-width: 420px) {
+		.foot .in { gap: 24px; }
+		.cols { gap: 20px; }
 	}
 </style>

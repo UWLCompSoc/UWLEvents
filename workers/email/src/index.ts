@@ -38,13 +38,14 @@ function message(item: MailItem, env: Env) {
 	const event = p.event_title || 'your event';
 	const eventUrl = `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/events/${encodeURIComponent(p.event_slug || '')}`;
 	if (item.message_type === 'judge_invitation') {
-		const judgingUrl = `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/signin?next=${encodeURIComponent('/studio/judging')}`;
+		const workspace = p.event_id ? `/studio/judging/${encodeURIComponent(p.event_id)}` : '/studio/judging';
+		const judgingUrl = `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/signin?next=${encodeURIComponent(workspace)}`;
 		const when = p.event_starts_at ? new Date(p.event_starts_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' }) : '';
 		const venue = p.event_venue ? `\n${p.event_venue}` : '';
 		return {
 			subject: `Judge invitation: ${event}`,
-			text: `Hello,\n\nYou have been invited to judge ${event}.${when ? `\n${when}${venue}` : ''}\n\nSign in using this email address to access the event scorecards: ${judgingUrl}\n\nEvent details: ${eventUrl}\n\n${organisation}`,
-			html: `<p>Hello,</p><p>You have been invited to judge <strong>${escapeHtml(event)}</strong>.</p>${when ? `<p>${escapeHtml(when)}${venue ? `<br>${escapeHtml(p.event_venue)}` : ''}</p>` : ''}<p><a href="${escapeHtml(judgingUrl)}">Sign in with this email to access your scorecards</a></p><p><a href="${escapeHtml(eventUrl)}">View event details</a></p><p>${escapeHtml(organisation)}</p>`
+			text: `Hello,\n\nYou have been invited to judge ${event}.${when ? `\n${when}${venue}` : ''}\n\nAccept the invitation and sign in with this email address to access the event scorecards: ${judgingUrl}\n\nYour judging access is added when you sign in with this invited email address. Event details: ${eventUrl}\n\n${organisation}`,
+			html: `<p>Hello,</p><p>You have been invited to judge <strong>${escapeHtml(event)}</strong>.</p>${when ? `<p>${escapeHtml(when)}${venue ? `<br>${escapeHtml(p.event_venue)}` : ''}</p>` : ''}<p><a href="${escapeHtml(judgingUrl)}">Accept invitation and sign in to judge</a></p><p>Sign in using this invited email address. Your judging access is added after you verify it.</p><p><a href="${escapeHtml(eventUrl)}">View event details</a></p><p>${escapeHtml(organisation)}</p>`
 		};
 	}
 	if (item.message_type === 'event_announcement') {

@@ -65,7 +65,7 @@
 			<span class="lbl">Banner <span class="hint">Wide image, at least 1200 × 600</span></span>
 			<div class="prev banner"><Cover id={e.id} title={e.title} type={e.type} banner={e.banner_path} /></div>
 			<div class="row">
-				<label class="btn sm">{busy === 'banner' ? 'Uploading…' : 'Upload banner'}<input class="sr" type="file" accept="image/jpeg,image/png,image/webp" disabled={!!busy} onchange={(ev) => pick('banner', ev)} /></label>
+				<label class="btn sm upload" class:disabled={!!busy}>{busy === 'banner' ? 'Uploading…' : 'Upload banner'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!busy} onchange={(ev) => pick('banner', ev)} /></label>
 				{#if e.banner_path}<button class="btn sm ghost" type="button" onclick={() => clear('banner')}>Use the default</button>{/if}
 			</div>
 		</div>
@@ -73,7 +73,7 @@
 			<span class="lbl">Logo <span class="hint">Square, cropped to fit</span></span>
 			<div class="prev logo">{#if e.logo_path}<img src={mediaUrl(e.logo_path)} alt="Event logo" />{:else}<span class="muted small">No logo</span>{/if}</div>
 			<div class="row">
-				<label class="btn sm">{busy === 'logo' ? 'Uploading…' : 'Upload logo'}<input class="sr" type="file" accept="image/jpeg,image/png,image/webp" disabled={!!busy} onchange={(ev) => pick('logo', ev)} /></label>
+				<label class="btn sm upload" class:disabled={!!busy}>{busy === 'logo' ? 'Uploading…' : 'Upload logo'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!busy} onchange={(ev) => pick('logo', ev)} /></label>
 				{#if e.logo_path}<button class="btn sm ghost" type="button" onclick={() => clear('logo')}>Remove</button>{/if}
 			</div>
 		</div>
@@ -87,7 +87,9 @@
 	.prev.banner { aspect-ratio: 2 / 1; }
 	.prev.logo { aspect-ratio: 1; max-width: 160px; }
 	.prev img { width: 100%; height: 100%; object-fit: contain; }
-	label.btn { cursor: pointer; }
+	label.upload { position: relative; overflow: hidden; cursor: pointer; }
+	label.upload input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 100%; opacity: 0; cursor: pointer; }
+	label.upload.disabled { opacity: 0.5; cursor: not-allowed; }
 	label.btn:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
 	@media (max-width: 700px) { .media { grid-template-columns: 1fr; } }
 </style>

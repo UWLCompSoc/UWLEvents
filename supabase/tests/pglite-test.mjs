@@ -69,6 +69,25 @@ await as(stu, () => tryq('student edits own profile details', q(`update public.p
 // events
 const ev = await as(org, () => tryq('organiser creates published event', q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status) values ('Test workshop', 'workshop', $1, now() + interval '2 days', now() + interval '2 days 2 hours', 'Room 1', 2, 'published') returning id, slug, status, created_by = auth.uid() as mine`, [school.id])));
 const evId = ev[0].id;
+const independentHost = hosts.find((h) => h.name === 'Independent');
+if (!independentHost) throw new Error('Independent host migration did not create its host.');
+const independentEvent = await as(guest, () => q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status)
+  values ('Independent workshop', 'workshop', $1, now() + interval '2 days', now() + interval '2 days 2 hours', 'Room 4', 10, 'published')
+  returning id, status, created_by`, [independentHost.id]));
+if (independentEvent[0].status !== 'pending_review' || independentEvent[0].created_by !== guest) {
+  throw new Error(`Independent events must be owned and approval-gated: ${JSON.stringify(independentEvent[0])}`);
+}
+const independentRole = await q(`select role, host_id, event_id from public.members where user_id=$1 and event_id=$2`, [guest, independentEvent[0].id]);
+if (independentRole.length !== 1 || independentRole[0].role !== 'student_organiser' || independentRole[0].host_id !== null) {
+  throw new Error(`Independent event creator needs event-scoped management access: ${JSON.stringify(independentRole)}`);
+}
+const independentManaged = await as(guest, () => q(`select id, can_manage from public.managed_events() where id=$1`, [independentEvent[0].id]));
+if (independentManaged.length !== 1 || !independentManaged[0].can_manage) throw new Error('Independent event creator must be able to manage their event in Studio.');
+await as(guest, () => q(`insert into storage.objects (bucket_id, name) values ('event-media', $1)`, [`events/${independentEvent[0].id}/banner-independent.webp`]));
+await as(guest, () => tryq('independent creator cannot publish without approval (should fail)', q(`update public.events set status='published' where id=$1`, [independentEvent[0].id])));
+await as(null, () => tryq('anonymous cannot create independent events (should fail)', q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity)
+  values ('Anonymous event', 'workshop', $1, now() + interval '2 days', now() + interval '2 days 2 hours', 'Room 4', 10) returning id`, [independentHost.id])));
+console.log('  ok   independent events are creator-managed and require admin approval');
 const lumaEv = await as(org, () => q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status) values ('Luma import test', 'workshop', $1, now() + interval '4 days', now() + interval '4 days 2 hours', 'Room 3', 10, 'published') returning id`, [school.id]));
 const lumaEventId = lumaEv[0].id;
 const lumaRows = [
@@ -318,6 +337,10 @@ const judgeIdTwo = await as(org, () => q(`select public.invite_event_judge($1,'j
 if (judgeIdOne[0].result !== 'added' || judgeIdTwo[0].result !== 'added') throw new Error('Known judges should receive event access immediately.');
 const pendingJudge = await as(org, () => q(`select public.invite_event_judge($1,'future-judge@example.com') as result`, [matchEventId]));
 if (pendingJudge[0].result !== 'invited') throw new Error('An unknown judge should be invited for their first sign-in.');
+const judgeInvitation = await q(`select payload->>'event_id' as event_id from public.email_outbox
+  where event_id=$1 and recipient_email='future-judge@example.com' and message_type='judge_invitation'
+  order by created_at desc limit 1`, [matchEventId]);
+if (judgeInvitation[0]?.event_id !== matchEventId) throw new Error('Judge invitation email must include its event id for the direct sign-in link.');
 const judgeAssignments = await as(org, () => q(`select * from public.event_judges($1)`, [matchEventId]));
 if (judgeAssignments.length !== 3 || !judgeAssignments.some((j) => j.kind === 'invite')) throw new Error('Organisers should see active judges and pending judge invitations.');
 const judgeOnlyProjects = await as(judgeOne, () => q(`select * from public.judge_event_submissions($1) order by title`, [matchEventId]));

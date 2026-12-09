@@ -3,7 +3,7 @@
 	// and falls back to jsQR (Safari, Firefox). Nothing leaves the device except the decoded text.
 	import { onDestroy, tick } from 'svelte';
 
-	let { onscan }: { onscan: (text: string) => void } = $props();
+	let { onscan }: { onscan: (text: string) => Promise<boolean> } = $props();
 
 	let video = $state<HTMLVideoElement | undefined>();
 	let running = $state(false);
@@ -11,6 +11,7 @@
 	let stream: MediaStream | null = null;
 	let raf = 0;
 	let last = { text: '', at: 0 };
+	let processing = false;
 	let detector: BarcodeDetector | null = null;
 	let jsqr: typeof import('jsqr').default | null = null;
 	const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
@@ -48,12 +49,18 @@
 		stream = null;
 	}
 
-	function found(text: string) {
+	async function found(text: string) {
+		if (processing) return;
 		const now = Date.now();
 		if (text === last.text && now - last.at < 3000) return;
 		last = { text, at: now };
 		navigator.vibrate?.(60);
-		onscan(text);
+		processing = true;
+		try {
+			if (await onscan(text)) stop();
+		} finally {
+			processing = false;
+		}
 	}
 
 	async function loop() {
@@ -62,7 +69,7 @@
 			try {
 				if (detector) {
 					const codes = await detector.detect(video);
-					if (codes[0]?.rawValue) found(codes[0].rawValue);
+					if (codes[0]?.rawValue) await found(codes[0].rawValue);
 				} else if (jsqr && canvas) {
 					const w = video.videoWidth, h = video.videoHeight;
 					const scale = Math.min(1, 640 / Math.max(w, h));
@@ -72,7 +79,7 @@
 					ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 					const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
 					const r = jsqr(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-					if (r?.data) found(r.data);
+					if (r?.data) await found(r.data);
 				}
 			} catch { /* a frame failed to decode; try the next one */ }
 		}

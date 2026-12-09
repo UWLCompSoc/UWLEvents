@@ -87,9 +87,8 @@ export async function signOut() {
 
 // ---------- role helpers ----------
 export const isAdmin = () => auth.roles.some((r) => r.role === 'admin');
-export const hasStudio = () => auth.roles.length > 0;
-export const canCreateEvents = () =>
-	isAdmin() || auth.roles.some((r) => (r.role === 'organiser' || r.role === 'student_organiser') && r.host_id);
+export const hasStudio = () => !!auth.user || auth.roles.length > 0;
+export const canCreateEvents = () => !!auth.user;
 /** Hosts the person can create events for. Admins can use any host. */
 export const myHostIds = () =>
 	auth.roles.filter((r) => (r.role === 'organiser' || r.role === 'student_organiser') && r.host_id).map((r) => r.host_id!);
@@ -100,7 +99,7 @@ export const displayName = () =>
 export function roleSummary(): string {
 	if (isAdmin()) return 'Admin · all events';
 	const r = auth.roles[0];
-	if (!r) return '';
+	if (!r) return 'Independent event creator';
 	const where = r.host?.name ?? 'one event';
 	return { organiser: 'Organiser', student_organiser: 'Student organiser', checkin: 'Check-in', judge: 'Judge', admin: 'Admin' }[r.role] + ' · ' + where;
 }

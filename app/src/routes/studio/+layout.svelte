@@ -43,6 +43,7 @@
 		<p style="margin-top:20px"><a class="btn pri" href="/">Back to events</a></p>
 	</main>
 {:else}
+	{#if navOpen}<button class="scrim" type="button" aria-label="Close Studio navigation" onclick={() => (navOpen = false)}></button>{/if}
 	<div class="studio">
 		<aside class="side" class:open={navOpen}>
 			<a href="/studio" class="brand"><Logo mark height={32} /><span><b>Studio</b><small>{platformName}</small></span></a>
@@ -78,7 +79,7 @@
 
 <style>
 	.studio { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100svh; }
-	.side { border-right: 1px solid var(--line); background: var(--surf); padding: 20px 14px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 0; height: 100svh; }
+	.side { border-right: 1px solid var(--line); background: var(--surf); padding: 20px 14px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 0; height: 100svh; overflow-y: auto; }
 	.brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); padding: 0 8px; }
 	.brand span { display: flex; flex-direction: column; line-height: 1.2; }
 	.brand b { font-weight: 600; font-stretch: 88%; font-size: 18px; letter-spacing: -0.02em; }
@@ -95,11 +96,13 @@
 	.who small { font-size: 12.5px; color: var(--mute); }
 	.top { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 clamp(16px, 3vw, 36px); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); z-index: 20; }
 	.menu { display: none; }
+	.scrim { display: none; }
 	.content { padding: clamp(20px, 3vw, 36px); max-width: 1200px; }
 	@media (max-width: 900px) {
 		.studio { grid-template-columns: 1fr; }
 		.side { position: fixed; inset: 0 auto 0 0; width: 270px; z-index: 40; transform: translateX(-100%); transition: transform 0.2s; box-shadow: var(--pop); }
 		.side.open { transform: none; }
 		.menu { display: inline-flex; }
+		.scrim { display: block; position: fixed; inset: 0; z-index: 39; border: 0; padding: 0; background: #0006; }
 	}
 </style>
