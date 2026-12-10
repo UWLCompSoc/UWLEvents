@@ -37,7 +37,7 @@
 
 <style>
 	.heading { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:20px; }
-	.eyebrow { color:var(--blue); font-weight:600; margin-bottom:8px; }
+	.eyebrow { color:var(--link); font-weight:600; margin-bottom:8px; }
 	.heading .field { min-width:170px; }
 	.table-wrap { overflow-x:auto; margin-top:20px; border:1px solid var(--line); border-radius:var(--r); background:var(--card); }
 	table { border-collapse:collapse; width:100%; text-align:left; }

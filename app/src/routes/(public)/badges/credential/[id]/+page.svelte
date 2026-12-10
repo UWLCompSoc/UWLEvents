@@ -60,7 +60,7 @@
 
 <style>
 	.badge-card { max-width:780px; margin:20px auto; display:grid; gap:12px; }
-	.eyebrow { color:var(--blue); font-weight:600; margin-top:10px; }
+	.eyebrow { color:var(--link); font-weight:600; margin-top:10px; }
 	.badge-card h1 { margin:0; }
 	dl { margin:8px 0; border-top:1px solid var(--line); }
 	dl div { display:flex; justify-content:space-between; gap:18px; border-bottom:1px solid var(--line); padding:10px 0; }

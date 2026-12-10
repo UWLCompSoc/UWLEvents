@@ -43,7 +43,7 @@
 
 <style>
 	.recap { max-width:850px; margin:28px auto 0; }
-	.eyebrow { color:var(--blue); font-weight:600; margin-bottom:10px; }
+	.eyebrow { color:var(--link); font-weight:600; margin-bottom:10px; }
 	.recap h1 { margin-bottom:10px; }
 	.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:28px 0; }
 	.stats .card { display:grid; gap:5px; }

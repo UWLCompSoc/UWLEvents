@@ -44,7 +44,7 @@
 
 <style>
 	.head { max-width:760px; }
-	.eyebrow { color:var(--blue); font-weight:600; margin-bottom:8px; }
+	.eyebrow { color:var(--link); font-weight:600; margin-bottom:8px; }
 	.head h1 { margin-bottom:8px; }
 	.sec { margin-top:32px; }
 	.sec h2 { margin-bottom:14px; }

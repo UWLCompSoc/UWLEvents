@@ -1,34 +1,33 @@
 <script lang="ts">
-	import qrcode from 'qrcode-generator';
-	import { typeColour, typeName } from '$lib/eventTypes';
-	import { fDate, fTime } from '$lib/format';
+	// The participant's ticket in one of three designs they can switch between. The choice is remembered.
+	import * as api from '$lib/api';
+	import { auth } from '$lib/auth.svelte';
+	import { isCompetition } from '$lib/eventTypes';
 	import { toast } from '$lib/toast.svelte';
+	import { TICKET_STYLES, rememberStyle, savedStyle, ticketImage, ticketInfo, type TicketStyle } from '$lib/ticketDesign';
 	import type { Ticket, UwlEvent } from '$lib/types';
 	import QrCode from './QrCode.svelte';
-	import { platformName } from '$lib/siteConfig';
 
-	let { e, name, ticket }: { e: UwlEvent; name: string; ticket: Ticket } = $props();
+	let { e, name, ticket, style = $bindable(savedStyle()) }: { e: UwlEvent; name: string; ticket: Ticket; style?: TicketStyle } = $props();
+	let team = $state<string | null>(null);
 	let saving = $state(false);
 	let saved = $state(false);
 
-	function drawLines(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, lineHeight: number, maxLines: number): number {
-		const words = text.trim().split(/\s+/).filter(Boolean);
-		const lines: string[] = [];
-		let line = '';
-		for (const word of words) {
-			const next = line ? `${line} ${word}` : word;
-			if (line && ctx.measureText(next).width > width) { lines.push(line); line = word; }
-			else line = next;
-		}
-		if (line) lines.push(line);
-		if (lines.length > maxLines) {
-			lines.length = maxLines;
-			let last = lines[maxLines - 1];
-			while (last && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1);
-			lines[maxLines - 1] = `${last.trimEnd()}…`;
-		}
-		lines.forEach((value, i) => ctx.fillText(value, x, y + i * lineHeight));
-		return y + lines.length * lineHeight;
+	$effect(() => {
+		const uid = auth.user?.id;
+		if (!uid || !isCompetition(e.type)) return;
+		api.eventTeams(e.id)
+			.then((ts) => (team = ts.find((x) => x.members.some((m) => m.user_id === uid))?.name ?? null))
+			.catch(() => (team = null));
+	});
+
+	const t = $derived(ticketInfo(e, name, ticket, { course: auth.profile?.course, year: auth.profile?.year_of_study, team }));
+	const fields = $derived([t.when, t.where, t.access, t.team].filter((f) => !!f));
+
+	function pick(s: TicketStyle) {
+		style = s;
+		saved = false;
+		rememberStyle(s);
 	}
 
 	async function saveImage() {
@@ -36,86 +35,9 @@
 		saving = true;
 		saved = false;
 		try {
-			const canvas = document.createElement('canvas');
-			canvas.width = 900;
-			canvas.height = 1260;
-			const ctx = canvas.getContext('2d');
-			if (!ctx) throw new Error('This browser cannot create the ticket image.');
-
-			ctx.fillStyle = '#fff';
-			ctx.fillRect(0, 0, canvas.width, canvas.height);
-			ctx.strokeStyle = '#dfe5ec';
-			ctx.lineWidth = 2;
-			ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
-			ctx.fillStyle = typeColour(e.type);
-			ctx.fillRect(0, 0, 16, canvas.height);
-
-			ctx.fillStyle = '#0055A3';
-			ctx.font = '600 30px Arial, sans-serif';
-			ctx.fillText(platformName, 64, 76);
-			ctx.fillStyle = '#5a6573';
-			ctx.font = '20px Arial, sans-serif';
-			ctx.fillText(`${typeName(e.type)} ticket`, 64, 108);
-			ctx.textAlign = 'right';
-			ctx.fillStyle = '#121b26';
-			ctx.font = '600 24px Arial, sans-serif';
-			ctx.fillText(fDate(e.starts_at, { day: 'numeric', month: 'short' }), 836, 82);
-			ctx.textAlign = 'left';
-
-			ctx.fillStyle = '#5a6573';
-			ctx.font = '18px Arial, sans-serif';
-			ctx.fillText('TICKET HOLDER', 64, 178);
-			ctx.fillStyle = '#121b26';
-			ctx.font = '600 42px Arial, sans-serif';
-			drawLines(ctx, name, 64, 228, 770, 50, 2);
-
-			ctx.fillStyle = '#5a6573';
-			ctx.font = '18px Arial, sans-serif';
-			ctx.fillText('EVENT', 64, 358);
-			ctx.fillStyle = '#121b26';
-			ctx.font = '600 36px Arial, sans-serif';
-			drawLines(ctx, e.title, 64, 405, 770, 44, 2);
-
-			ctx.fillStyle = '#5a6573';
-			ctx.font = '18px Arial, sans-serif';
-			ctx.fillText('TIME', 64, 520);
-			ctx.fillText('PLACE', 470, 520);
-			ctx.fillStyle = '#121b26';
-			ctx.font = '600 24px Arial, sans-serif';
-			ctx.fillText(fTime(e.starts_at), 64, 558);
-			drawLines(ctx, e.mode === 'online' ? 'Online' : e.venue.split(',')[0] || 'To be confirmed', 470, 558, 360, 34, 2);
-
-			const qr = qrcode(0, 'M');
-			qr.addData(ticket.token);
-			qr.make();
-			const modules = qr.getModuleCount();
-			const cell = Math.floor(420 / (modules + 8));
-			const size = (modules + 8) * cell;
-			const left = Math.floor((canvas.width - size) / 2);
-			const top = 700;
-			ctx.fillStyle = '#fff';
-			ctx.fillRect(left, top, size, size);
-			ctx.fillStyle = '#000';
-			for (let row = 0; row < modules; row++) {
-				for (let col = 0; col < modules; col++) {
-					if (qr.isDark(row, col)) ctx.fillRect(left + (col + 4) * cell, top + (row + 4) * cell, cell, cell);
-				}
-			}
-
-			ctx.textAlign = 'center';
-			ctx.fillStyle = '#5a6573';
-			ctx.font = '600 25px Arial, sans-serif';
-			ctx.fillText(ticket.code, canvas.width / 2, 1178);
-			if (ticket.checked_in_at) {
-				ctx.fillStyle = '#0b7340';
-				ctx.font = '20px Arial, sans-serif';
-				ctx.fillText('Checked in', canvas.width / 2, 1215);
-			}
-
-			const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((image) => image ? resolve(image) : reject(new Error('Could not save the ticket image.')), 'image/png'));
+			const blob = await ticketImage(style, t);
 			const url = URL.createObjectURL(blob);
-			const link = Object.assign(document.createElement('a'), { href: url, download: `${e.slug}-ticket.png` });
-			link.click();
+			Object.assign(document.createElement('a'), { href: url, download: `${e.slug}-ticket.png` }).click();
 			setTimeout(() => URL.revokeObjectURL(url), 1000);
 			saved = true;
 			toast('Ticket image saved. Keep it private.');
@@ -127,28 +49,78 @@
 	}
 </script>
 
-<div class="pass" style="--c:{typeColour(e.type)}">
-	<div class="top">
-		<span><b>{platformName}</b><small>{typeName(e.type)} ticket</small></span>
-		<span class="date">{fDate(e.starts_at, { day: 'numeric', month: 'short' })}</span>
-	</div>
-	<div class="body">
-		<div class="name">{name}</div>
-		<div class="ev">{e.title}</div>
-		<dl>
-			<div><dt>Time</dt><dd>{fTime(e.starts_at)}</dd></div>
-			<div><dt>Place</dt><dd>{e.mode === 'online' ? 'Online' : e.venue.split(',')[0]}</dd></div>
-		</dl>
-	</div>
-	<div class="cut"></div>
-	<div class="qrbox">
-		{#if ticket.token}
-			<div class="q"><QrCode text={ticket.token} label="QR code for ticket {ticket.code}" /></div>
-		{/if}
-		<span class="code">{ticket.code}</span>
-		{#if ticket.checked_in_at}<span class="in">Checked in</span>{/if}
-	</div>
+<div class="picker" role="group" aria-label="Ticket design">
+	{#each TICKET_STYLES as s}
+		<button type="button" aria-pressed={style === s.id} onclick={() => pick(s.id)}>{s.name}</button>
+	{/each}
 </div>
+
+<div class="holder">
+	{#if style === 'wallet'}
+		<article class="wallet" style="--c:{t.colour}" aria-label="Ticket for {t.title}">
+			<header>
+				<span class="mark" class:term={t.mark === '>_'} aria-hidden="true">{t.mark}</span>
+				<b class="short">{t.short}</b>
+				<span class="date"><small>Date</small>{t.dateShort}</span>
+			</header>
+			<div class="band">
+				<small>Event</small>
+				<h3>{t.title}</h3>
+			</div>
+			<div class="who">
+				<small>Attendee</small>
+				<p class="nm">{t.name}</p>
+				<dl>
+					<div><dt>Where</dt><dd>{t.where.value}</dd></div>
+					<div><dt>{t.daysLabel}</dt><dd>{t.daysValue}</dd></div>
+					<div class="end"><dt>Pass</dt><dd>{t.pass}</dd></div>
+				</dl>
+			</div>
+			<div class="scan">
+				{#if t.token}<div class="q"><QrCode text={t.token} label="QR code for ticket {t.code}" /></div>{/if}
+				<span class="code">{t.code}</span>
+				{#if t.checkedIn}<span class="in">Checked in</span>{/if}
+			</div>
+		</article>
+	{:else}
+		<article class="ticket" class:wide={style === 'wide'} aria-label="Ticket for {t.title}">
+			<div class="head">
+				<div class="top">
+					<b class="short">{t.short}</b>
+					<span class="pill">{t.pass}</span>
+				</div>
+				<p class="cmd">{t.cmd}</p>
+				<div class="person">
+					<small class="lab only-wide">Name</small>
+					<p class="nm">{t.name}</p>
+					{#if t.about}<p class="about">{t.about}</p>{/if}
+				</div>
+				<p class="passnote">{t.passNote}</p>
+			</div>
+			<div class="info">
+				<div class="person-wide">
+					<small class="lab">Name</small>
+					<p class="nm">{t.name}</p>
+					{#if t.about}<p class="about">{t.about}</p>{/if}
+				</div>
+				<dl>
+					{#each fields as f}
+						<div class:drop-wide={f === t.access && !!t.team}><dt class="lab">{f.label}</dt><dd>{f.value}{#if f.sub}<small>{f.sub}</small>{/if}</dd></div>
+					{/each}
+				</dl>
+				<p class="note only-wide">{t.note}</p>
+			</div>
+			<div class="stub">
+				<p class="scanhd">Scan at the door</p>
+				{#if t.token}<div class="q"><QrCode text={t.token} label="QR code for ticket {t.code}" /></div>{/if}
+				<span class="code">{t.code}</span>
+				{#if t.checkedIn}<span class="in">Checked in</span>{/if}
+			</div>
+			<p class="note foot">{t.note}</p>
+		</article>
+	{/if}
+</div>
+
 {#if ticket.token}
 	<div class="actions">
 		<button class="btn sm pri" type="button" disabled={saving} onclick={saveImage}>{saving ? 'Preparing image…' : 'Save ticket image'}</button>
@@ -157,23 +129,93 @@
 {/if}
 
 <style>
-	.pass { background: #fff; color: #121b26; border: 1px solid #dfe5ec; border-radius: 18px; overflow: hidden; width: 100%; max-width: 360px; margin: 0 auto; position: relative; }
-	.pass::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
-	.top { display: flex; align-items: center; gap: 10px; padding: 18px 22px 14px 26px; }
-	.top span { display: flex; flex-direction: column; line-height: 1.2; }
-	.top b { font-weight: 600; font-size: 15px; }
-	.top small { font-size: 12.5px; color: #5a6573; }
-	.date { margin-left: auto; font-weight: 600; font-size: 14px; }
-	.body { padding: 6px 22px 18px 26px; }
-	.name { font-size: 28px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.025em; line-height: 1.1; }
-	.ev { color: #5a6573; margin-top: 4px; }
-	dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 0; }
-	dt { font-size: 12px; color: #5a6573; }
-	dd { margin: 0; font-weight: 600; }
-	.cut { border-top: 1.5px dashed #d3dae3; margin: 0 18px; position: relative; }
-	.qrbox { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 22px 22px; }
-	.q { width: 170px; }
-	.code { font-weight: 600; letter-spacing: 0.08em; font-size: 14px; color: #5a6573; font-variant-numeric: tabular-nums; }
-	.in { font-size: 13px; font-weight: 600; color: #0b7340; }
+	/* Tickets are printed objects: they keep their own colours in light and dark themes. */
+	.picker { display: flex; justify-content: center; gap: 4px; margin: 0 auto 16px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; width: max-content; }
+	.picker button { border: 0; background: none; color: var(--mute); font: inherit; font-size: 14px; font-weight: 500; padding: 6px 16px; min-height: 32px; border-radius: 999px; cursor: pointer; }
+	.picker button[aria-pressed='true'] { background: var(--blue); color: #fff; }
+	.picker button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+	.holder { container-type: inline-size; }
+	small, .lab { display: block; text-transform: uppercase; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; }
+	.nm, .about, .cmd, h3, p { margin: 0; }
+	.code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 600; letter-spacing: 0.14em; font-size: 14px; }
+	.in { font-size: 13px; font-weight: 600; }
+
+	/* Wallet */
+	.wallet { --navy: #0b2a4f; position: relative; max-width: 360px; margin: 0 auto; background: var(--navy); color: #fff; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; }
+	.wallet::before { content: ''; position: absolute; top: -30px; left: 50%; width: 64px; height: 60px; margin-left: -32px; border-radius: 50%; background: var(--card); }
+	.wallet header { display: flex; align-items: center; gap: 12px; padding: 24px 22px 20px; }
+	.wallet .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #0055a3; font-weight: 700; font-size: 11px; flex: none; }
+	.wallet .mark.term { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+	.wallet .short { font-size: 21px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.wallet .date { margin-left: auto; text-align: right; font-weight: 600; font-size: 18px; white-space: nowrap; }
+	.wallet small, .wallet dt { color: #8fb3d9; }
+	.wallet .band { position: relative; overflow: hidden; background: var(--c); padding: 38px 22px 20px; isolation: isolate; }
+	.wallet .band::before { content: ''; position: absolute; z-index: -1; left: -75px; top: 30px; width: 230px; height: 230px; border-radius: 50%; background: rgba(70, 55, 110, 0.75); }
+	.wallet .band::after { content: ''; position: absolute; z-index: -1; right: 10px; top: -8px; width: 140px; height: 140px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.28); box-shadow: 0 0 0 40px transparent, 0 0 0 41.5px rgba(255, 255, 255, 0.2); }
+	.wallet .band small { color: rgba(255, 255, 255, 0.85); }
+	.wallet h3 { font-size: clamp(24px, 8cqi, 32px); line-height: 1.1; margin-top: 4px; font-stretch: 100%; letter-spacing: -0.01em; }
+	.wallet .who { padding: 22px 22px 8px; }
+	.wallet .nm { font-size: 21px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+	.wallet dl { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 10px; margin: 18px 0 0; }
+	.wallet dt { text-transform: uppercase; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; }
+	.wallet dd { margin: 2px 0 0; font-size: 16px; font-weight: 500; }
+	.wallet .end { text-align: right; }
+	.wallet .scan { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 22px 26px; }
+	.wallet .q { width: 164px; padding: 10px; background: #fff; border-radius: 12px; }
+	.wallet .code { color: #c4d3e3; font-family: inherit; font-weight: 500; }
+	.wallet .in { color: #86e0ae; }
+
+	/* Pass and wide share markup; the wide one lays it out side by side when there is room. */
+	.ticket { --navy: #0b2a4f; --tink: #0b2340; --tmute: #5a6573; position: relative; max-width: 380px; margin: 0 auto; background: #fff; color: var(--tink); border: 1px solid #dfe5ec; border-radius: 24px; overflow: hidden; display: grid; }
+	.ticket .head { position: relative; overflow: hidden; background: var(--navy); color: #fff; padding: 26px 26px 24px; isolation: isolate; }
+	.ticket .head::after { content: ''; position: absolute; z-index: -1; right: -82px; top: -62px; width: 124px; height: 124px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.16); box-shadow: 0 0 0 48.5px transparent, 0 0 0 50px rgba(255, 255, 255, 0.14); }
+	.ticket .top { display: flex; align-items: center; gap: 12px; }
+	.ticket .short { font-size: 28px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.02em; line-height: 1.1; min-width: 0; overflow-wrap: anywhere; }
+	.pill { margin-left: auto; flex: none; background: #652e43; color: #fff; border-radius: 999px; padding: 4px 14px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; font-weight: 600; }
+	.ticket .cmd { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 13px; color: #a9b8ca; margin-top: 18px; overflow-wrap: anywhere; }
+	.ticket .person { margin-top: 10px; }
+	.ticket .nm { font-size: 30px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.025em; line-height: 1.1; overflow-wrap: anywhere; }
+	.ticket .about { font-size: 15px; margin-top: 6px; color: #d4dde8; }
+	.ticket .info { padding: 24px 26px 22px; }
+	.ticket .lab { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #0055a3; letter-spacing: 0.16em; }
+	.ticket dl { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; margin: 0; }
+	.ticket dd { margin: 4px 0 0; font-size: 17px; font-weight: 600; line-height: 1.25; }
+	.ticket dd small { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 400; color: var(--tmute); margin-top: 3px; }
+	.ticket .stub { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 26px 24px; border-top: 1.5px dashed #c4cdd8; margin: 0 18px; }
+	.ticket .stub::before, .ticket .stub::after { content: ''; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--card); border: 1px solid #dfe5ec; }
+	.ticket .stub::before { left: -31px; }
+	.ticket .stub::after { right: -31px; }
+	.scanhd { font-weight: 600; font-size: 17px; }
+	.ticket .q { width: 200px; padding: 14px; border: 1.5px solid #c4cdd8; border-radius: 14px; background: #fff; }
+	.ticket .code { color: var(--tink); }
+	.ticket .in { color: #0b7340; }
+	.ticket .note { font-size: 14px; color: var(--tmute); line-height: 1.45; }
+	.ticket .foot { background: #f0f3f7; border-top: 1px solid #dfe5ec; padding: 18px 26px 20px; }
+	.only-wide, .person-wide, .passnote { display: none; }
+
+	@container (min-width: 760px) {
+		.ticket.wide { max-width: none; grid-template-columns: minmax(200px, 26%) 1fr minmax(220px, 26%); }
+		.wide .head { display: flex; flex-direction: column; padding: 32px 28px 28px; }
+		.wide .top { display: contents; }
+		.wide .cmd { margin-top: 12px; order: 1; }
+		.wide .pill { order: 2; align-self: flex-start; margin: auto 0 0; }
+		.wide .head .person { display: none; }
+		.wide .head::after { left: -70px; right: auto; top: auto; bottom: -110px; }
+		.wide .passnote { order: 3; display: block; margin-top: 12px; font-size: 15px; color: #e6edf5; }
+		.wide .info { padding: 32px 30px 26px; display: flex; flex-direction: column; gap: 22px; }
+		.wide .person-wide { display: block; }
+		.wide .person-wide .nm { font-size: 34px; }
+		.wide .person-wide .about { color: var(--tmute); }
+		.wide dl { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+		.wide .drop-wide { display: none; }
+		.wide .note.only-wide { display: block; border-top: 1px solid #dfe5ec; padding-top: 14px; margin-top: auto; }
+		.wide .foot { display: none; }
+		.wide .stub { justify-content: center; margin: 0; background: #f0f3f7; border-top: 0; border-left: 1.5px dashed #c4cdd8; padding: 26px 20px; }
+		.wide .stub::before, .wide .stub::after { left: -13px; right: auto; }
+		.wide .stub::before { top: -13px; }
+		.wide .stub::after { top: auto; bottom: -13px; }
+		.wide .q { width: min(176px, 100%); }
+	}
+
 	.actions { display: flex; flex-direction: column; align-items: center; gap: 7px; margin: 14px auto 0; max-width: 360px; text-align: center; }
 </style>

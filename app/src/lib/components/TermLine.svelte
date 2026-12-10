@@ -7,6 +7,8 @@
 	let { events }: { events: UwlEvent[] } = $props();
 
 	const now = Date.now();
+	// Width of the track in pixels, so dots closer than one touch target (24px) stack into lanes.
+	let width = $state(1000);
 	const data = $derived.by(() => {
 		const evs = events.slice().sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 		const s = new Date(now);
@@ -23,15 +25,24 @@
 		const months: number[] = [];
 		for (const d = new Date(a); d.getTime() < b; d.setUTCMonth(d.getUTCMonth() + 1)) months.push(d.getTime());
 		const next = inRange.find((x) => !isPast(x, now));
-		let lastX = -9, lane = 0;
-		const dots = inRange.map((x) => {
+		// Each dot is a 24px touch target (WCAG 2.5.8). Put it in the lowest of three lanes where it keeps 24px
+		// clear of every other dot; the next event goes first so it always shows. Dots that cannot fit on a
+		// crowded day are left off, and the header points to Explore for them.
+		const gap = (24 / Math.max(width, 1)) * 100;
+		const lanes: number[][] = [[], [], []];
+		const order = next ? [next, ...inRange.filter((x) => x !== next)] : inRange;
+		const placed = new Map<string, { e: UwlEvent; x: number; lane: number; past: boolean; next: boolean }>();
+		for (const x of order) {
 			const px = pos(Date.parse(x.starts_at));
-			lane = px - lastX < 2.2 ? (lane + 1) % 3 : 0;
-			lastX = px;
-			return { e: x, x: px, lane, past: isPast(x, now), next: x === next };
-		});
+			const lane = lanes.findIndex((xs) => xs.every((o) => Math.abs(px - o) >= gap));
+			if (lane === -1) continue;
+			lanes[lane].push(px);
+			placed.set(x.id, { e: x, x: px, lane, past: isPast(x, now), next: x === next });
+		}
+		const dots = inRange.filter((x) => placed.has(x.id)).map((x) => placed.get(x.id)!);
+		const hidden = inRange.length - dots.length;
 		const types = [...new Set(inRange.map((x) => x.type))] as EventType[];
-		return { pos, months, dots, next, types, today: pos(now) };
+		return { pos, months, dots, hidden, next, types, today: pos(now) };
 	});
 </script>
 
@@ -40,14 +51,17 @@
 		<h2 class="h4">This term at a glance</h2>
 		<div class="key">
 			{#each data.types as k}<span><i style="background:{typeColour(k)}"></i>{TYPES[k].name}</span>{/each}
+			{#if data.hidden}<a class="more" href="/explore">{data.hidden} more in Explore</a>{/if}
 		</div>
 	</div>
-	<div class="track">
+	<div class="track" bind:clientWidth={width}>
 		<div class="line"></div>
 		<span class="today" style="left:{data.today.toFixed(2)}%"><span>Today</span></span>
 		{#each data.dots as d (d.e.id)}
 			<a
 				class="dot"
+				class:edge-l={d.x < 22}
+				class:edge-r={d.x > 78}
 				class:past={d.past}
 				class:next={d.next}
 				href="/events/{d.e.slug}"
@@ -69,25 +83,32 @@
 </div>
 
 <style>
-	.term { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 4vw, 44px); }
+	.term { padding: clamp(32px, 5vw, 56px) 0 clamp(24px, 4vw, 44px); overflow-x: clip; }
 	.term-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
 	.term-h h2 { color: var(--mute); font-weight: 500; font-stretch: 100%; letter-spacing: 0; }
 	.key { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; color: var(--mute); }
 	.key span { display: inline-flex; align-items: center; gap: 6px; }
+	.more { color: var(--link); font-weight: 600; font-size: 13px; }
 	.key i { width: 8px; height: 8px; border-radius: 50%; }
 	.track { position: relative; height: 150px; }
 	.line { position: absolute; left: 0; right: 0; top: 40px; height: 1px; background: var(--line2); transform-origin: left; }
-	.today { position: absolute; top: 20px; height: 41px; width: 0; border-left: 1.5px solid var(--blue); }
-	.today span { position: absolute; top: -22px; left: 0; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: var(--link); white-space: nowrap; }
-	.dot { position: absolute; top: calc(40px - 7px - var(--lane) * 16px); width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--c); border: 2.5px solid var(--bg); box-shadow: 0 0 0 1px var(--c); z-index: 2; transition: transform 0.15s; }
-	.dot.past { background: var(--bg); box-shadow: 0 0 0 1px var(--line2); }
-	.dot.next { width: 18px; height: 18px; margin-left: -9px; top: calc(40px - 9px); }
+	/* The label sits under the line so stacked dots above it never cover it. */
+	.today { position: absolute; top: 30px; height: 22px; width: 0; border-left: 1.5px solid var(--blue); }
+	.today span { position: absolute; top: 24px; left: 0; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: var(--link); white-space: nowrap; }
+	/* The link is a 24px touch target; the visible dot is drawn inside it. */
+	.dot { position: absolute; top: calc(40px - 12px - var(--lane) * 24px); width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; z-index: 2; transition: transform 0.15s; }
+	.dot::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--c); border: 2.5px solid var(--bg); box-shadow: 0 0 0 1px var(--c); }
+	.dot.past::after { background: var(--bg); box-shadow: 0 0 0 1px var(--line2); }
+	.dot.next::after { inset: 3px; }
 	.dot:hover, .dot:focus-visible { transform: scale(1.25); z-index: 4; }
-	.tip { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 12px; border-radius: 10px; white-space: nowrap; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+	.tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 12px; border-radius: 10px; width: max-content; max-width: min(280px, 70vw); font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+	/* Tooltips near either end open inwards so they never stick out past the screen. */
+	.dot.edge-l .tip { left: -1px; transform: none; }
+	.dot.edge-r .tip { left: auto; right: -1px; transform: none; }
 	.tip b { display: block; font-weight: 600; }
 	.tip small { opacity: 0.75; }
 	.dot:hover .tip, .dot:focus-visible .tip { opacity: 1; }
-	.nextup { position: absolute; top: 66px; display: flex; flex-direction: column; padding-left: 14px; border-left: 1px solid var(--line2); text-decoration: none; color: var(--ink); max-width: 22em; }
+	.nextup { position: absolute; top: 76px; display: flex; flex-direction: column; padding-left: 14px; border-left: 1px solid var(--line2); text-decoration: none; color: var(--ink); max-width: 22em; }
 	.nextup small { color: var(--link); font-weight: 600; font-size: 12.5px; }
 	.nextup b { font-size: 18px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.015em; line-height: 1.25; }
 	.nextup:hover b { text-decoration: underline; }
@@ -100,5 +121,5 @@
 	@keyframes draw { from { transform: scaleX(0); } }
 	@keyframes fadein { from { opacity: 0; } }
 	@media (max-width: 900px) { .nextup { display: none; } .track { height: 72px; } }
-	@media (max-width: 600px) { .key { display: none; } .axis span:nth-child(even) { display: none; } }
+	@media (max-width: 600px) { .key > span { display: none; } .axis span:nth-child(even) { display: none; } }
 </style>

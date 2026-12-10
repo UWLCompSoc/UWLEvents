@@ -41,6 +41,6 @@
 
 <style>
 	.verify-card { max-width:760px; margin:12px auto; }
-	.eyebrow { color:var(--blue); font-weight:600; margin-bottom:6px; }
+	.eyebrow { color:var(--link); font-weight:600; margin-bottom:6px; }
 	.mono { font-family:var(--mono,monospace); font-size:.82rem; }
 </style>

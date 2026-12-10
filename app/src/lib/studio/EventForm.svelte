@@ -34,8 +34,8 @@
 	let requires_approval = $state(i?.requires_approval ?? false);
 	let auto_approve_uwl = $state(isUniversityMode && (i?.auto_approve_uwl ?? true));
 	let skills = $state((i?.skills ?? []).join(', '));
-	let agenda = $state<AgendaItem[]>(structuredClone(i?.agenda ?? []));
-	let speakers = $state<Speaker[]>(structuredClone(i?.speakers ?? []));
+	let agenda = $state<AgendaItem[]>($state.snapshot(i?.agenda ?? []));
+	let speakers = $state<Speaker[]>($state.snapshot(i?.speakers ?? []));
 
 	let hostList = $state<Host[]>([]);
 	let busy = $state(false);
