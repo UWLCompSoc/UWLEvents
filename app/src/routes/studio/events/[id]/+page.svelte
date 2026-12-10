@@ -22,8 +22,11 @@
 	import CareersTab from '$lib/studio/CareersTab.svelte';
 	import RecapTab from '$lib/studio/RecapTab.svelte';
 	import OpenBadgesTab from '$lib/studio/OpenBadgesTab.svelte';
+	import ResultsTab from '$lib/studio/ResultsTab.svelte';
+	import QuestionsTab from '$lib/studio/QuestionsTab.svelte';
+	import PartnersTab from '$lib/studio/PartnersTab.svelte';
 
-type Tab = 'overview' | 'details' | 'images' | 'registrations' | 'checkin' | 'announcements' | 'live' | 'teams' | 'submissions' | 'judging' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
+	type Tab = 'overview' | 'details' | 'images' | 'partners' | 'registrations' | 'checkin' | 'announcements' | 'questions' | 'live' | 'teams' | 'submissions' | 'judging' | 'results' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
 
 	let e = $state<UwlEvent | null>(null);
 	let stats = $state<ManagedEvent | null>(null);
@@ -65,15 +68,18 @@ type Tab = 'overview' | 'details' | 'images' | 'registrations' | 'checkin' | 'an
 			{ k: 'overview', label: 'Overview' },
 			{ k: 'details', label: 'Details' },
 			{ k: 'images', label: 'Images' },
+			{ k: 'partners', label: 'Partners' },
 			{ k: 'registrations', label: `Registrations${stats?.pending ? ` (${stats.pending})` : ''}` },
 			{ k: 'checkin', label: 'Check-in' },
 			{ k: 'announcements', label: 'Updates' },
+			{ k: 'questions', label: 'Questions' },
 			{ k: 'live', label: 'Live' }
 		];
+		if (isCompetition(e.type)) t.push({ k: 'competition', label: 'Competition setup' });
 		if (isCompetition(e.type)) t.push({ k: 'teams', label: 'Teams' });
 		if (isCompetition(e.type)) t.push({ k: 'submissions', label: 'Submissions' });
 		if (isCompetition(e.type)) t.push({ k: 'judging', label: 'Judging' });
-		if (isCompetition(e.type)) t.push({ k: 'competition', label: 'Competition setup' });
+		if (isCompetition(e.type)) t.push({ k: 'results', label: e.results_published_at ? 'Results' : 'Results (draft)' });
 		if (e.type === 'careers') t.push({ k: 'careers', label: 'Employers' });
 		t.push({ k: 'recap', label: 'Recap & feedback' });
 		t.push({ k: 'badges', label: 'Credentials' });
@@ -115,6 +121,7 @@ type Tab = 'overview' | 'details' | 'images' | 'registrations' | 'checkin' | 'an
 		if (!e.banner_path) items.push({ text: 'Add a banner image', tab: 'details' });
 		if (!e.about) items.push({ text: 'Describe the event so people know what to expect', tab: 'details' });
 		if (isCompetition(e.type) && !e.max_team_size) items.push({ text: 'Set the team size, checkpoints and judging criteria', tab: 'competition' });
+		if (!e.contact_name) items.push({ text: 'Name an organiser contact so people know who to ask', tab: 'details' });
 		return items;
 	});
 </script>
@@ -193,6 +200,12 @@ type Tab = 'overview' | 'details' | 'images' | 'registrations' | 'checkin' | 'an
 			<SubmissionsTab {e} />
 		{:else if tab === 'judging'}
 			<JudgingManagementTab {e} />
+		{:else if tab === 'results'}
+			<ResultsTab {e} onchange={updated} />
+		{:else if tab === 'questions'}
+			<QuestionsTab {e} />
+		{:else if tab === 'partners'}
+			<PartnersTab {e} />
 		{:else if tab === 'competition'}
 			<CompetitionTab {e} onchange={updated} />
 		{:else if tab === 'careers'}

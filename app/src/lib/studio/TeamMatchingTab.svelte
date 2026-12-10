@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import * as api from '$lib/api';
 	import { errText } from '$lib/supabase';
-	import type { TeamMatchPreview, UwlEvent } from '$lib/types';
+	import { toast } from '$lib/toast.svelte';
+	import type { EventTeam, TeamMatchPreview, UwlEvent } from '$lib/types';
 
 	let { e }: { e: UwlEvent } = $props();
 	let optedIn = $state(0);
@@ -16,8 +17,22 @@
 		optedIn = await api.teamMatchOptInCount(e.id);
 	}
 
+	let teams = $state<EventTeam[]>([]);
+	let channels = $state<Record<string, string>>({});
+	async function loadTeams() {
+		const [t, c] = await Promise.all([api.eventTeams(e.id), api.eventTeamChannels(e.id)]);
+		teams = t;
+		channels = Object.fromEntries(t.map((x) => [x.id, c[x.id] ?? '']));
+	}
+	async function saveChannel(team: EventTeam) {
+		try {
+			await api.setTeamChannel(team.id, channels[team.id] ?? '');
+			toast(channels[team.id] ? `Channel saved for ${team.name}` : `Channel removed for ${team.name}`);
+		} catch (x) { toast(errText(x), true); }
+	}
+
 	onMount(async () => {
-		try { await refreshCount(); }
+		try { await Promise.all([refreshCount(), loadTeams()]); }
 		catch (x) { error = errText(x); }
 		finally { loading = false; }
 	});
@@ -43,6 +58,7 @@
 			preview = null;
 			await refreshCount();
 			message = `${count} ${count === 1 ? 'team was' : 'teams were'} created.`;
+			await loadTeams();
 		} catch (x) { error = errText(x); }
 		finally { busy = false; }
 	}
@@ -86,11 +102,38 @@
 		{/if}
 	{/if}
 
+	<section class="card stack" aria-labelledby="teams-h">
+		<div class="row">
+			<div class="grow"><h2 class="h3" id="teams-h">Teams</h2><p class="muted small">Every team at this event. Add a link to each team’s own Discord channel and it appears on their hackathon home.</p></div>
+			<span class="tag">{teams.length} {teams.length === 1 ? 'team' : 'teams'}</span>
+		</div>
+		{#if !teams.length}<p class="empty">{loading ? 'Loading teams…' : 'No teams yet.'}</p>
+		{:else}
+			<ul class="team-list">
+				{#each teams as t (t.id)}
+					<li>
+						<div class="who"><b>{t.name}</b><span class="note">{t.members.length} {t.members.length === 1 ? 'member' : 'members'}: {t.members.map((m) => m.full_name || 'Attendee').join(', ')}</span></div>
+						<form class="chan" onsubmit={(ev) => { ev.preventDefault(); saveChannel(t); }}>
+							<input type="url" aria-label="Channel link for {t.name}" placeholder="https://discord.com/channels/…" bind:value={channels[t.id]} />
+							<button class="btn sm" type="submit">Save</button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
 	{#if error}<p class="notice bad" role="alert" aria-live="assertive">{error}</p>{/if}
 	{#if message}<p class="notice ok" role="status" aria-live="polite">{message}</p>{/if}
 </div>
 
 <style>
+	.team-list { list-style: none; margin: 0; padding: 0; }
+	.team-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px 20px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+	.who { display: grid; gap: 2px; }
+	.chan { display: flex; gap: 8px; }
+	.chan input { flex: 1; }
+	@media (max-width: 720px) { .team-list li { grid-template-columns: 1fr; } }
 	.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.members li { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 </style>

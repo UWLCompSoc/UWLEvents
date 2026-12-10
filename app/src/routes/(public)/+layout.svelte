@@ -7,6 +7,7 @@
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { organisationName, eventScopeName, platformName, isUniversityMode, contactEmail } from '$lib/siteConfig';
+	import { badgeWorkerBase } from '$lib/supabase';
 
 	let { children }: { children: Snippet } = $props();
 	let menu = $state(false);
@@ -27,7 +28,7 @@
 	}
 </script>
 
-<svelte:head><title>{platformName}</title><meta name="description" content="Discover free events, workshops and hackathons across {eventScopeName}." /></svelte:head>
+<svelte:head><title>{platformName}</title></svelte:head>
 
 <svelte:window
 	 onclick={(e) => { if (menu && !(e.target as Element).closest('.me')) menu = false; }}
@@ -96,8 +97,8 @@
 			<p class="muted small" style="margin-top:12px">Events across {eventScopeName}. Every ticket is free.{' '}{#if !isUniversityMode}This is an independent student-run platform operated by {organisationName}, not an official University service.{/if}</p>
 		</div>
 		<div class="cols">
-			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/profile">Profile</a><a href="/badges/verify">Verify a badge</a></div>
-			<div><b>Organisers</b><a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a></div>
+			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}</div>
+			<div><b>Organisers</b><a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a><a href="/partners">Partner with us</a></div>
 			<div><b>About</b><a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a>{#if contactEmail}<a href="mailto:{contactEmail}">Contact us</a>{/if}</div>
 		</div>
 	</div>

@@ -1,5 +1,39 @@
 {
 	"buildCommand": "npm run build",
 	"outputDirectory": "build",
-	"rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+	"rewrites": [
+		{ "source": "/sitemap.xml", "destination": "/api/sitemap" },
+		{ "source": "/robots.txt", "destination": "/api/robots" },
+		{ "source": "/events/:slug", "destination": "/api/event-page?slug=:slug" },
+		{ "source": "/events/:slug/home", "destination": "/index.html" },
+		{ "source": "/(explore|leaderboard|my|profile|signin|privacy|code-of-conduct|partners)", "destination": "/index.html" },
+		{ "source": "/recap/:slug", "destination": "/index.html" },
+		{ "source": "/passport/:token", "destination": "/index.html" },
+		{ "source": "/badges/:path*", "destination": "/index.html" },
+		{ "source": "/auth/callback", "destination": "/index.html" },
+		{ "source": "/live/:id", "destination": "/index.html" },
+		{ "source": "/studio", "destination": "/index.html" },
+		{ "source": "/studio/:path*", "destination": "/index.html" }
+	],
+	"headers": [
+		{
+			"source": "/(.*)",
+			"headers": [
+				{ "key": "Content-Security-Policy", "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+				{ "key": "X-Frame-Options", "value": "DENY" },
+				{ "key": "X-Content-Type-Options", "value": "nosniff" },
+				{ "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+				{ "key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
+				{ "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" }
+			]
+		},
+		{
+			"source": "/_app/immutable/(.*)",
+			"headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+		},
+		{
+			"source": "/service-worker.js",
+			"headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+		}
+	]
 }

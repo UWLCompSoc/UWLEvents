@@ -5,7 +5,9 @@ import type {
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
 	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
 	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
-	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport, OpenBadgeRow, ManagedOpenBadge, OpenBadgeCredential, EventEmailUsage
+	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport, OpenBadgeRow, ManagedOpenBadge, OpenBadgeCredential, EventEmailUsage,
+	Track, TeamState, CheckpointSubmissionRow, TeamResultRow, MyTeamResult, PublicResult, Outcome, EventQuestion, InboxQuestion,
+	Partner, EventPartner, PartnerTier, PastPartner, PartnerEnquiry, PlatformStats
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -421,8 +423,12 @@ export async function eventJudges(eventId: string): Promise<JudgeAssignment[]> {
 export async function removeEventJudge(eventId: string, kind: JudgeAssignment['kind'], id: string) {
 	must(await supabase.rpc('remove_event_judge', { p_event: eventId, p_kind: kind, p_id: id }));
 }
-export async function judgingResults(eventId: string): Promise<JudgingResult[]> {
-	return must(await supabase.rpc('judging_results', { p_event: eventId })) as JudgingResult[];
+export async function judgingResults(eventId: string, trackId: string | null = null): Promise<(JudgingResult & { team_id: string })[]> {
+	return must(await supabase.rpc('judging_results_for_track', { p_event: eventId, p_track: trackId })) as (JudgingResult & { team_id: string })[];
+}
+export async function judgeSubmissionTracks(eventId: string): Promise<Record<string, string[]>> {
+	const rows = must(await supabase.rpc('judge_submission_tracks', { p_event: eventId })) as { submission_id: string; track_ids: string[] }[];
+	return Object.fromEntries(rows.map((r) => [r.submission_id, r.track_ids ?? []]));
 }
 export async function eventJudgeFeedback(eventId: string): Promise<JudgeFeedback[]> {
 	return must(await supabase.rpc('event_judge_feedback', { p_event: eventId })) as JudgeFeedback[];
@@ -468,4 +474,116 @@ export async function inviteMember(email: string, role: MemberRole, hostId: stri
 }
 export async function removeMember(kind: string, id: string) {
 	must(await supabase.rpc('remove_member', { p_kind: kind, p_id: id }));
+}
+
+// ---------- tracks and checkpoint submissions ----------
+export async function tracks(eventId: string): Promise<Track[]> {
+	return must(await supabase.from('event_tracks').select('*').eq('event_id', eventId).order('position').order('created_at')) as Track[];
+}
+export async function saveTrack(t: Partial<Track> & { event_id: string }) {
+	const { id, ...rest } = t;
+	if (id) must(await supabase.from('event_tracks').update(rest).eq('id', id));
+	else must(await supabase.from('event_tracks').insert(rest));
+}
+export async function deleteTrack(id: string) {
+	must(await supabase.from('event_tracks').delete().eq('id', id));
+}
+export async function myTeamState(eventId: string): Promise<TeamState | null> {
+	return must(await supabase.rpc('my_team_state', { p_event: eventId })) as TeamState | null;
+}
+export async function confirmTeamMembership(eventId: string, confirmed: boolean) {
+	must(await supabase.rpc('confirm_team_membership', { p_event: eventId, p_confirmed: confirmed }));
+}
+export async function setTeamTracks(teamId: string, trackIds: string[]) {
+	must(await supabase.rpc('set_team_tracks', { p_team: teamId, p_tracks: trackIds }));
+}
+export async function submitCheckpoint(checkpointId: string, data: Record<string, string | boolean>) {
+	must(await supabase.rpc('submit_checkpoint', { p_checkpoint: checkpointId, p_data: data }));
+}
+export async function eventCheckpointSubmissions(eventId: string): Promise<CheckpointSubmissionRow[]> {
+	return must(await supabase.rpc('event_checkpoint_submissions', { p_event: eventId })) as CheckpointSubmissionRow[];
+}
+export async function eventTeamTracks(eventId: string): Promise<{ team_id: string; track_id: string }[]> {
+	return must(await supabase.rpc('event_team_tracks', { p_event: eventId })) as { team_id: string; track_id: string }[];
+}
+
+// ---------- results ----------
+export async function eventTeamResults(eventId: string): Promise<TeamResultRow[]> {
+	return must(await supabase.rpc('event_team_results', { p_event: eventId })) as TeamResultRow[];
+}
+export async function setTeamResult(eventId: string, teamId: string, trackId: string | null, outcome: Outcome | null, placement: number | null) {
+	must(await supabase.rpc('set_team_result', { p_event: eventId, p_team: teamId, p_track: trackId, p_outcome: outcome ?? '', p_placement: placement }));
+}
+export async function publishResults(eventId: string, publish: boolean): Promise<number> {
+	return must(await supabase.rpc('publish_results', { p_event: eventId, p_publish: publish })) as number;
+}
+export async function myTeamResult(eventId: string): Promise<MyTeamResult | null> {
+	return must(await supabase.rpc('my_team_result', { p_event: eventId })) as MyTeamResult | null;
+}
+export async function publicEventResults(eventId: string): Promise<PublicResult[]> {
+	return must(await supabase.rpc('public_event_results', { p_event: eventId })) as PublicResult[];
+}
+
+// ---------- questions to the organiser ----------
+export async function askEventQuestion(eventId: string, question: string): Promise<string> {
+	return must(await supabase.rpc('ask_event_question', { p_event: eventId, p_question: question })) as string;
+}
+export async function myEventQuestions(eventId: string, userId: string): Promise<EventQuestion[]> {
+	return must(await supabase.from('event_questions').select('id,event_id,question,answer,answered_at,created_at')
+		.eq('event_id', eventId).eq('user_id', userId).order('created_at', { ascending: false })) as EventQuestion[];
+}
+export async function eventQuestionInbox(eventId: string): Promise<InboxQuestion[]> {
+	return must(await supabase.rpc('event_question_inbox', { p_event: eventId })) as InboxQuestion[];
+}
+export async function answerEventQuestion(questionId: string, answer: string) {
+	must(await supabase.rpc('answer_event_question', { p_question: questionId, p_answer: answer }));
+}
+export async function setTeamChannel(teamId: string, url: string) {
+	must(await supabase.rpc('set_team_channel', { p_team: teamId, p_url: url }));
+}
+export async function eventTeamChannels(eventId: string): Promise<Record<string, string | null>> {
+	const rows = must(await supabase.rpc('event_team_channels', { p_event: eventId })) as { team_id: string; channel_url: string | null }[];
+	return Object.fromEntries(rows.map((r) => [r.team_id, r.channel_url]));
+}
+
+// ---------- partners ----------
+export async function allPartners(): Promise<Partner[]> {
+	return must(await supabase.from('partners').select('*').order('name')) as Partner[];
+}
+export async function savePartner(p: Partial<Partner> & { name: string }, userId: string): Promise<Partner> {
+	const { id, ...rest } = p;
+	if (id) return must(await supabase.from('partners').update(rest).eq('id', id).select('*').single()) as Partner;
+	return must(await supabase.from('partners').insert({ ...rest, created_by: userId }).select('*').single()) as Partner;
+}
+export async function uploadPartnerLogo(partnerId: string, blob: Blob, ext: string): Promise<string> {
+	const path = `partners/${partnerId}/logo-${Date.now().toString(36)}.${ext}`;
+	must(await supabase.storage.from('event-media').upload(path, blob, { contentType: blob.type, upsert: false }));
+	return path;
+}
+export async function eventPartners(eventId: string): Promise<EventPartner[]> {
+	return must(await supabase.from('event_partners').select('*, partner:partners(*)').eq('event_id', eventId)
+		.order('position').order('created_at')) as EventPartner[];
+}
+export async function setEventPartner(eventId: string, partnerId: string, tier: PartnerTier, position = 0) {
+	must(await supabase.from('event_partners').upsert({ event_id: eventId, partner_id: partnerId, tier, position }));
+}
+export async function removeEventPartner(eventId: string, partnerId: string) {
+	must(await supabase.from('event_partners').delete().eq('event_id', eventId).eq('partner_id', partnerId));
+}
+export async function publicPastPartners(): Promise<PastPartner[]> {
+	return must(await supabase.rpc('public_past_partners')) as PastPartner[];
+}
+export async function publicPlatformStats(): Promise<PlatformStats> {
+	return must(await supabase.rpc('public_platform_stats')) as PlatformStats;
+}
+export async function submitPartnerEnquiry(e: { name: string; email: string; organisation: string; interest: string; message: string }) {
+	must(await supabase.rpc('submit_partner_enquiry', {
+		p_name: e.name, p_email: e.email, p_organisation: e.organisation, p_interest: e.interest, p_message: e.message
+	}));
+}
+export async function partnerEnquiries(): Promise<PartnerEnquiry[]> {
+	return must(await supabase.rpc('partner_enquiry_list')) as PartnerEnquiry[];
+}
+export async function markPartnerEnquiry(id: string, handled: boolean) {
+	must(await supabase.rpc('mark_partner_enquiry', { p_id: id, p_handled: handled }));
 }

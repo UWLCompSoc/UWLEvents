@@ -4,9 +4,14 @@
 	import { auth, canPublishFor, displayName, refreshProfile } from '$lib/auth.svelte';
 	import { MODES, REG_STATUS, STATUS, isCompetition } from '$lib/eventTypes';
 	import { ago, fDate, fTime, fWhen, isLive, isPast, plural, download } from '$lib/format';
-	import { errText, mediaUrl, providers } from '$lib/supabase';
+	import { enabledProviders, errText, mediaUrl } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { Announcement, Checkpoint, Criterion, PeopleChoiceTally, PublicSubmission, Registration, Ticket, UwlEvent } from '$lib/types';
+	import type { Announcement, Checkpoint, Criterion, EventPartner, PeopleChoiceTally, PublicResult, PublicSubmission, Registration, Ticket, Track, UwlEvent } from '$lib/types';
+	import { safeUrl } from '$lib/competition';
+	import TrackList from '$lib/components/TrackList.svelte';
+	import PartnerTiers from '$lib/components/PartnerTiers.svelte';
+	import OrganiserContact from '$lib/components/OrganiserContact.svelte';
+	import ResultsBoard from '$lib/components/ResultsBoard.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import TypeTag from '$lib/components/TypeTag.svelte';
 	import Modal from '$lib/components/Modal.svelte';
@@ -33,6 +38,11 @@
 	let peopleChoice = $state<PeopleChoiceTally[]>([]);
 	let voteBusy = $state('');
 	let recapAvailable = $state(false);
+	let tracks = $state<Track[]>([]);
+	let partners = $state<EventPartner[]>([]);
+	let results = $state<PublicResult[]>([]);
+	let microsoft = $state(false);
+	$effect(() => { enabledProviders().then((p) => (microsoft = p.includes('azure'))); });
 
 	let regOpen = $state(false);
 	let ticketOpen = $state(false);
@@ -51,14 +61,21 @@
 			if (!e) return;
 		recapAvailable = Date.parse(e.ends_at) < Date.now() && !!(await api.publicEventRecap(e.slug).catch(() => null));
 			const id = e.id;
-			const [g, a, c, k, projects, votes] = await Promise.all([
+			const comp = isCompetition(e.type);
+			const [g, a, c, k, projects, votes, trs, ps, res] = await Promise.all([
 				api.going([id]),
 				api.announcements(id).catch(() => []),
-				isCompetition(e.type) ? api.checkpoints(id) : Promise.resolve([]),
-				isCompetition(e.type) ? api.criteria(id) : Promise.resolve([]),
-				isCompetition(e.type) ? api.publicEventSubmissions(id) : Promise.resolve([]),
-				isCompetition(e.type) ? api.peopleChoiceTallies(id).catch(() => []) : Promise.resolve([])
+				comp ? api.checkpoints(id) : Promise.resolve([]),
+				comp ? api.criteria(id) : Promise.resolve([]),
+				comp ? api.publicEventSubmissions(id) : Promise.resolve([]),
+				comp ? api.peopleChoiceTallies(id).catch(() => []) : Promise.resolve([]),
+				comp ? api.tracks(id).catch(() => []) : Promise.resolve([]),
+				api.eventPartners(id).catch(() => []),
+				comp && e.results_published_at ? api.publicEventResults(id).catch(() => []) : Promise.resolve([])
 			]);
+			tracks = trs;
+			partners = ps;
+			results = res;
 			taken = g[id] ?? 0;
 			anns = a;
 			cps = c;
@@ -108,7 +125,8 @@
 	const left = $derived(e ? Math.max(0, e.capacity - taken) : 0);
 	const ended = $derived(e ? isPast(e) : false);
 	const active = $derived(reg && reg.status !== 'cancelled' ? reg : null);
-	const totalWeight = $derived(crit.reduce((s, c) => s + Number(c.weight), 0));
+	const mainCrit = $derived(crit.filter((c) => !c.track_id));
+	const totalWeight = $derived(mainCrit.reduce((s, c) => s + Number(c.weight), 0));
 	const creditsRemaining = $derived(peopleChoice[0]?.credits_remaining ?? null);
 	const logo = $derived(mediaUrl(e?.logo_path));
 	const paragraphs = $derived((e?.about ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean));
@@ -259,7 +277,10 @@
 				<section class="sec">
 					<h2 class="h3">Agenda</h2>
 					<ol class="agenda">
-						{#each e.agenda as a}<li><span class="t">{a.time}</span><span>{a.title}</span></li>{/each}
+						{#each e.agenda as a}
+							{@const who = [a.speaker, partners.find((p) => p.partner_id === a.partner_id)?.partner.name].filter(Boolean).join(' · ')}
+							<li><span class="t">{a.time}</span><span class="what"><span>{a.title}</span>{#if who}<small>{who}</small>{/if}{#if safeUrl(a.replay_url)}<a class="small" href={safeUrl(a.replay_url)} target="_blank" rel="noopener noreferrer">Watch the replay<span class="sr"> of {a.title} (opens in a new tab)</span></a>{/if}</span></li>
+						{/each}
 					</ol>
 				</section>
 			{/if}
@@ -278,7 +299,7 @@
 			{#if isCompetition(e.type)}
 				<section class="sec">
 					<h2 class="h3">How the {e.type === 'hackathon' ? 'hackathon' : 'competition'} works</h2>
-					{#if !e.max_team_size && !e.submission_deadline && !cps.length && !crit.length}
+					{#if !e.max_team_size && !e.submission_deadline && !cps.length && !crit.length && !tracks.length}
 						<p class="muted">The organiser will publish team sizes, checkpoints and judging criteria soon.</p>
 					{:else}
 						<dl class="facts compact">
@@ -296,10 +317,11 @@
 								{/each}
 							</ol>
 						{/if}
-						{#if crit.length}
+						{#if tracks.length}<TrackList {tracks} {partners} />{/if}
+						{#if mainCrit.length}
 							<h3 class="h4 sub">Judging criteria</h3>
 							<div class="crit">
-								{#each crit as c (c.id)}
+								{#each mainCrit as c (c.id)}
 									<div>
 										<div class="row"><b>{c.name}</b><span class="grow"></span><span class="note">{totalWeight ? Math.round((Number(c.weight) / totalWeight) * 100) : 0}%</span></div>
 										<div class="bar"><i style="width:{totalWeight ? (Number(c.weight) / totalWeight) * 100 : 0}%"></i></div>
@@ -311,6 +333,8 @@
 					{/if}
 				</section>
 			{/if}
+
+			{#if isCompetition(e.type)}<ResultsBoard {results} />{/if}
 
 			{#if isCompetition(e.type) && showcase.length}
 				<section class="sec" aria-labelledby="showcase-heading">
@@ -354,6 +378,10 @@
 					{:else}<p class="muted">The organiser hasn’t set a team size yet, so team sign-up isn’t open.</p>{/if}
 				</section>
 			{/if}
+
+			<PartnerTiers {partners} />
+
+			{#if e.status === 'published'}<OrganiserContact {e} heading="Questions? Ask the organiser" next={page.url.pathname} />{/if}
 		</div>
 
 		<aside class="side">
@@ -382,7 +410,7 @@
 					<span class="spinner"></span>
 				{:else if !auth.user}
 					<a class="btn pri block" href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in to register</a>
-					<p class="small muted">{isUniversityMode ? 'Use your university account, or a personal one if you’re a guest.' : providers.includes('azure') ? 'Use a personal account or your University Microsoft account to get a free ticket.' : 'Sign in with a personal account to get your free ticket.'}</p>
+					<p class="small muted">{isUniversityMode ? 'Use your university account, or a personal one if you’re a guest.' : microsoft ? 'Use a personal account or your University Microsoft account to get a free ticket.' : 'Sign in with a personal account to get your free ticket.'}</p>
 				{:else}
 					<button class="btn pri block" type="button" onclick={() => (regOpen = true)}>
 						{left ? (e.requires_approval && !(e.auto_approve_uwl && auth.profile?.is_uwl) ? 'Request a place' : 'Get a free ticket') : 'Join the waitlist'}
@@ -443,7 +471,8 @@
 	.agenda, .cps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 	.agenda li, .cps li { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 	.agenda .t, .cps .t { color: var(--mute); font-variant-numeric: tabular-nums; }
-	.cps li span:last-child { display: flex; flex-direction: column; }
+	.cps li span:last-child, .agenda .what { display: flex; flex-direction: column; align-items: flex-start; }
+	.agenda small { color: var(--mute); }
 	.cps small { color: var(--mute); }
 	.cps li.done b { text-decoration: line-through; text-decoration-color: var(--line2); }
 	.crit { display: flex; flex-direction: column; gap: 16px; max-width: 520px; }

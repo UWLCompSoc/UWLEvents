@@ -2,13 +2,15 @@
 	import { onMount } from 'svelte';
 	import * as api from '$lib/api';
 	import { errText } from '$lib/supabase';
-	import type { Criterion, JudgeAssignment, JudgeFeedback, JudgingResult, UwlEvent } from '$lib/types';
+	import type { Criterion, JudgeAssignment, JudgeFeedback, JudgingResult, Track, UwlEvent } from '$lib/types';
 
 	let { e }: { e: UwlEvent } = $props();
 	let judges = $state<JudgeAssignment[]>([]);
 	let results = $state<JudgingResult[]>([]);
 	let feedback = $state<JudgeFeedback[]>([]);
 	let criteria = $state<Criterion[]>([]);
+	let partnerTracks = $state<Track[]>([]);
+	let trackSel = $state('');
 	let email = $state('');
 	let loading = $state(true);
 	let busy = $state(false);
@@ -21,14 +23,20 @@
 		finally { loading = false; }
 	});
 	async function load() {
-		const [assigned, scored, notes, rubric] = await Promise.all([
-			api.eventJudges(e.id), api.judgingResults(e.id), api.eventJudgeFeedback(e.id), api.criteria(e.id)
+		const [assigned, scored, notes, rubric, trs] = await Promise.all([
+			api.eventJudges(e.id), api.judgingResults(e.id, trackSel || null), api.eventJudgeFeedback(e.id), api.criteria(e.id), api.tracks(e.id)
 		]);
 		judges = assigned;
 		results = scored;
 		feedback = notes;
 		criteria = rubric;
+		partnerTracks = trs.filter((t) => t.kind === 'partner');
 	}
+	async function pickTrack(id: string) {
+		trackSel = id;
+		try { results = await api.judgingResults(e.id, id || null); } catch (x) { error = errText(x); }
+	}
+	const shownCriteria = $derived(criteria.filter((c) => (c.track_id ?? '') === trackSel));
 
 	async function invite(event: SubmitEvent) {
 		event.preventDefault();
@@ -79,8 +87,14 @@
 	</section>
 
 	<section class="card stack">
-		<div><h2 class="h3">Results</h2><p class="small muted">Judges score each submitted project against the weighted criteria. The normalised score adjusts for judges who tend to score more strictly or generously. Results are visible to organisers only.</p></div>
-		{#if !results.length}<p class="empty">No submitted projects to judge yet.</p>
+		<div><h2 class="h3">Scores</h2><p class="small muted">Judges score each submitted project against the weighted criteria. The normalised score adjusts for judges who tend to score more strictly or generously. Only organisers see this. Decide and publish outcomes in the Results tab.</p></div>
+		{#if partnerTracks.length}
+			<div class="seg" role="group" aria-label="Choose a ranking">
+				<button type="button" aria-pressed={trackSel === ''} onclick={() => pickTrack('')}>Main competition</button>
+				{#each partnerTracks as t (t.id)}<button type="button" aria-pressed={trackSel === t.id} onclick={() => pickTrack(t.id)}>{t.name}</button>{/each}
+			</div>
+		{/if}
+		{#if !results.length}<p class="empty">{trackSel ? 'No submitted projects have entered this challenge yet.' : 'No submitted projects to judge yet.'}</p>
 		{:else}
 			<div class="scroll"><table class="stack">
 				<thead><tr><th>Rank</th><th>Project</th><th>Team</th><th class="n">Weighted average</th><th class="n">Normalised score</th><th class="n">Scores</th></tr></thead>
@@ -92,7 +106,7 @@
 						<tr><td colspan="6"><details><summary>Judge feedback ({feedback.filter((item) => item.submission_id === result.submission_id).length})</summary>
 							<div class="feedback-list">
 								{#each feedback.filter((item) => item.submission_id === result.submission_id) as item (`${item.submission_id}-${item.judge_name}`)}
-									<div><b>{item.judge_name}</b><div class="tags">{#each criteria as criterion (criterion.id)}<span class="tag grey">{criterion.name}: {item.scores[criterion.id] ?? '—'}/10</span>{/each}</div>{#if item.comment}<p class="small">{item.comment}</p>{/if}</div>
+									<div><b>{item.judge_name}</b><div class="tags">{#each shownCriteria as criterion (criterion.id)}<span class="tag grey">{criterion.name}: {item.scores[criterion.id] ?? '—'}/10</span>{/each}</div>{#if item.comment}<p class="small">{item.comment}</p>{/if}</div>
 								{/each}
 								{#if !feedback.some((item) => item.submission_id === result.submission_id)}<p class="small muted">No scores yet.</p>{/if}
 							</div>

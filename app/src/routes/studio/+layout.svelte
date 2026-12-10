@@ -22,7 +22,8 @@
 		{ href: '/studio/events', label: 'Events', show: true, exact: false },
 		{ href: '/studio/events/new', label: 'Create an event', show: canCreateEvents(), exact: true },
 		{ href: '/studio/review', label: 'Approvals', show: isAdmin(), exact: true },
-		{ href: '/studio/team', label: 'Team and roles', show: isAdmin(), exact: true }
+		{ href: '/studio/team', label: 'Team and roles', show: isAdmin(), exact: true },
+		{ href: '/studio/enquiries', label: 'Partner enquiries', show: isAdmin(), exact: true }
 	].filter((l) => l.show));
 
 	const here = (href: string, exact: boolean) => {

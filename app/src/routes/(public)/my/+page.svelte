@@ -6,7 +6,8 @@
 	import { ago, fWhen, isPast } from '$lib/format';
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { Announcement, Registration, Ticket, UwlEvent } from '$lib/types';
+	import type { Announcement, MyTeamResult, Registration, Ticket, UwlEvent } from '$lib/types';
+	import { outcomeLabel } from '$lib/competition';
 	import DateBox from '$lib/components/DateBox.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import TicketPass from '$lib/components/TicketPass.svelte';
@@ -16,6 +17,7 @@
 	type Row = Registration & { event: UwlEvent };
 	let rows = $state<Row[]>([]);
 	let anns = $state<Announcement[]>([]);
+	let results = $state<Record<string, MyTeamResult>>({});
 	let loading = $state(true);
 	let error = $state('');
 	let tab = $state<'upcoming' | 'past'>('upcoming');
@@ -31,6 +33,10 @@
 				rows = r;
 				const live = r.filter((x) => !isPast(x.event) && x.status !== 'declined').map((x) => x.event_id);
 				anns = await api.myAnnouncements(live).catch(() => []);
+				// Published hackathon results, so people see how their team did without hunting for it.
+				const done = r.filter((x) => x.status === 'approved' && isCompetition(x.event.type) && x.event.results_published_at);
+				const got = await Promise.all(done.map((x) => api.myTeamResult(x.event_id).catch(() => null)));
+				results = Object.fromEntries(done.map((x, i) => [x.event_id, got[i]]).filter(([, v]) => v)) as Record<string, MyTeamResult>;
 			})
 			.catch((e) => (error = errText(e)))
 			.finally(() => (loading = false));
@@ -102,6 +108,11 @@
 						<div class="s">
 							{#if tab === 'past'}
 								<span class="tag {r.checked_in_at ? 'ok' : 'grey'}">{r.checked_in_at ? 'Attended' : 'Didn’t attend'}</span>
+								{@const res = results[r.event_id]?.outcomes.find((o) => !o.track_id)}
+								{#if res}
+									<span class="tag {res.outcome === 'winner' ? 'wine' : res.outcome === 'shortlisted' ? 'ok' : 'grey'}">{outcomeLabel(res.outcome, res.placement)}</span>
+									<a class="btn sm" href="/events/{r.event.slug}/home#result">See your result</a>
+								{/if}
 							{:else}
 								<span class="tag {r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : 'warn'}">{REG_STATUS[r.status]}</span>
 								{#if r.status === 'approved'}<button class="btn sm pri" type="button" onclick={() => show(r)}>Ticket</button>{/if}

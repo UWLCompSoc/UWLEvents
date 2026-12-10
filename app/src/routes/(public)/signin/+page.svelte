@@ -12,8 +12,10 @@
 	})();
 	const redirectTo = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
+	// ?mode=code comes from a sign-in link opened in a different browser: go straight to typing the code.
+	const codeMode = page.url.searchParams.get('mode') === 'code';
 	let email = $state('');
-	let sent = $state(false);
+	let sent = $state(codeMode);
 	let code = $state('');
 	let busy = $state(false);
 	let error = $state('');
@@ -70,9 +72,15 @@
 
 		{#if sent}
 			<div class="notice ok" role="status">
-				<div><b>Check your inbox.</b> We’ve sent an email to {email}. Open the link in it, or type the code from it below. Check your junk folder if it doesn’t arrive within a few minutes.</div>
+				<div>{#if codeMode && !email}<b>Type the code from your sign-in email.</b> Enter the address it was sent to and the code in the email.{:else}<b>Check your inbox.</b> We’ve sent an email to {email}. Open the link in it, or type the code from it below. Check your junk folder if it doesn’t arrive within a few minutes.{/if}</div>
 			</div>
 			<form class="stack" onsubmit={verifyCode}>
+				{#if codeMode}
+					<div class="field">
+						<label for="code-email">Email address</label>
+						<input id="code-email" type="email" autocomplete="email" required bind:value={email} />
+					</div>
+				{/if}
 				<div class="field">
 					<label for="code">Code from the email</label>
 					<input id="code" class="mono" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="10" required bind:value={code} />

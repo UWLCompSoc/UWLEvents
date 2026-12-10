@@ -17,8 +17,8 @@ interface Env {
 interface MailItem {
 	id: string;
 	recipient_email: string;
-	message_type: 'registration_status' | 'event_announcement' | 'judge_invitation';
-	payload: Record<string, string>;
+	message_type: 'registration_status' | 'event_announcement' | 'judge_invitation' | 'results_published' | 'question_answered' | 'partner_enquiry';
+	payload: Record<string, string | number | null>;
 	attempts: number;
 }
 
@@ -31,8 +31,14 @@ function escapeHtml(value: string) {
 	return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
 }
 
+const ordinal = (n: number) => {
+	const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+	return n + (s[(v - 20) % 10] || s[v] || s[0]);
+};
+
 function message(item: MailItem, env: Env) {
-	const p = item.payload;
+	const p = Object.fromEntries(Object.entries(item.payload).map(([k, v]) => [k, v == null ? '' : String(v)])) as Record<string, string>;
+	const site = env.PUBLIC_SITE_URL.replace(/\/$/, '');
 	const organisation = env.EMAIL_ORGANISATION_NAME || 'Computing Society Events';
 	const name = p.recipient_name || 'there';
 	const event = p.event_title || 'your event';
@@ -46,6 +52,67 @@ function message(item: MailItem, env: Env) {
 			subject: `Judge invitation: ${event}`,
 			text: `Hello,\n\nYou have been invited to judge ${event}.${when ? `\n${when}${venue}` : ''}\n\nAccept the invitation and sign in with this email address to access the event scorecards: ${judgingUrl}\n\nYour judging access is added when you sign in with this invited email address. Event details: ${eventUrl}\n\n${organisation}`,
 			html: `<p>Hello,</p><p>You have been invited to judge <strong>${escapeHtml(event)}</strong>.</p>${when ? `<p>${escapeHtml(when)}${venue ? `<br>${escapeHtml(p.event_venue)}` : ''}</p>` : ''}<p><a href="${escapeHtml(judgingUrl)}">Accept invitation and sign in to judge</a></p><p>Sign in using this invited email address. Your judging access is added after you verify it.</p><p><a href="${escapeHtml(eventUrl)}">View event details</a></p><p>${escapeHtml(organisation)}</p>`
+		};
+	}
+	if (item.message_type === 'results_published') {
+		const homeUrl = `${site}/events/${encodeURIComponent(p.event_slug || '')}/home#result`;
+		const team = p.team_name || 'your team';
+		const placement = Number(p.placement) || 0;
+		const line = p.outcome === 'winner'
+			? `Congratulations: ${team} ${placement ? `placed ${ordinal(placement)}` : 'is a winner'} at ${event}.`
+			: p.outcome === 'shortlisted'
+				? `Well done: ${team} was shortlisted at ${event}.`
+				: `Results for ${event} are now published. ${team} wasn't placed this time, but every project was read and scored by the judges.`;
+		return {
+			subject: `Results are out: ${event}`,
+			text: `Hello ${name},
+
+${line}
+
+See your full result and the judges' feedback on your hackathon home: ${homeUrl}
+
+Thank you for taking part.
+
+${organisation}`,
+			html: `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(line)}</p><p><a href="${escapeHtml(homeUrl)}">See your result and the judges' feedback</a></p><p>Thank you for taking part.</p><p>${escapeHtml(organisation)}</p>`
+		};
+	}
+	if (item.message_type === 'question_answered') {
+		const from = p.contact_name || 'The organiser';
+		return {
+			subject: `Your question about ${event}`,
+			text: `Hello ${name},
+
+${from} answered your question.
+
+You asked:
+${p.question || ''}
+
+Answer:
+${p.answer || ''}
+
+${eventUrl}
+
+${organisation}`,
+			html: `<p>Hello ${escapeHtml(name)},</p><p>${escapeHtml(from)} answered your question about <strong>${escapeHtml(event)}</strong>.</p><p style="color:#5a6573">You asked:<br>${escapeHtml(p.question || '').replace(/\n/g, '<br>')}</p><p>${escapeHtml(p.answer || '').replace(/\n/g, '<br>')}</p><p><a href="${escapeHtml(eventUrl)}">View event</a></p><p>${escapeHtml(organisation)}</p>`
+		};
+	}
+	if (item.message_type === 'partner_enquiry') {
+		const interests: Record<string, string> = { sponsor: 'Backing an event', workshop: 'Running a workshop or talk', challenge: 'Setting a challenge', hiring: 'Meeting students to hire', other: 'Something else' };
+		const what = interests[p.interest] || p.interest || '';
+		const studio = `${site}/studio/enquiries`;
+		return {
+			subject: `Partner enquiry: ${p.organisation || 'new organisation'}`,
+			text: `New partner enquiry
+
+From: ${p.name} <${p.email}>
+Organisation: ${p.organisation}
+Interested in: ${what}
+
+${p.message}
+
+Reply to ${p.email}, then mark it as handled in Studio: ${studio}`,
+			html: `<p><strong>New partner enquiry</strong></p><p>From: ${escapeHtml(p.name || '')} &lt;${escapeHtml(p.email || '')}&gt;<br>Organisation: ${escapeHtml(p.organisation || '')}<br>Interested in: ${escapeHtml(what)}</p><p>${escapeHtml(p.message || '').replace(/\n/g, '<br>')}</p><p>Reply to ${escapeHtml(p.email || '')}, then <a href="${escapeHtml(studio)}">mark it as handled in Studio</a>.</p>`
 		};
 	}
 	if (item.message_type === 'event_announcement') {

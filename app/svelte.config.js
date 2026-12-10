@@ -1,11 +1,42 @@
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { loadEnv } from 'vite';
+
+// The content security policy only allows this site, Supabase and the optional Workers configured in .env
+// (or in Vercel's environment variables). SvelteKit adds hashes for its own inline start-up script.
+const env = loadEnv(process.env.NODE_ENV === 'development' ? 'development' : 'production', process.cwd(), 'PUBLIC_');
+const originOf = (u) => { try { return u && /^https:\/\//.test(u) ? new URL(u).origin : ''; } catch { return ''; } };
+const supabase = originOf(env.PUBLIC_SUPABASE_URL);
+const sockets = supabase ? supabase.replace(/^https:/, 'wss:') : '';
+const workers = [originOf(env.PUBLIC_ICS_FEED_URL), originOf(env.PUBLIC_BADGE_WORKER_URL)].filter(Boolean);
+const images = [supabase, originOf(env.PUBLIC_BRAND_LOGO_URL)].filter(Boolean);
+// Without a Supabase URL at build time a strict connect-src would block every request, so fall back to any https/wss origin.
+if (!supabase && process.env.NODE_ENV !== 'development') console.warn('[csp] PUBLIC_SUPABASE_URL is not set: connect-src falls back to https: and wss:');
+const connect = supabase ? [supabase, sockets, ...workers] : ['https:', 'wss:'];
 
 /** @type {import('@sveltejs/kit').Config} */
 export default {
 	preprocess: vitePreprocess(),
 	kit: {
 		// A static single-page app: it runs on any free static host (Cloudflare Pages, Vercel, Netlify).
-		adapter: adapter({ fallback: 'index.html' })
+		adapter: adapter({ fallback: 'index.html' }),
+		csp: {
+			mode: 'hash',
+			directives: {
+				'default-src': ['self'],
+				'script-src': ['self'],
+				'style-src': ['self', 'unsafe-inline'],
+				'img-src': ['self', 'data:', 'blob:', ...images],
+				'font-src': ['self', 'data:'],
+				'connect-src': ['self', ...connect],
+				'media-src': ['self', 'blob:'],
+				'worker-src': ['self', 'blob:'],
+				'manifest-src': ['self'],
+				'frame-src': ['none'],
+				'object-src': ['none'],
+				'base-uri': ['self'],
+				'form-action': ['self']
+			}
+		}
 	}
 };

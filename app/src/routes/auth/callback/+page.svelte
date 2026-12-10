@@ -8,19 +8,23 @@
 	import { platformName } from '$lib/siteConfig';
 
 	let error = $state('');
+	let otherBrowser = $state(false);
+	let nextPath = $state('/');
 
 	onMount(async () => {
 		const p = page.url.searchParams;
 		const n = p.get('next') ?? '/';
 		const next = n.startsWith('/') && !n.startsWith('//') ? n : '/';
+		nextPath = next;
 		const desc = p.get('error_description') ?? new URLSearchParams(location.hash.slice(1)).get('error_description');
 		if (desc) { error = desc; return; }
 		const code = p.get('code');
 		if (code) {
 			const { error: err } = await supabase.auth.exchangeCodeForSession(code);
 			if (err) {
-				error = /code verifier|flow state/i.test(err.message)
-					? 'Open the sign-in link in the same browser you requested it from.'
+				otherBrowser = /code verifier|flow state|invalid request|both auth code and code verifier/i.test(err.message);
+				error = otherBrowser
+					? 'This sign-in link was opened in a different browser or app from the one you requested it in.'
 					: err.message;
 				return;
 			}
@@ -36,7 +40,15 @@
 	{#if error}
 		<h1 class="h2">Sign-in didn’t work</h1>
 		<p class="notice bad" role="alert" style="margin-top:16px">{error}</p>
-		<a class="btn pri" href="/signin">Try again</a>
+		{#if otherBrowser}
+			<p class="muted" style="margin-bottom:16px">Your sign-in email also contains a code. Type it here instead and you’ll be signed in on this device.</p>
+			<div class="row">
+				<a class="btn pri" href="/signin?mode=code&next={encodeURIComponent(nextPath)}">Type the code from the email instead</a>
+				<a class="btn" href="/signin?next={encodeURIComponent(nextPath)}">Send a new link</a>
+			</div>
+		{:else}
+			<a class="btn pri" href="/signin?next={encodeURIComponent(nextPath)}">Try again</a>
+		{/if}
 	{:else}
 		<div class="loading"><span class="spinner"></span> Signing you in</div>
 	{/if}

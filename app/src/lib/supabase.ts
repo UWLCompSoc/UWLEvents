@@ -39,7 +39,11 @@ export function errText(e: unknown): string {
  * in Supabase. This stops a button appearing for a provider that would only show an error.
  * Falls back to the configured list if Supabase can't be reached.
  */
-export async function enabledProviders(): Promise<string[]> {
+let providerCache: Promise<string[]> | null = null;
+export function enabledProviders(): Promise<string[]> {
+	return (providerCache ??= loadProviders());
+}
+async function loadProviders(): Promise<string[]> {
 	if (!configured) return [];
 	try {
 		const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });

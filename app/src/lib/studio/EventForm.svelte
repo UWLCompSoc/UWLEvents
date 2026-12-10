@@ -5,7 +5,7 @@
 	import { canPublishFor, isAdmin, myHostIds } from '$lib/auth.svelte';
 	import { MODES, TYPES, TYPE_KEYS, isCompetition } from '$lib/eventTypes';
 	import { isoToLondonInput, londonInputToISO } from '$lib/format';
-	import type { AgendaItem, EventMode, EventType, Faq, Host, Speaker, UwlEvent } from '$lib/types';
+	import type { AgendaItem, EventMode, EventPartner, EventType, Faq, Host, Perk, Speaker, UwlEvent } from '$lib/types';
 	import { dayCount } from '$lib/ticketDesign';
 	import { isUniversityMode, organisationName } from '$lib/siteConfig';
 
@@ -38,6 +38,14 @@
 	let agenda = $state<AgendaItem[]>($state.snapshot(i?.agenda ?? []));
 	let speakers = $state<Speaker[]>($state.snapshot(i?.speakers ?? []));
 	let faqs = $state<Faq[]>($state.snapshot(i?.faqs ?? []));
+	let perks = $state<Perk[]>($state.snapshot(i?.perks ?? []).map((p) => ({ title: p.title, description: p.description ?? '', url: p.url ?? '' })));
+	let contact_name = $state(i?.contact_name ?? '');
+	let contact_email = $state(i?.contact_email ?? '');
+	let discord_handle = $state(i?.discord_handle ?? '');
+	let discord_invite = $state(i?.discord_invite ?? '');
+	let partners = $state<EventPartner[]>([]);
+	// Contact, Discord and perks need supabase/30_contact_and_partners.sql; only send them once the columns exist or are used.
+	const hasContactCols = i?.contact_name !== undefined;
 	// Multi-day events let each agenda item say which day it's on.
 	const days = $derived.by(() => {
 		const s = londonInputToISO(starts), e = londonInputToISO(ends);
@@ -47,6 +55,10 @@
 	let hostList = $state<Host[]>([]);
 	let busy = $state(false);
 	let error = $state('');
+
+	$effect(() => {
+		if (i?.id) api.eventPartners(i.id).then((p) => (partners = p)).catch(() => {});
+	});
 
 	$effect(() => {
 		api.hosts().then((h) => {
@@ -74,6 +86,12 @@
 		if (Date.parse(e) <= Date.parse(s)) { error = 'The end time must be after the start time.'; return null; }
 		if (evMode !== 'online' && !venue.trim()) { error = 'Add a venue, or set the format to online.'; return null; }
 		if (!(capacity >= 1 && capacity <= 20000)) { error = 'Capacity must be between 1 and 20,000.'; return null; }
+		const ce = contact_email.trim(), di = discord_invite.trim();
+		if (ce && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ce)) { error = 'Enter a valid contact email address.'; return null; }
+		if (di && !/^https:\/\/(www\.)?(discord\.gg|discord\.com)\/\S+$/i.test(di)) { error = 'The Discord invite should be a discord.gg or discord.com link.'; return null; }
+		if (agenda.some((a) => a.replay_url?.trim() && !/^https:\/\/\S+$/i.test(a.replay_url.trim()))) { error = 'Replay links must start with https://'; return null; }
+		if (perks.some((p) => p.url?.trim() && !/^https:\/\/\S+$/i.test(p.url.trim()))) { error = 'Perk links must start with https://'; return null; }
+		const useContact = hasContactCols || !!(contact_name.trim() || ce || discord_handle.trim() || di || perks.some((p) => p.title.trim()));
 		return {
 			title: title.trim(),
 			summary: summary.trim(),
@@ -92,8 +110,22 @@
 			agenda: agenda.filter((a) => a.title.trim()).map((a) => ({
 				time: a.time.trim(),
 				title: a.title.trim(),
-				...(days > 1 && a.day && a.day > 1 ? { day: Math.min(a.day, days) } : {})
+				...(days > 1 && a.day && a.day > 1 ? { day: Math.min(a.day, days) } : {}),
+				...(a.speaker?.trim() ? { speaker: a.speaker.trim() } : {}),
+				...(a.partner_id ? { partner_id: a.partner_id } : {}),
+				...(a.replay_url?.trim() ? { replay_url: a.replay_url.trim() } : {})
 			})),
+			...(useContact ? {
+				contact_name: contact_name.trim() || null,
+				contact_email: ce || null,
+				discord_handle: discord_handle.trim() || null,
+				discord_invite: di || null,
+				perks: perks.filter((p) => p.title.trim()).slice(0, 12).map((p) => ({
+					title: p.title.trim(),
+					...(p.description?.trim() ? { description: p.description.trim() } : {}),
+					...(p.url?.trim() ? { url: p.url.trim() } : {})
+				}))
+			} : {}),
 			speakers: speakers.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim() })),
 			// Only sent once the database has the column (supabase/27_event_faqs.sql) or the organiser adds one.
 			...(i?.faqs !== undefined || faqs.some((f) => f.q.trim())
@@ -212,15 +244,28 @@
 		<div class="field">
 			<span class="lbl">Agenda <span class="hint">Optional</span></span>
 			{#each agenda as a, n}
-				<div class="pair" class:withday={days > 1}>
-					{#if days > 1}
-						<select aria-label="Day" value={a.day ?? 1} onchange={(ev) => (a.day = Number(ev.currentTarget.value))} class="d">
-							{#each Array.from({ length: days }, (_, k) => k + 1) as d}<option value={d}>Day {d}</option>{/each}
-						</select>
-					{/if}
-					<input aria-label="Time" placeholder="10:00" maxlength="20" bind:value={a.time} class="t" />
-					<input aria-label="What happens" placeholder="Welcome and intros" maxlength="160" bind:value={a.title} />
-					<button class="icon-btn" type="button" aria-label="Remove agenda item" onclick={() => agenda.splice(n, 1)}>✕</button>
+				<div class="session">
+					<div class="pair" class:withday={days > 1}>
+						{#if days > 1}
+							<select aria-label="Day" value={a.day ?? 1} onchange={(ev) => (a.day = Number(ev.currentTarget.value))} class="d">
+								{#each Array.from({ length: days }, (_, k) => k + 1) as d}<option value={d}>Day {d}</option>{/each}
+							</select>
+						{/if}
+						<input aria-label="Time" placeholder="10:00" maxlength="20" bind:value={a.time} class="t" />
+						<input aria-label="What happens" placeholder="Welcome and intros" maxlength="160" bind:value={a.title} />
+						<button class="icon-btn" type="button" aria-label="Remove agenda item" onclick={() => agenda.splice(n, 1)}>✕</button>
+					</div>
+					<details class="more" open={!!(a.speaker || a.partner_id || a.replay_url)}>
+						<summary>Session details <span class="hint">Speaker, partner and replay. Optional</span></summary>
+						<div class="grid g3">
+							<input aria-label="Session {n + 1} speaker" placeholder="Speaker" maxlength="120" bind:value={a.speaker} />
+							<select aria-label="Session {n + 1} partner" bind:value={a.partner_id} disabled={!partners.length}>
+								<option value={undefined}>{partners.length ? 'No partner' : mode === 'edit' ? 'Add partners in the Partners tab' : 'Partners can be added after saving'}</option>
+								{#each partners as p (p.partner_id)}<option value={p.partner_id}>{p.partner.name}</option>{/each}
+							</select>
+							<input aria-label="Session {n + 1} replay link" type="url" placeholder="Replay link (after the session)" maxlength="300" bind:value={a.replay_url} />
+						</div>
+					</details>
 				</div>
 			{/each}
 			<div><button class="btn sm" type="button" onclick={() => agenda.push({ time: '', title: '' })}>Add agenda item</button></div>
@@ -251,6 +296,33 @@
 		</div>
 	</section>
 
+	<section class="card stack">
+		<div>
+			<h2 class="h3">Contact and community</h2>
+			<p class="muted small">A named person people can ask, shown on the event page. Questions arrive privately in the Questions tab.</p>
+		</div>
+		<div class="grid g2">
+			<div class="field"><label for="cn">Organiser contact name <span class="hint">e.g. Sam Patel, Events lead</span></label><input id="cn" maxlength="80" bind:value={contact_name} /></div>
+			<div class="field"><label for="cem">Contact email <span class="hint">Optional. Shown publicly</span></label><input id="cem" type="email" maxlength="200" bind:value={contact_email} /></div>
+		</div>
+		<div class="grid g2">
+			<div class="field"><label for="dinv">Discord invite link <span class="hint">Optional. discord.gg/… link for the event server</span></label><input id="dinv" type="url" maxlength="200" placeholder="https://discord.gg/" bind:value={discord_invite} /></div>
+			<div class="field"><label for="dh">Organiser’s Discord name <span class="hint">Optional</span></label><input id="dh" maxlength="60" placeholder="e.g. sam.events" bind:value={discord_handle} /></div>
+		</div>
+		<div class="field">
+			<span class="lbl">Perks for participants <span class="hint">Optional. Credits, tools or offers from partners. Shown on the hackathon home</span></span>
+			{#each perks as p, n}
+				<div class="perk">
+					<input aria-label="Perk {n + 1} title" placeholder="£100 cloud credits" maxlength="100" bind:value={p.title} />
+					<input aria-label="Perk {n + 1} link" type="url" placeholder="https:// link to claim (optional)" maxlength="300" bind:value={p.url} />
+					<button class="icon-btn" type="button" aria-label="Remove perk {n + 1}" onclick={() => perks.splice(n, 1)}>✕</button>
+					<input aria-label="Perk {n + 1} details" placeholder="How to claim it (optional)" maxlength="300" bind:value={p.description} class="wide" />
+				</div>
+			{/each}
+			{#if perks.length < 12}<div><button class="btn sm" type="button" onclick={() => perks.push({ title: '', description: '', url: '' })}>Add a perk</button></div>{/if}
+		</div>
+	</section>
+
 	{#if error}<p class="notice bad" role="alert">{error}</p>{/if}
 
 	<div class="actions">
@@ -271,6 +343,13 @@
 	.pair { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; margin-bottom: 8px; }
 	.pair .t { max-width: 140px; }
 	.pair.withday { grid-template-columns: auto 1fr 2fr auto; }
+	.session { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+	.session .pair { margin-bottom: 6px; }
+	.more summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--link); padding: 4px 0; }
+	.more summary .hint { display: inline; margin-left: 6px; font-weight: 400; }
+	.more .grid { margin-top: 8px; gap: 8px; }
+	.perk { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+	.perk .wide { grid-column: 1 / 3; }
 	.faq { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 	.faq textarea { grid-column: 1; }
 	.faq .icon-btn { grid-column: 2; grid-row: 1; }
@@ -278,6 +357,9 @@
 	.switch span { display: flex; flex-direction: column; }
 	.switch small { color: var(--mute); }
 	@media (max-width: 560px) {
+		.perk { grid-template-columns: 1fr auto; }
+		.perk input[type='url'] { grid-column: 1; grid-row: 2; }
+		.perk .wide { grid-column: 1; }
 		.actions { justify-content: stretch; }
 		.actions .btn { flex: 1; white-space: normal; }
 	}

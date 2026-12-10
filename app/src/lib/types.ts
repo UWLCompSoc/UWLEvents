@@ -34,6 +34,15 @@ export interface AgendaItem {
 	title: string;
 	/** Which day of a multi-day event, counting from 1. Missing means day 1. */
 	day?: number;
+	/** Optional session details: who runs it, which partner, and a recording once it has happened. */
+	speaker?: string;
+	partner_id?: string;
+	replay_url?: string;
+}
+export interface Perk {
+	title: string;
+	description?: string;
+	url?: string;
 }
 export interface Faq {
 	q: string;
@@ -67,6 +76,12 @@ export interface UwlEvent {
 	agenda: AgendaItem[];
 	speakers: Speaker[];
 	faqs?: Faq[];
+	contact_name?: string | null;
+	contact_email?: string | null;
+	discord_handle?: string | null;
+	discord_invite?: string | null;
+	perks?: Perk[];
+	results_published_at?: string | null;
 	skills: string[];
 	max_team_size: number | null;
 	submission_deadline: string | null;
@@ -153,6 +168,15 @@ export interface Checkpoint {
 	description: string;
 	due_at: string;
 	position: number;
+	requirements?: CheckpointRequirement[];
+	allow_late?: boolean;
+}
+
+export type RequirementKey = 'description' | 'repo_url' | 'slides_url' | 'video_url' | 'live_demo_url' | 'files'
+	| 'tracks_selected' | 'team_confirmed' | 'social_post_url' | 'pitch_opt_in';
+export interface CheckpointRequirement {
+	key: RequirementKey;
+	required: boolean;
 }
 
 /** A checkpoint, or the final project deadline, as shown on the hackathon home page. */
@@ -162,6 +186,8 @@ export interface CheckpointStep {
 	description: string;
 	due_at: string;
 	final?: boolean;
+	requirements?: CheckpointRequirement[];
+	allow_late?: boolean;
 }
 
 export interface Criterion {
@@ -171,7 +197,92 @@ export interface Criterion {
 	description: string;
 	weight: number;
 	position: number;
+	track_id?: string | null;
 }
+
+export interface Track {
+	id: string;
+	event_id: string;
+	kind: 'main' | 'partner';
+	name: string;
+	brief: string;
+	prize: string;
+	position: number;
+	partner_id: string | null;
+}
+export interface TeamState {
+	team_id: string;
+	members: { user_id: string; full_name: string; confirmed: boolean }[];
+	tracks: string[];
+	channel_url: string | null;
+	submissions: { checkpoint_id: string; data: Record<string, string | boolean>; submitted_at: string; late: boolean }[];
+}
+export interface CheckpointSubmissionRow {
+	checkpoint_id: string;
+	team_id: string;
+	team_name: string;
+	data: Record<string, string | boolean>;
+	submitted_at: string;
+	late: boolean;
+}
+export type Outcome = 'winner' | 'shortlisted' | 'not_placed';
+export interface TeamResultRow { team_id: string; track_id: string | null; outcome: Outcome; placement: number | null }
+export interface MyTeamResult {
+	published_at: string;
+	outcomes: { track_id: string | null; track_name: string | null; outcome: Outcome; placement: number | null }[];
+	feedback: string[];
+}
+export interface PublicResult {
+	track_id: string | null;
+	track_name: string;
+	track_kind: 'main' | 'partner';
+	team_name: string;
+	title: string | null;
+	tagline: string | null;
+	outcome: Outcome;
+	placement: number | null;
+	submission_id: string | null;
+}
+export interface EventQuestion {
+	id: string;
+	event_id: string;
+	question: string;
+	answer: string | null;
+	answered_at: string | null;
+	created_at: string;
+}
+export interface InboxQuestion {
+	id: string;
+	user_id: string;
+	full_name: string;
+	email: string | null;
+	question: string;
+	answer: string | null;
+	answered_at: string | null;
+	created_at: string;
+}
+export type PartnerTier = 'headline' | 'gold' | 'silver' | 'community' | 'guest';
+export interface Partner {
+	id: string;
+	name: string;
+	website: string | null;
+	about: string;
+	logo_path: string | null;
+	created_by: string | null;
+}
+export interface EventPartner { event_id: string; partner_id: string; tier: PartnerTier; position: number; partner: Partner }
+export interface PastPartner { id: string; name: string; website: string | null; logo_path: string | null; event_count: number }
+export interface PartnerEnquiry {
+	id: string;
+	name: string;
+	email: string;
+	organisation: string;
+	interest: 'sponsor' | 'workshop' | 'challenge' | 'hiring' | 'other';
+	message: string;
+	handled_at: string | null;
+	created_at: string;
+}
+export interface PlatformStats { events: number; hackathons: number; tickets: number; attended: number; projects: number; partners: number }
 
 export interface Announcement {
 	id: string;

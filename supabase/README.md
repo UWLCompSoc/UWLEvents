@@ -40,6 +40,14 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `25_independent_events.sql` | Lets signed-in people submit events without a school, service or society; creators manage their own event and admins approve publication | Yes |
 | `26_judge_invitation_links.sql` | Adds a direct sign-in link to the invited judge's event workspace | Yes, after `25` |
 | `27_event_faqs.sql` | Adds organiser-written FAQs to events for the hackathon home page | Yes |
+| `28_tracks_and_checkpoints.sql` | Main and partner tracks, per-track judging criteria, checkpoint checklists and submissions, team confirmation | Yes |
+| `29_results.sql` | Results for every team (winner, shortlisted or not placed), released feedback and a results email | Yes |
+| `30_contact_and_partners.sql` | Named organiser contact and questions inbox, Discord links, perks, partners with tiers, partner enquiries | Yes |
+| `31_security_hardening.sql` | Removes signed-out access to functions meant for signed-in people, and stops the media bucket being listed | Yes |
+
+To send partner enquiries from the /partners page to an inbox, run once (with your own address):
+`insert into private.app_secrets (name, value) values ('partner_enquiry_email', 'you@example.com') on conflict (name) do update set value = excluded.value;`
+Enquiries are always kept in Studio, under Partners, whether or not this is set.
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 

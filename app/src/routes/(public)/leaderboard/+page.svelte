@@ -20,7 +20,7 @@
 	onMount(() => { void load(); });
 </script>
 
-<svelte:head><title>Skills leaderboard · {platformName}</title><meta name="description" content="A term-by-term view of skills and events shared by {platformName} attendees." /></svelte:head>
+<svelte:head><title>Skills leaderboard · {platformName}</title></svelte:head>
 
 <div class="wrap band">
 	<div class="heading"><div><p class="eyebrow">Skills in action</p><h1 class="h1">Season leaderboard</h1><p class="lead">Celebrate the events and skills people have shared this academic year.</p></div>
