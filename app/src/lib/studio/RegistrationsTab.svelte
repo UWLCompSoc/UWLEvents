@@ -151,7 +151,7 @@
 		<div class="empty">{rows.length ? 'No one matches.' : 'No registrations yet. Share the event link to get started.'}</div>
 	{:else}
 		<div class="scroll card" style="padding:0">
-			<table>
+			<table class="stack">
 				<thead><tr><th>Person</th><th>Course</th><th>Status</th><th>Needs</th><th>Registered</th><th class="n">Actions</th></tr></thead>
 				<tbody>
 					{#each list as r (r.id)}
@@ -162,15 +162,15 @@
 									<span><b>{r.full_name || 'No name yet'}</b>{#if isUniversityMode && r.is_uwl}<span class="tag ok xs">University account</span>{/if}<small>{r.email}</small></span>
 								</div>
 							</td>
-							<td class="small">{r.course || '—'}<br /><span class="note">{r.is_uwl ? '' : r.university}</span></td>
-							<td>
+							<td class="small" data-label="Course">{r.course || '—'}<br /><span class="note">{r.is_uwl ? '' : r.university}</span></td>
+							<td data-label="Status">
 								<span class="tag {r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : r.status === 'cancelled' ? 'grey' : 'warn'}">{REG_STATUS[r.status]}</span>
 								{#if r.checked_in_at}<br /><span class="note">In at {fTime(r.checked_in_at)}</span>{/if}
 								{#if r.source === 'luma'}<br /><span class="note">Imported</span>{/if}
 							</td>
-							<td class="small needs">{r.needs || '—'}</td>
-							<td class="note nowrap">{ago(r.created_at)}</td>
-							<td class="n nowrap">
+							<td class="small needs" data-label="Needs">{r.needs || '—'}</td>
+							<td class="note nowrap" data-label="Registered">{ago(r.created_at)}</td>
+							<td class="n nowrap act">
 								{#if r.status !== 'approved' && r.status !== 'cancelled'}<button class="btn xs pri" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'approved')}>Confirm</button>{/if}
 								{#if r.status === 'pending' || r.status === 'approved'}<button class="btn xs" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'waitlist')}>Waitlist</button>{/if}
 								{#if r.status !== 'declined' && r.status !== 'cancelled'}<button class="btn xs ghost" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'declined')}>Decline</button>{/if}
@@ -213,6 +213,7 @@
 <style>
 	.bar2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 	.bar2 input { max-width: 260px; }
+	@media (max-width: 560px) { .bar2 input { max-width: none; } }
 	.who { display: flex; gap: 10px; align-items: center; }
 	.who span { display: flex; flex-direction: column; line-height: 1.3; align-items: flex-start; }
 	.who small { color: var(--mute); }

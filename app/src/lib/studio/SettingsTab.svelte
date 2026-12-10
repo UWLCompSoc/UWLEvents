@@ -107,8 +107,8 @@
 
 <style>
 	.wide { max-width: 760px; }
-	.link { display: flex; gap: 8px; }
-	.link input { flex: 1; }
+	.link { display: flex; flex-wrap: wrap; gap: 8px; }
+	.link input { flex: 1 1 14em; min-width: 0; }
 	.switch span { display: flex; flex-direction: column; }
 	.switch small { color: var(--mute); }
 	.danger-zone { border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }

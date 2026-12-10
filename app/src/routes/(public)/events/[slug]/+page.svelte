@@ -370,6 +370,7 @@
 						{:else if active.status === 'declined'}<span class="small">The organiser couldn’t offer you a place this time.</span>{/if}
 					</div>
 					{#if ticket?.token}<button class="btn pri block" type="button" onclick={() => (ticketOpen = true)}>Show my ticket</button>{/if}
+					{#if active.status === 'approved' && isCompetition(e.type) && e.status === 'published'}<a class="btn block" href="/events/{e.slug}/home">Go to your {e.type === 'hackathon' ? 'hackathon' : 'competition'} home</a>{/if}
 					{#if !ended && active.status !== 'declined'}
 						<button class="btn block ghost" type="button" disabled={busy} onclick={cancel}>Cancel my place</button>
 					{/if}
@@ -396,6 +397,7 @@
 			</div>
 			{#if auth.user && (canPublishFor(e.host_id) || e.created_by === auth.user.id)}
 				<a class="btn block" href="/studio/events/{e.id}" style="margin-top:12px">Manage this event</a>
+				{#if isCompetition(e.type)}<a class="btn block ghost" href="/events/{e.slug}/home" style="margin-top:8px">Preview the {e.type === 'hackathon' ? 'hackathon' : 'competition'} home</a>{/if}
 			{/if}
 		</aside>
 	</div>

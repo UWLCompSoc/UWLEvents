@@ -105,7 +105,7 @@
 							{:else}
 								<span class="tag {r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : 'warn'}">{REG_STATUS[r.status]}</span>
 								{#if r.status === 'approved'}<button class="btn sm pri" type="button" onclick={() => show(r)}>Ticket</button>{/if}
-								{#if r.status === 'approved' && isCompetition(r.event.type)}<a class="btn sm" href="/events/{r.event.slug}#team-management">Team</a>{/if}
+								{#if r.status === 'approved' && isCompetition(r.event.type)}<a class="btn sm" href="/events/{r.event.slug}/home">Hackathon home</a>{/if}
 								{#if r.status !== 'declined'}<button class="btn sm ghost" type="button" onclick={() => cancel(r)}>Cancel</button>{/if}
 							{/if}
 						</div>
@@ -131,5 +131,11 @@
 	.b { flex: 1; display: flex; flex-direction: column; min-width: 200px; }
 	.b a { color: var(--ink); text-decoration: none; }
 	.b a:hover { text-decoration: underline; }
-	.s { display: flex; gap: 8px; align-items: center; }
+	.s { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+	/* Phones: the actions get their own line under the event, with the date box's indent. */
+	@media (max-width: 640px) {
+		.tix li { gap: 12px 14px; }
+		.b { min-width: 0; flex: 1 1 calc(100% - 80px); }
+		.s { flex: 1 1 100%; padding-left: 70px; }
+	}
 </style>

@@ -39,6 +39,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `24_purge_access_needs.sql` | Deletes access needs and dietary requirements 30 days after each event, as the privacy notice promises (daily job via pg_cron) | Yes |
 | `25_independent_events.sql` | Lets signed-in people submit events without a school, service or society; creators manage their own event and admins approve publication | Yes |
 | `26_judge_invitation_links.sql` | Adds a direct sign-in link to the invited judge's event workspace | Yes, after `25` |
+| `27_event_faqs.sql` | Adds organiser-written FAQs to events for the hackathon home page | Yes |
 
 Run them once each. They aren't meant to be run twice on the same project. To start again, make a fresh project (or ask before resetting a shared one).
 

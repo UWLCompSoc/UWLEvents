@@ -91,6 +91,8 @@ button { font: inherit; color: inherit; }
 .nowrap { white-space: nowrap; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.02em; }
 .grow { flex: 1; min-width: 0; }
+/* A text block beside a button takes its natural width, so the button drops below it on narrow screens. */
+.row > div.grow { flex: 1 1 15em; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .stack { display: grid; gap: 12px; }
 .lead { font-size: clamp(17px, 1.5vw, 19px); color: var(--mute); max-width: 36em; margin-top: 16px; }
@@ -132,8 +134,10 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid var(--line2); background: var(--card); border-radius: 99px; padding: 6px 14px; font: 500 14px var(--font); cursor: pointer; min-height: 38px; }
 .chip[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
-.seg { display: inline-flex; border: 1px solid var(--line2); border-radius: var(--r-sm); overflow: hidden; flex-wrap: wrap; }
-.seg button { border: 0; background: var(--card); padding: 8px 14px; font-weight: 600; font-size: 14px; cursor: pointer; min-height: 40px; border-right: 1px solid var(--line2); }
+/* Segmented controls stay on one line and scroll sideways when there isn't room, rather than wrapping. */
+.seg { display: inline-flex; max-width: 100%; border: 1px solid var(--line2); border-radius: var(--r-sm); overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: none; white-space: nowrap; border: 0; background: var(--card); padding: 8px 14px; font-weight: 600; font-size: 14px; cursor: pointer; min-height: 40px; border-right: 1px solid var(--line2); }
 .seg button:last-child { border-right: 0; }
 .seg button[aria-pressed='true'] { background: var(--skyl); color: var(--link); }
 .toggle { appearance: none; width: 46px !important; height: 26px !important; min-height: 26px !important; border-radius: 99px; background: var(--line2); position: relative; cursor: pointer; border: 0; transition: background 0.15s; padding: 0; }
@@ -178,6 +182,15 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 .notice.bad { background: var(--badl); border-color: transparent; color: var(--bad); }
 
 .tabsbar { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 22px; overflow-x: auto; scrollbar-width: none; }
+/* Soft edge shadows appear only while there is more to scroll to (the covers scroll with the content). */
+.tabsbar, .scroll-hint {
+	background:
+		linear-gradient(to right, var(--bg) 40%, transparent) left center / 28px 100% no-repeat local,
+		linear-gradient(to left, var(--bg) 40%, transparent) right center / 28px 100% no-repeat local,
+		radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ink) 16%, transparent), transparent) left center / 10px 100% no-repeat scroll,
+		radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ink) 16%, transparent), transparent) right center / 10px 100% no-repeat scroll;
+}
+.tabsbar::-webkit-scrollbar { display: none; }
 .tabsbar a, .tabsbar button { border: 0; background: none; padding: 12px 14px; font-weight: 600; color: var(--mute); cursor: pointer; white-space: nowrap; min-height: 46px; text-decoration: none; flex: none; font-size: 15px; }
 .tabsbar [aria-current='page'], .tabsbar [aria-selected='true'], .tabsbar [aria-pressed='true'] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
 
@@ -192,6 +205,20 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 th { font-size: 12.5px; color: var(--mute); font-weight: 600; white-space: nowrap; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 tbody tr:hover td { background: color-mix(in srgb, var(--surf) 60%, transparent); }
+/* On phones, tables marked .stack become one small card per row. Cells with data-label show that label
+   above their value, two to a line; cells without one (the main cell, actions) take the full width. */
+@media (max-width: 640px) {
+	table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	table.stack, table.stack tbody { display: block; }
+	table.stack tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+	table.stack tbody tr:last-child { border-bottom: 0; }
+	table.stack td { display: block; padding: 0; border: 0; text-align: left; white-space: normal; min-width: 0; }
+	table.stack td:not([data-label]) { grid-column: 1 / -1; }
+	table.stack td[data-label]::before { content: attr(data-label); display: block; font-size: 12.5px; font-weight: 500; color: var(--mute); margin-bottom: 2px; }
+	table.stack tbody tr:hover td { background: none; }
+	table.stack td.act { display: flex; flex-wrap: wrap; gap: 8px; }
+	table.stack td.act:empty { display: none; }
+}
 
 .kpi span { color: var(--mute); font-size: 13.5px; }
 .kpi b { display: block; font: 600 clamp(26px, 2.6vw, 34px) var(--font); font-stretch: 88%; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -245,5 +272,8 @@ tbody tr:hover td { background: color-mix(in srgb, var(--surf) 60%, transparent)
 	.c4, .c5, .c6 { grid-column: span 12; }
 }
 @media (max-width: 560px) {
-	.g2, .g3, .g4 { grid-template-columns: minmax(0, 1fr); }
+	.g2, .g3 { grid-template-columns: minmax(0, 1fr); }
+	.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+	.card { padding: 18px; }
+	.card-h > .btn, .card-h > .row { width: 100%; }
 }

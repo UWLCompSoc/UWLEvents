@@ -4,7 +4,7 @@
 	import { errText } from '$lib/supabase';
 	import type { TeamSubmission, UwlEvent } from '$lib/types';
 
-	let { e }: { e: UwlEvent } = $props();
+	let { e, onchange }: { e: UwlEvent; onchange?: () => void } = $props();
 	let current = $state<TeamSubmission | null>(null);
 	let title = $state('');
 	let tagline = $state('');
@@ -47,6 +47,7 @@
 				technologies: technologies.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 12)
 			}, submit);
 			await load();
+			onchange?.();
 			message = submit ? 'Project submitted to the event showcase.' : 'Draft saved.';
 		} catch (x) { error = errText(x); }
 		finally { busy = false; }

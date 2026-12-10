@@ -32,6 +32,12 @@ export interface Profile {
 export interface AgendaItem {
 	time: string;
 	title: string;
+	/** Which day of a multi-day event, counting from 1. Missing means day 1. */
+	day?: number;
+}
+export interface Faq {
+	q: string;
+	a: string;
 }
 export interface Speaker {
 	name: string;
@@ -60,6 +66,7 @@ export interface UwlEvent {
 	logo_path: string | null;
 	agenda: AgendaItem[];
 	speakers: Speaker[];
+	faqs?: Faq[];
 	skills: string[];
 	max_team_size: number | null;
 	submission_deadline: string | null;
@@ -146,6 +153,15 @@ export interface Checkpoint {
 	description: string;
 	due_at: string;
 	position: number;
+}
+
+/** A checkpoint, or the final project deadline, as shown on the hackathon home page. */
+export interface CheckpointStep {
+	id: string;
+	title: string;
+	description: string;
+	due_at: string;
+	final?: boolean;
 }
 
 export interface Criterion {

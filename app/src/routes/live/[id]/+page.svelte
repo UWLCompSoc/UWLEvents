@@ -53,7 +53,10 @@
 		const days = Math.floor((totalMinutes % (30 * 24 * 60)) / (24 * 60));
 		const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
 		const minutes = totalMinutes % 60;
-		return `${months}mo ${days}d ${hours}h ${minutes}m`;
+		// Leave out leading units that are zero: "19h 6m", not "0mo 0d 19h 6m".
+		const parts = [[months, 'mo'], [days, 'd'], [hours, 'h'], [minutes, 'm']] as const;
+		const first = parts.findIndex(([n]) => n > 0);
+		return first === -1 ? 'Under a minute' : parts.slice(first).map(([n, u]) => `${n}${u}`).join(' ');
 	});
 
 	async function fullscreen() {
@@ -136,6 +139,7 @@
 	.live-content { width: min(1480px, 100%); margin: auto; padding: clamp(24px, 4vw, 58px); }
 	.hero { position: relative; padding-right: min(29vw, 350px); min-height: 200px; }
 	.hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; color: #a9bdd0; font-size: 14px; }
+	.hero-meta :global(.tag.type) { color: #e6edf5; }
 	.hero h1 { font-size: clamp(40px, 6vw, 76px); line-height: .98; letter-spacing: -.055em; font-stretch: 88%; max-width: 950px; margin: 20px 0 12px; }
 	.hero > p { font-size: 18px; color: #b4c6d7; max-width: 760px; }
 	.clock-card { position: absolute; right: 0; top: 16px; min-width: 240px; display: flex; flex-direction: column; gap: 6px; border-left: 2px solid #75b7ea; padding: 5px 0 5px 18px; }

@@ -58,7 +58,7 @@
 	<div class="empty">Nothing here.{#if canCreateEvents()} <a href="/studio/events/new">Create an event</a>{/if}</div>
 {:else}
 	<div class="scroll card" style="padding:0">
-		<table>
+		<table class="stack">
 			<thead>
 				<tr><th>Event</th><th>When</th><th>Status</th><th class="n">Confirmed</th><th class="n">Requests</th><th class="n">Waitlist</th><th class="n">Checked in</th></tr>
 			</thead>
@@ -69,12 +69,12 @@
 							<a href="/studio/events/{e.id}" class="ev"><b>{e.title}</b></a>
 							<div class="row small"><TypeTag type={e.type} /><span class="muted">{e.host_name}</span></div>
 						</td>
-						<td class="nowrap">{fDate(e.starts_at)}<br /><span class="note">{fTime(e.starts_at)}</span></td>
-						<td><span class="status {e.status}">{STATUS[e.status]}</span></td>
-						<td class="n">{e.approved} / {e.capacity}</td>
-						<td class="n">{#if e.pending}<b>{e.pending}</b>{:else}0{/if}</td>
-						<td class="n">{e.waitlist}</td>
-						<td class="n">{e.checked_in}</td>
+						<td class="nowrap" data-label="When">{fDate(e.starts_at)}<br /><span class="note">{fTime(e.starts_at)}</span></td>
+						<td data-label="Status"><span class="status {e.status}">{STATUS[e.status]}</span></td>
+						<td class="n" data-label="Confirmed">{e.approved} / {e.capacity}</td>
+						<td class="n" data-label="Requests">{#if e.pending}<b>{e.pending}</b>{:else}0{/if}</td>
+						<td class="n" data-label="Waitlist">{e.waitlist}</td>
+						<td class="n" data-label="Checked in">{e.checked_in}</td>
 					</tr>
 				{/each}
 			</tbody>
@@ -85,6 +85,7 @@
 <style>
 	.bar2 { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 	.bar2 input { max-width: 260px; }
+	@media (max-width: 560px) { .bar2 input { max-width: none; } }
 	.ev { color: var(--ink); text-decoration: none; }
 	.ev:hover { text-decoration: underline; }
 	td .row { gap: 8px; margin-top: 4px; }

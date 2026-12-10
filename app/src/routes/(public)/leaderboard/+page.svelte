@@ -30,8 +30,8 @@
 	{#if loading}<div class="loading"><span class="spinner"></span> Loading leaderboard</div>
 	{:else if error}<p class="notice bad" role="alert">{error}</p>
 	{:else if rows.length}
-		<div class="table-wrap"><table><thead><tr><th scope="col">Rank</th><th scope="col">Attendee</th><th scope="col">Events</th><th scope="col">Skills</th><th scope="col">Points</th></tr></thead>
-			<tbody>{#each rows as row (`${row.rank}-${row.full_name}`)}<tr><td><b>#{row.rank}</b></td><td><b>{row.full_name}</b><small>{row.university}</small></td><td>{row.events_attended}</td><td>{row.skills_practised}</td><td><b>{row.points}</b></td></tr>{/each}</tbody></table></div>
+		<div class="table-wrap"><table class="stack"><thead><tr><th scope="col">Rank</th><th scope="col">Attendee</th><th scope="col">Events</th><th scope="col">Skills</th><th scope="col">Points</th></tr></thead>
+			<tbody>{#each rows as row (`${row.rank}-${row.full_name}`)}<tr><td data-label="Rank"><b>#{row.rank}</b></td><td><b>{row.full_name}</b><small>{row.university}</small></td><td data-label="Events">{row.events_attended}</td><td data-label="Skills">{row.skills_practised}</td><td data-label="Points"><b>{row.points}</b></td></tr>{/each}</tbody></table></div>
 	{:else}<div class="card empty"><h2 class="h3">No one on the board yet</h2><p class="muted">Opt in from your profile after attending an event.</p><a href="/profile" class="btn sm" style="margin-top:12px">Open your profile</a></div>{/if}
 </div>
 
@@ -45,6 +45,10 @@
 	th { color:var(--mute); font-weight:500; font-size:.85rem; }
 	td:nth-child(2) { white-space:normal; }
 	td small { display:block; color:var(--mute); margin-top:3px; }
+	@media (max-width: 640px) {
+		.table-wrap tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		.table-wrap td:nth-child(2) { grid-column: 2 / -1; }
+	}
 	tbody tr:last-child td { border-bottom:0; }
 	.empty { margin-top:24px; }
 	@media(max-width:600px) { .heading { display:grid; } }

@@ -82,13 +82,13 @@
 		<div><h2 class="h3">Results</h2><p class="small muted">Judges score each submitted project against the weighted criteria. The normalised score adjusts for judges who tend to score more strictly or generously. Results are visible to organisers only.</p></div>
 		{#if !results.length}<p class="empty">No submitted projects to judge yet.</p>
 		{:else}
-			<div class="scroll"><table>
+			<div class="scroll"><table class="stack">
 				<thead><tr><th>Rank</th><th>Project</th><th>Team</th><th class="n">Weighted average</th><th class="n">Normalised score</th><th class="n">Scores</th></tr></thead>
 				<tbody>
 					{#each results as result, index (result.submission_id)}
-						<tr><td>{result.normalized_score === null ? '—' : index + 1}</td><td><b>{result.title}</b></td><td>{result.team_name}</td>
-							<td class="n">{result.raw_score === null ? '—' : `${Number(result.raw_score).toFixed(2)} / 10`}</td>
-							<td class="n">{result.normalized_score === null ? '—' : Number(result.normalized_score).toFixed(2)}</td><td class="n">{result.judge_count} {result.judge_count === 1 ? 'judge' : 'judges'}</td></tr>
+						<tr><td data-label="Rank">{result.normalized_score === null ? '—' : index + 1}</td><td data-label="Project"><b>{result.title}</b></td><td data-label="Team">{result.team_name}</td>
+							<td class="n" data-label="Weighted average">{result.raw_score === null ? '—' : `${Number(result.raw_score).toFixed(2)} / 10`}</td>
+							<td class="n" data-label="Normalised score">{result.normalized_score === null ? '—' : Number(result.normalized_score).toFixed(2)}</td><td class="n" data-label="Scores">{result.judge_count} {result.judge_count === 1 ? 'judge' : 'judges'}</td></tr>
 						<tr><td colspan="6"><details><summary>Judge feedback ({feedback.filter((item) => item.submission_id === result.submission_id).length})</summary>
 							<div class="feedback-list">
 								{#each feedback.filter((item) => item.submission_id === result.submission_id) as item (`${item.submission_id}-${item.judge_name}`)}

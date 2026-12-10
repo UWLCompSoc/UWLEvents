@@ -7,7 +7,7 @@
 	import type { EventTeam, UwlEvent } from '$lib/types';
 	import TeamProjectSubmission from '$lib/components/TeamProjectSubmission.svelte';
 
-	let { e }: { e: UwlEvent } = $props();
+	let { e, onchange }: { e: UwlEvent; onchange?: () => void } = $props();
 	let teams = $state<EventTeam[]>([]);
 	let loading = $state(true);
 	let busy = $state(false);
@@ -27,6 +27,7 @@
 		const [next, optedIn] = await Promise.all([api.eventTeams(e.id), api.teamMatchOptIn(e.id)]);
 		teams = next;
 		matchOptIn = optedIn;
+		onchange?.();
 		const own = next.find((t) => t.members.some((m) => m.user_id === auth.user?.id));
 		if (own) {
 			teamName = own.name;
@@ -162,7 +163,7 @@
 				}}>Leave team</button>
 			{/if}
 		</div>
-		<TeamProjectSubmission {e} />
+		<TeamProjectSubmission {e} {onchange} />
 	</div>
 {:else}
 	<div class="stack">

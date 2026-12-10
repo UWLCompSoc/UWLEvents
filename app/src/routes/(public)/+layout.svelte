@@ -93,7 +93,7 @@
 	<div class="wrap in">
 		<div>
 			<Logo height={30} />
-			<p class="muted small" style="margin-top:12px">Events across {eventScopeName}. Every ticket is free.{#if !isUniversityMode} This is an independent student-run platform operated by {organisationName}, not an official University service.{/if}</p>
+			<p class="muted small" style="margin-top:12px">Events across {eventScopeName}. Every ticket is free.{' '}{#if !isUniversityMode}This is an independent student-run platform operated by {organisationName}, not an official University service.{/if}</p>
 		</div>
 		<div class="cols">
 			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/profile">Profile</a><a href="/badges/verify">Verify a badge</a></div>
@@ -111,7 +111,7 @@
 	.sep { width: 1px; height: 26px; background: var(--line2); }
 	.name { font-weight: 600; font-size: 18px; font-stretch: 88%; letter-spacing: -0.02em; }
 	nav { display: flex; gap: 4px; }
-	nav a { padding: 8px 12px; border-radius: 9px; text-decoration: none; color: var(--mute); font-weight: 500; }
+	nav a { padding: 8px 12px; border-radius: 9px; text-decoration: none; color: var(--mute); font-weight: 500; white-space: nowrap; }
 	nav a:hover { color: var(--ink); background: var(--surf); }
 	nav a[aria-current='page'] { color: var(--ink); }
 	.right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
@@ -133,12 +133,19 @@
 	.cols a { color: var(--mute); text-decoration: none; }
 	.cols a:hover { color: var(--ink); text-decoration: underline; }
 	.legal { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
-	@media (max-width: 760px) {
+	/* Tablets and phones: the main links move to their own row under the bar, spread evenly. */
+	@media (max-width: 900px) {
 		.in > nav { display: none; }
-		.mob { display: flex; flex-wrap: nowrap; border-top: 1px solid var(--line); padding: 4px max(5vw, 16px); overflow-x: auto; scrollbar-width: none; }
+		.mob { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 2px; border-top: 1px solid var(--line); padding: 4px max(5vw, 12px); overflow-x: auto; scrollbar-width: none; }
 		.mob::-webkit-scrollbar { display: none; }
-		.mob a { flex: none; white-space: nowrap; }
+		.mob a { flex: 1 0 auto; text-align: center; white-space: nowrap; padding: 10px 8px; min-height: 44px; }
+		.mob a[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--ink); border-radius: 0; }
+	}
+	@media (max-width: 760px) {
 		.name, .sep { display: none; }
+	}
+	@media (max-width: 360px) {
+		.mob a { font-size: 14.5px; padding-inline: 5px; }
 	}
 	@media (max-width: 420px) {
 		.foot .in { gap: 24px; }

@@ -96,15 +96,15 @@
 
 		<div class="card c7" style="padding:0">
 			<div class="scroll">
-				<table>
-					<thead><tr><th>Person</th><th>Role</th><th>Where</th><th></th></tr></thead>
+				<table class="stack">
+					<thead><tr><th>Person</th><th>Role</th><th>Where</th><th><span class="sr">Actions</span></th></tr></thead>
 					<tbody>
 						{#each rows as r (r.kind + r.id)}
 							<tr>
 								<td><b>{r.full_name || r.email}</b><br /><span class="note">{r.kind === 'invite' ? `Invited ${ago(r.created_at)}, not signed in yet` : r.email}</span></td>
-								<td>{ROLES[r.role].name}</td>
-								<td class="small">{r.host_name ?? r.event_title ?? 'Everything'}</td>
-								<td class="n">{#if r.user_id !== auth.user?.id}<button class="btn xs ghost" type="button" onclick={() => remove(r)}>Remove</button>{/if}</td>
+								<td data-label="Role">{ROLES[r.role].name}</td>
+								<td class="small" data-label="Where">{r.host_name ?? r.event_title ?? 'Everything'}</td>
+								<td class="n act">{#if r.user_id !== auth.user?.id}<button class="btn xs ghost" type="button" onclick={() => remove(r)}>Remove</button>{/if}</td>
 							</tr>
 						{/each}
 					</tbody>

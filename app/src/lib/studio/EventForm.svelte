@@ -5,7 +5,8 @@
 	import { canPublishFor, isAdmin, myHostIds } from '$lib/auth.svelte';
 	import { MODES, TYPES, TYPE_KEYS, isCompetition } from '$lib/eventTypes';
 	import { isoToLondonInput, londonInputToISO } from '$lib/format';
-	import type { AgendaItem, EventMode, EventType, Host, Speaker, UwlEvent } from '$lib/types';
+	import type { AgendaItem, EventMode, EventType, Faq, Host, Speaker, UwlEvent } from '$lib/types';
+	import { dayCount } from '$lib/ticketDesign';
 	import { isUniversityMode, organisationName } from '$lib/siteConfig';
 
 	type Mode = 'create' | 'edit';
@@ -36,6 +37,12 @@
 	let skills = $state((i?.skills ?? []).join(', '));
 	let agenda = $state<AgendaItem[]>($state.snapshot(i?.agenda ?? []));
 	let speakers = $state<Speaker[]>($state.snapshot(i?.speakers ?? []));
+	let faqs = $state<Faq[]>($state.snapshot(i?.faqs ?? []));
+	// Multi-day events let each agenda item say which day it's on.
+	const days = $derived.by(() => {
+		const s = londonInputToISO(starts), e = londonInputToISO(ends);
+		return s && e && Date.parse(e) > Date.parse(s) ? Math.min(dayCount(s, e), 14) : 1;
+	});
 
 	let hostList = $state<Host[]>([]);
 	let busy = $state(false);
@@ -82,8 +89,16 @@
 			requires_approval,
 			auto_approve_uwl,
 			skills: skills.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12),
-			agenda: agenda.filter((a) => a.title.trim()).map((a) => ({ time: a.time.trim(), title: a.title.trim() })),
-			speakers: speakers.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim() }))
+			agenda: agenda.filter((a) => a.title.trim()).map((a) => ({
+				time: a.time.trim(),
+				title: a.title.trim(),
+				...(days > 1 && a.day && a.day > 1 ? { day: Math.min(a.day, days) } : {})
+			})),
+			speakers: speakers.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), role: p.role.trim() })),
+			// Only sent once the database has the column (supabase/27_event_faqs.sql) or the organiser adds one.
+			...(i?.faqs !== undefined || faqs.some((f) => f.q.trim())
+				? { faqs: faqs.filter((f) => f.q.trim() && f.a.trim()).map((f) => ({ q: f.q.trim(), a: f.a.trim() })) }
+				: {})
 		};
 	}
 
@@ -197,7 +212,12 @@
 		<div class="field">
 			<span class="lbl">Agenda <span class="hint">Optional</span></span>
 			{#each agenda as a, n}
-				<div class="pair">
+				<div class="pair" class:withday={days > 1}>
+					{#if days > 1}
+						<select aria-label="Day" value={a.day ?? 1} onchange={(ev) => (a.day = Number(ev.currentTarget.value))} class="d">
+							{#each Array.from({ length: days }, (_, k) => k + 1) as d}<option value={d}>Day {d}</option>{/each}
+						</select>
+					{/if}
 					<input aria-label="Time" placeholder="10:00" maxlength="20" bind:value={a.time} class="t" />
 					<input aria-label="What happens" placeholder="Welcome and intros" maxlength="160" bind:value={a.title} />
 					<button class="icon-btn" type="button" aria-label="Remove agenda item" onclick={() => agenda.splice(n, 1)}>✕</button>
@@ -216,6 +236,18 @@
 				</div>
 			{/each}
 			<div><button class="btn sm" type="button" onclick={() => speakers.push({ name: '', role: '' })}>Add speaker</button></div>
+		</div>
+
+		<div class="field">
+			<span class="lbl">Questions and answers <span class="hint">Optional. Shown to people with a ticket on the event’s home page</span></span>
+			{#each faqs as f, n}
+				<div class="faq">
+					<input aria-label="Question {n + 1}" placeholder="Do I need to bring a laptop?" maxlength="200" bind:value={f.q} />
+					<textarea aria-label="Answer {n + 1}" rows="2" maxlength="1000" placeholder="Yes. Bring a charger too." bind:value={f.a}></textarea>
+					<button class="icon-btn" type="button" aria-label="Remove question {n + 1}" onclick={() => faqs.splice(n, 1)}>✕</button>
+				</div>
+			{/each}
+			{#if faqs.length < 30}<div><button class="btn sm" type="button" onclick={() => faqs.push({ q: '', a: '' })}>Add a question</button></div>{/if}
 		</div>
 	</section>
 
@@ -238,6 +270,10 @@
 	.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 	.pair { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; margin-bottom: 8px; }
 	.pair .t { max-width: 140px; }
+	.pair.withday { grid-template-columns: auto 1fr 2fr auto; }
+	.faq { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+	.faq textarea { grid-column: 1; }
+	.faq .icon-btn { grid-column: 2; grid-row: 1; }
 	.actions { display: flex; gap: 10px; justify-content: flex-end; position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 30%); }
 	.switch span { display: flex; flex-direction: column; }
 	.switch small { color: var(--mute); }
