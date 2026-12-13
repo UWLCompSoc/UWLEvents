@@ -5,9 +5,11 @@ import { loadEnv } from 'vite';
 // The content security policy only allows this site, Supabase and the optional Workers configured in .env
 // (or in Vercel's environment variables). SvelteKit adds hashes for its own inline start-up script.
 const env = loadEnv(process.env.NODE_ENV === 'development' ? 'development' : 'production', process.cwd(), 'PUBLIC_');
-const originOf = (u) => { try { return u && /^https:\/\//.test(u) ? new URL(u).origin : ''; } catch { return ''; } };
+const dev = process.env.NODE_ENV === 'development';
+// In dev, a local Supabase on http://localhost is allowed too (`supabase start`, or the test fake).
+const originOf = (u) => { try { return u && (/^https:\/\//.test(u) || (dev && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(u))) ? new URL(u).origin : ''; } catch { return ''; } };
 const supabase = originOf(env.PUBLIC_SUPABASE_URL);
-const sockets = supabase ? supabase.replace(/^https:/, 'wss:') : '';
+const sockets = supabase ? supabase.replace(/^http(s?):/, 'ws$1:') : '';
 const workers = [originOf(env.PUBLIC_ICS_FEED_URL), originOf(env.PUBLIC_BADGE_WORKER_URL)].filter(Boolean);
 const images = [supabase, originOf(env.PUBLIC_BRAND_LOGO_URL)].filter(Boolean);
 // Without a Supabase URL at build time a strict connect-src would block every request, so fall back to any https/wss origin.

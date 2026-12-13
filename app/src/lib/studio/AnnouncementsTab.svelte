@@ -4,7 +4,8 @@
 	import { ago } from '$lib/format';
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { Announcement, Audience, UwlEvent, EventEmailUsage } from '$lib/types';
+	import type { Announcement, Audience, UwlEvent, EventEmailUsage, EmailQuota } from '$lib/types';
+	import { emailDailyLimit } from '$lib/siteConfig';
 
 	let { e }: { e: UwlEvent } = $props();
 	const AUD: Record<Audience, string> = { everyone: 'Everyone (public on the event page)', confirmed: 'Confirmed guests only', waitlist: 'People on the waitlist' };
@@ -14,10 +15,19 @@
 	let audience = $state<Audience>('confirmed');
 	let busy = $state(false);
 	let mailUsage = $state<EventEmailUsage | null>(null);
+	let quota = $state<EmailQuota | null>(null);
+
+	// The daily cap is shared by every event on the platform.
+	const used = $derived(quota ? quota.sent_today + quota.queued : 0);
+	const recipients = $derived(quota ? (audience === 'confirmed' ? quota.to_confirmed : audience === 'waitlist' ? quota.to_waitlist : quota.to_everyone) : 0);
+	const left = $derived(Math.max(0, emailDailyLimit - used));
+	const overflow = $derived(Math.max(0, recipients - left));
+	const pct = (n: number) => Math.min(100, Math.round((n / emailDailyLimit) * 100));
 
 	const load = () => {
 		api.announcements(e.id).then((a) => (list = a)).catch((x) => toast(errText(x), true));
 		api.eventEmailUsage(e.id).then((usage) => (mailUsage = usage)).catch(() => (mailUsage = null));
+		api.emailQuotaToday(e.id).then((q) => (quota = q)).catch(() => (quota = null));
 	};
 	$effect(() => { load(); });
 
@@ -58,6 +68,19 @@
 			<select id="aa" bind:value={audience}>{#each Object.entries(AUD) as [k, v]}<option value={k}>{v}</option>{/each}</select>
 		</div>
 		<p class="hint">Updates appear on the event page and in My tickets. Email goes only to attendees who opted in; registration status messages are sent separately.</p>
+		{#if quota}
+			<div class="quota" aria-live="polite">
+				<div class="q-h"><b class="small">Today’s email allowance</b><span class="note">{used} of {emailDailyLimit} used</span></div>
+				<div class="meter" role="img" aria-label="{used} of {emailDailyLimit} emails used today{recipients ? `, this update adds ${recipients}` : ''}">
+					<i class="u" style="width:{pct(used)}%"></i><i class="n" class:over={overflow > 0} style="width:{Math.min(pct(recipients), 100 - pct(used))}%"></i>
+				</div>
+				<p class="note">
+					{#if !recipients}This update won’t send any email: nobody in this audience has opted in.
+					{:else if overflow}This update emails {recipients} {recipients === 1 ? 'person' : 'people'}. {overflow} will wait until tomorrow, because today’s allowance is shared by every event.
+					{:else}This update emails {recipients} {recipients === 1 ? 'person' : 'people'}. {left - recipients} left today after that.{/if}
+				</p>
+			</div>
+		{/if}
 		<div><button class="btn pri" type="submit" disabled={busy || !body.trim()}>{busy ? 'Posting…' : 'Post update'}</button></div>
 	</form>
 	<div class="card c6">
@@ -80,4 +103,11 @@
 
 <style>
 	.list p { white-space: pre-line; }
+	.quota { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: var(--r-sm); background: var(--surf); }
+	.q-h { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+	.meter { display: flex; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+	.meter i { display: block; height: 100%; }
+	.meter .u { background: var(--blue); }
+	.meter .n { background: color-mix(in srgb, var(--blue) 40%, transparent); }
+	.meter .n.over { background: var(--warn); }
 </style>

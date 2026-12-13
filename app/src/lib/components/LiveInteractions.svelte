@@ -119,12 +119,10 @@
 </section>
 
 <style>
-	.live-interactions { margin-top: 36px; }
-	.live-interactions h2 { margin-bottom: 14px; }
-	.ask-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+	.ask-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 8px; align-items: center; }
 	.ask-form > input { min-width: 0; }
-	.ask-form .check { grid-column: 1; margin: 0; }
-	.ask-form button { grid-column: 2; grid-row: 1 / span 2; }
+	.ask-form .check { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+	.ask-form button { grid-column: 2; grid-row: 1; min-height: 44px; }
 	.questions { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 	.questions li { display: flex; align-items: flex-start; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
 	.upvote { flex: none; min-width: 42px; border: 1px solid var(--line); border-radius: 9px; background: var(--surf); color: var(--mute); display: grid; justify-items: center; padding: 5px; cursor: pointer; }
@@ -142,5 +140,4 @@
 	.poll-button:hover { border-color: var(--link); }
 	.poll-button.selected, .poll-result.selected { border-color: var(--link); }
 	.poll-button i, .poll-result i { position: absolute; inset: auto auto 0 0; height: 3px; background: var(--link); transition: width .2s; }
-	@media (max-width: 520px) { .ask-form { grid-template-columns: 1fr; } .ask-form button { grid-column: 1; grid-row: auto; justify-self: start; } }
 </style>

@@ -6,7 +6,8 @@
 	import { fDate, fTime } from '$lib/format';
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { JudgingResult, Outcome, TeamResultRow, Track, UwlEvent } from '$lib/types';
+	import type { JudgeComparison, JudgingResult, Outcome, TeamResultRow, Track, UwlEvent } from '$lib/types';
+	import { bradleyTerry, zScores } from '$lib/bradleyTerry';
 
 	let { e, onchange }: { e: UwlEvent; onchange: (ev: UwlEvent) => void } = $props();
 
@@ -15,13 +16,17 @@
 	let partnerTracks = $state<Track[]>([]);
 	let partnerRanks = $state<Record<string, Ranked[]>>({});
 	let outcomes = $state<TeamResultRow[]>([]);
+	let picks = $state<JudgeComparison[]>([]);
+	const method = $derived(e.judging_method ?? 'rubric');
 	let loading = $state(true);
 	let busy = $state(false);
 	let error = $state('');
 
 	async function load() {
-		const [m, trs, res] = await Promise.all([api.judgingResults(e.id), api.tracks(e.id), api.eventTeamResults(e.id)]);
+		const [m, trs, res, cmp] = await Promise.all([api.judgingResults(e.id), api.tracks(e.id), api.eventTeamResults(e.id),
+			(e.judging_method ?? 'rubric') === 'rubric' ? Promise.resolve([]) : api.eventJudgeComparisons(e.id)]);
 		main = m;
+		picks = cmp;
 		outcomes = res;
 		partnerTracks = trs.filter((t) => t.kind === 'partner');
 		const ranks = await Promise.all(partnerTracks.map((t) => api.judgingResults(e.id, t.id)));
@@ -30,6 +35,25 @@
 	onMount(async () => {
 		try { await load(); } catch (x) { error = errText(x); } finally { loading = false; }
 	});
+
+	// The main ranking follows the judging method. "Both" averages the standardised rubric and head-to-head scores.
+	const ranked = $derived.by(() => {
+		const bt = bradleyTerry(main.map((r) => r.submission_id), picks);
+		const h2h = main.map((r) => { const x = bt.get(r.submission_id); return x && x.wins + x.losses ? x.score : null; });
+		const rub = main.map((r) => (r.normalized_score === null ? null : Number(r.normalized_score)));
+		const [zr, zh] = [zScores(rub), zScores(h2h)];
+		return main
+			.map((r, i) => {
+				const both = [zr[i], zh[i]].filter((v): v is number => v !== null);
+				const key = method === 'rubric' ? rub[i] : method === 'pairwise' ? h2h[i] : both.length ? both.reduce((a, b) => a + b, 0) / both.length : null;
+				const x = bt.get(r.submission_id);
+				return { ...r, key, wins: x?.wins ?? 0, losses: x?.losses ?? 0 };
+			})
+			.sort((a, b) => (a.key === null ? 1 : 0) - (b.key === null ? 1 : 0) || (b.key ?? 0) - (a.key ?? 0) || a.team_name.localeCompare(b.team_name));
+	});
+	const rankNote = $derived(method === 'pairwise' ? `Ranked by head-to-head picks (Bradley-Terry), from ${picks.length} comparison${picks.length === 1 ? '' : 's'}.`
+		: method === 'both' ? `Ranked by rubric scores and head-to-head picks combined, from ${picks.length} comparison${picks.length === 1 ? '' : 's'}.`
+		: 'Ranked by normalised judges’ score.');
 
 	const find = (team: string, track: string | null) => outcomes.find((o) => o.team_id === team && (o.track_id ?? null) === track);
 	const published = $derived(!!e.results_published_at);
@@ -88,16 +112,19 @@
 	{:else if !main.length}<p class="empty">No submitted projects yet. Results open once teams submit.</p>
 	{:else}
 		<section class="card stack" aria-labelledby="main-h">
-			<div><h2 class="h3" id="main-h">Main competition</h2><p class="small muted">Ranked by normalised judges’ score. Give winners a place (1st, 2nd, 3rd) if you award places.</p></div>
+			<div><h2 class="h3" id="main-h">Main competition</h2><p class="small muted">{rankNote} Give winners a place (1st, 2nd, 3rd) if you award places.</p></div>
 			<div class="scroll"><table class="stack">
 				<thead><tr><th>Rank</th><th>Team and project</th><th class="n">Score</th><th>Outcome</th><th>Place</th></tr></thead>
 				<tbody>
-					{#each main as r, i (r.submission_id)}
+					{#each ranked as r, i (r.submission_id)}
 						{@const o = find(r.team_id, null)}
 						<tr>
-							<td data-label="Rank">{r.normalized_score === null ? '–' : i + 1}</td>
+							<td data-label="Rank">{r.key === null ? '–' : i + 1}</td>
 							<td data-label="Team and project"><b>{r.team_name}</b><span class="note">{r.title || 'Untitled project'}</span></td>
-							<td class="n" data-label="Score">{r.raw_score === null ? 'Not scored' : `${Number(r.raw_score).toFixed(2)} / 10`}</td>
+							<td class="n" data-label="Score">
+								{#if method !== 'pairwise'}<span class="sc">{r.raw_score === null ? 'Not scored' : `${Number(r.raw_score).toFixed(2)} / 10`}</span>{/if}
+								{#if method !== 'rubric'}<span class="sc">{r.wins + r.losses ? `Won ${r.wins} of ${r.wins + r.losses}` : 'Not compared'}</span>{/if}
+							</td>
 							<td data-label="Outcome">
 								<select aria-label="Outcome for {r.team_name}" value={o?.outcome ?? ''} disabled={busy} onchange={(ev) => setOutcome(r.team_id, null, ev.currentTarget.value)}>
 									<option value="">Not decided</option>
@@ -156,5 +183,6 @@
 	.publish .grow { flex: 1 1 18em; }
 	.publish .row { gap: 8px; }
 	td .note { display: block; }
+	.sc { display: block; white-space: nowrap; }
 	td select { min-width: 140px; }
 </style>

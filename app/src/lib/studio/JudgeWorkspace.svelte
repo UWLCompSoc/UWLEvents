@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import * as api from '$lib/api';
 	import { errText } from '$lib/supabase';
-	import type { Criterion, JudgeSubmission, Track } from '$lib/types';
+	import type { Criterion, JudgePair, JudgeSubmission, JudgingMethod, Track } from '$lib/types';
 
 	let { eventId, title }: { eventId: string; title: string } = $props();
 	let criteria = $state<Criterion[]>([]);
@@ -15,6 +15,13 @@
 	let busyId = $state('');
 	let error = $state('');
 	let message = $state('');
+	let method = $state<JudgingMethod>('rubric');
+	let view = $state<'compare' | 'score'>('score');
+	let pair = $state<JudgePair | null>(null);
+	let skipped = $state<string[]>([]);
+	let picking = $state(false);
+	const byId = (id: string | null) => submissions.find((p) => p.submission_id === id) ?? null;
+	const pairwise = $derived(method !== 'rubric');
 
 	onMount(async () => {
 		try { await load(); }
@@ -23,10 +30,13 @@
 	});
 
 	async function load() {
-		const [rubric, projects, trs, ent] = await Promise.all([
+		const [rubric, projects, trs, ent, m] = await Promise.all([
 			api.criteria(eventId), api.judgeEventSubmissions(eventId), api.tracks(eventId).catch(() => []),
-			api.judgeSubmissionTracks(eventId).catch(() => ({} as Record<string, string[]>))
+			api.judgeSubmissionTracks(eventId).catch(() => ({} as Record<string, string[]>)),
+			api.judgeEventMethod(eventId).catch(() => 'rubric' as JudgingMethod)
 		]);
+		if (m !== method) view = m === 'rubric' ? 'score' : 'compare';
+		method = m;
 		criteria = rubric;
 		submissions = projects;
 		tracks = trs;
@@ -34,12 +44,30 @@
 		scoresBySubmission = Object.fromEntries(projects.map((p) => [p.submission_id,
 			Object.fromEntries(criteriaFor(p.submission_id).map((c) => [c.id, p.scores?.[c.id] ?? 5]))]));
 		comments = Object.fromEntries(projects.map((p) => [p.submission_id, p.comment ?? '']));
+		if (method !== 'rubric') pair = await api.judgeNextPair(eventId, skipped);
+	}
+
+	async function pick(winner: string, loser: string) {
+		picking = true;
+		error = '';
+		message = '';
+		try {
+			await api.submitJudgeComparison(winner, loser);
+			pair = await api.judgeNextPair(eventId, skipped);
+		} catch (x) { error = errText(x); }
+		finally { picking = false; }
+	}
+	async function skip() {
+		if (!pair?.a || !pair.b) return;
+		skipped = [...skipped, `${pair.a}:${pair.b}`];
+		picking = true;
+		try { pair = await api.judgeNextPair(eventId, skipped); } catch (x) { error = errText(x); } finally { picking = false; }
 	}
 
 	// Main criteria for everyone, plus each partner challenge the team entered.
 	function criteriaFor(submissionId: string) {
 		const mine = entered[submissionId] ?? [];
-		return criteria.filter((c) => !c.track_id || mine.includes(c.track_id));
+		return criteria.filter((c) => (c.track_id ? mine.includes(c.track_id) : method !== 'pairwise'));
 	}
 	function groupsFor(submissionId: string) {
 		const list = criteriaFor(submissionId);
@@ -82,23 +110,63 @@
 
 <div class="page-h">
 	<h1 class="h2">Judge submissions</h1>
-	<p>{title} · scores are private to you and the event organisers.</p>
+	<p>{title} · {pairwise ? 'your picks and scores are' : 'scores are'} private to you and the event organisers.</p>
 </div>
+
+{#if method === 'both'}
+	<div class="tabsbar" role="tablist" aria-label="Judging">
+		<button role="tab" type="button" aria-selected={view === 'compare'} onclick={() => (view = 'compare')}>Head-to-head</button>
+		<button role="tab" type="button" aria-selected={view === 'score'} onclick={() => (view = 'score')}>Scorecards</button>
+	</div>
+{/if}
 
 {#if error}<p class="notice bad" role="alert">{error}</p>{/if}
 {#if message}<p class="notice ok" role="status">{message}</p>{/if}
 {#if loading}
 	<div class="loading" role="status"><span class="spinner"></span> Loading scorecards</div>
-{:else if !criteria.length}
+{:else if pairwise && view === 'compare'}
+	{@const a = byId(pair?.a ?? null)}
+	{@const b = byId(pair?.b ?? null)}
+	<section class="stack" aria-labelledby="h2h-h">
+		<div class="h2h-top">
+			<div><h2 class="h3" id="h2h-h">Which project is stronger overall?</h2>
+				<p class="small muted">Think about the whole entry against the judging criteria. If they’re too close to call, skip the pair.</p></div>
+			{#if pair}<span class="tag" aria-live="polite">{pair.done} of {pair.possible} pairs compared</span>{/if}
+		</div>
+		{#if submissions.length < 2}
+			<p class="empty">Head-to-head needs at least two submitted projects you can judge.</p>
+		{:else if !a || !b}
+			<p class="empty">You’ve compared every pair you can. Thank you. {#if skipped.length}<button class="btn sm" type="button" onclick={() => { skipped = []; load(); }}>Show skipped pairs again</button>{/if}</p>
+		{:else}
+			<div class="pair">
+				{#each [[a, b], [b, a]] as [p, other] (p.submission_id)}
+					<article class="card stack side">
+						<div><p class="note">{p.team_name}</p><h3 class="h3">{p.title}</h3>{#if p.tagline}<p class="small"><b>{p.tagline}</b></p>{/if}</div>
+						{#if p.description}<p class="small prose clamp">{p.description}</p>{/if}
+						{#if p.technologies.length}<div class="tags">{#each p.technologies as tech (`${p.submission_id}-${tech}`)}<span class="tag grey">{tech}</span>{/each}</div>{/if}
+						<div class="row">
+							{#if p.demo_url}<a class="btn sm" href={p.demo_url} target="_blank" rel="noopener noreferrer">Open demo</a>{/if}
+							{#if p.repository_url}<a class="btn sm" href={p.repository_url} target="_blank" rel="noopener noreferrer">Open repository</a>{/if}
+						</div>
+						<button class="btn pri choose" type="button" disabled={picking} onclick={() => pick(p.submission_id, other.submission_id)}>{p.title} is stronger</button>
+					</article>
+				{/each}
+			</div>
+			<div class="row center"><button class="btn ghost" type="button" disabled={picking} onclick={skip}>Too close to call, skip</button></div>
+		{/if}
+	</section>
+{:else if !criteria.length && !pairwise}
 	<p class="notice warn">The organiser has not added judging criteria yet.</p>
 {:else if !submissions.length}
 	<p class="empty">There are no submissions left to score. You may have scored all entries or declared a conflict.</p>
 {:else}
+	{#if method === 'pairwise'}<p class="small muted">The main competition is judged head-to-head. Here you can score partner challenges and leave written feedback for each team.</p>{/if}
 	<div class="stack">
 		{#each submissions as project (project.submission_id)}
+			{@const feedbackOnly = !criteriaFor(project.submission_id).length}
 			<article class="card stack">
 				<div class="row"><div class="grow"><p class="note">{project.team_name}</p><h2 class="h3">{project.title}</h2></div>
-					{#if project.judged_at}<span class="tag ok">Scored</span>{:else}<span class="tag grey">Not scored</span>{/if}
+					{#if project.judged_at}<span class="tag ok">{feedbackOnly ? 'Feedback saved' : 'Scored'}</span>{:else}<span class="tag grey">{feedbackOnly ? 'No feedback yet' : 'Not scored'}</span>{/if}
 				</div>
 				<p><b>{project.tagline}</b></p>
 				{#if trackNames(project.submission_id).length}
@@ -123,7 +191,7 @@
 					{/each}
 					<div class="field"><label for="comment-{project.submission_id}">Feedback for the team <span class="hint">Optional. Organisers see it with your name. When results are published, the team sees it without your name.</span></label><textarea id="comment-{project.submission_id}" rows="3" maxlength="2000" bind:value={comments[project.submission_id]}></textarea></div>
 					<div class="row">
-						<button class="btn pri" type="submit" disabled={!!busyId}>{busyId === project.submission_id ? 'Saving…' : project.judged_at ? 'Update score' : 'Submit score'}</button>
+						<button class="btn pri" type="submit" disabled={!!busyId}>{busyId === project.submission_id ? 'Saving…' : feedbackOnly ? 'Save feedback' : project.judged_at ? 'Update score' : 'Submit score'}</button>
 						<button class="btn ghost" type="button" disabled={!!busyId} onclick={() => conflict(project)}>Declare a conflict</button>
 					</div>
 				</form>
@@ -134,6 +202,15 @@
 
 <style>
 	.prose { white-space: pre-line; }
+	.h2h-top { display: flex; justify-content: space-between; gap: 12px 20px; align-items: flex-start; flex-wrap: wrap; }
+	.h2h-top .h3 { margin: 0 0 4px; }
+	.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+	.side { align-content: start; }
+	.side .h3 { margin: 2px 0 4px; }
+	.clamp { display: -webkit-box; -webkit-line-clamp: 8; line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+	.choose { margin-top: auto; width: 100%; }
+	.center { justify-content: center; }
+	@media (max-width: 720px) { .pair { grid-template-columns: minmax(0, 1fr); } }
 	.rubric { border-top: 1px solid var(--line); padding-top: 14px; }
 	.rubric .h4 { font-size: 16px; margin: 6px 0 0; }
 	.criterion { display: flex; align-items: center; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }

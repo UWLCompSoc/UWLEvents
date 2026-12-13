@@ -23,6 +23,7 @@
 	import TrackList from '$lib/components/TrackList.svelte';
 	import PartnerTiers from '$lib/components/PartnerTiers.svelte';
 	import OrganiserContact from '$lib/components/OrganiserContact.svelte';
+	import QuestsAndMentors from '$lib/components/QuestsAndMentors.svelte';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -424,7 +425,9 @@
 					</section>
 				{/if}
 
-				<div id="live"><LiveInteractions {e} canParticipate={role === 'attendee'} /></div>
+				{#if role === 'attendee'}<QuestsAndMentors {e} hasTeam={!!team} />{/if}
+
+				<div id="live" class="sec"><LiveInteractions {e} canParticipate={role === 'attendee'} /></div>
 
 				<PartnerTiers {partners} />
 
@@ -485,9 +488,6 @@
 	.toc a { display: block; padding: 5px 0; color: var(--mute); text-decoration: none; font-size: 14px; }
 	.toc a:hover { color: var(--ink); }
 
-	.sec { margin-top: 8px; padding-top: 28px; scroll-margin-top: 84px; }
-	.main > .sec:first-child { padding-top: 4px; }
-	.sec h2 { margin-bottom: 14px; }
 	.sub { margin: 22px 0 10px; }
 	.tz { margin: -6px 0 6px; }
 	.day { margin: 18px 0 8px; font-size: 16px; }

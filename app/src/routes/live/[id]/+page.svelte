@@ -169,7 +169,7 @@
 	.updates-panel li { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-top: 1px solid #ffffff17; }
 	.updates-panel li p { margin: 0; }
 	.updates-panel small { margin: 0; }
-	.empty { color: #9fb1c3; padding: 15px 0; }
+	.empty { color: #9fb1c3; padding: 15px 0; background: none; border-radius: 0; font-size: inherit; }
 	footer { display: flex; justify-content: space-between; gap: 20px; padding: 16px clamp(18px, 4vw, 56px); border-top: 1px solid #ffffff20; font-size: 13px; }
 	.screen-state { min-height: 100vh; display: grid; align-content: center; justify-items: center; gap: 14px; background: #101b2a; color: #f4f7fb; text-align: center; padding: 24px; }
 	.screen-state p { color: #9fb1c3; }

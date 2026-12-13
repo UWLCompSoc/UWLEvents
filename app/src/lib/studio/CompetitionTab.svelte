@@ -6,7 +6,7 @@
 	import { fDate, fTime, isoToLondonInput, londonInputToISO } from '$lib/format';
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
-	import type { Checkpoint, CheckpointRequirement, Criterion, EventPartner, RequirementKey, Track, UwlEvent } from '$lib/types';
+	import type { Checkpoint, CheckpointRequirement, Criterion, EventPartner, JudgingMethod, RequirementKey, Track, UwlEvent } from '$lib/types';
 
 	let { e, onchange }: { e: UwlEvent; onchange: (ev: UwlEvent) => void } = $props();
 
@@ -29,6 +29,20 @@
 		} finally {
 			savingRules = false;
 		}
+	}
+
+	// ---- judging method ----
+	const METHODS: { k: JudgingMethod; name: string; hint: string }[] = [
+		{ k: 'rubric', name: 'Rubric scores', hint: 'Judges score each project from 1 to 10 on every criterion. Scores are normalised per judge, so a harsh judge counts the same as a generous one.' },
+		{ k: 'pairwise', name: 'Head-to-head', hint: 'Judges see two projects at a time and pick the stronger one. Quick for judges, and good with many teams. Ranked with the Bradley-Terry model.' },
+		{ k: 'both', name: 'Both, combined', hint: 'Judges do both. The two rankings are standardised and averaged.' }
+	];
+	let method = $state<JudgingMethod>(untrack(() => e.judging_method ?? 'rubric'));
+	async function saveMethod(m: JudgingMethod) {
+		const before = method;
+		method = m;
+		try { onchange(await api.updateEvent(e.id, { judging_method: m })); toast('Judging method saved'); }
+		catch (x) { method = before; toast(errText(x), true); }
 	}
 
 	type Level = 'off' | 'optional' | 'required';
@@ -251,6 +265,22 @@
 		<div><button class="btn sm" type="button" onclick={addCheckpoint}>Add a checkpoint</button></div>
 	</section>
 
+	<section class="card stack" aria-labelledby="method-h">
+		<div>
+			<h2 class="h3" id="method-h">How judges decide</h2>
+			<p class="muted small">For the main competition. Partner challenges always use their own rubric. You can change this while judging is under way; nothing judges have entered is lost.</p>
+		</div>
+		<fieldset class="methods">
+			<legend class="sr">Judging method</legend>
+			{#each METHODS as m (m.k)}
+				<label class="method" class:on={method === m.k}>
+					<input type="radio" name="judging-method" value={m.k} checked={method === m.k} onchange={() => saveMethod(m.k)} />
+					<span><b>{m.name}</b><span class="note">{m.hint}</span></span>
+				</label>
+			{/each}
+		</fieldset>
+	</section>
+
 	<section class="card stack" aria-labelledby="crit-h">
 		<div>
 			<h2 class="h3" id="crit-h">Judging criteria</h2>
@@ -288,7 +318,7 @@
 				{:else if !loading && !list.length}
 					<p class="muted small">No criteria for this challenge yet. Without any, judges score it on the main criteria only.</p>
 				{/if}
-				<div><button class="btn sm" type="button" onclick={() => crs.push({ name: '', description: '', weight: 25, track: g.id })}>Add a criterion{g.id ? ` to ${g.name}` : ''}</button></div>
+				<div><button class="btn sm long" type="button" onclick={() => crs.push({ name: '', description: '', weight: 25, track: g.id })}>Add a criterion{g.id ? ` to ${g.name}` : ''}</button></div>
 			</div>
 		{/each}
 	</section>
@@ -297,6 +327,15 @@
 </div>
 
 <style>
+	.methods { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+	.method { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border: 1px solid var(--line2); border-radius: var(--r); cursor: pointer; }
+	.method.on { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+	.method input { margin-top: 3px; accent-color: var(--blue); width: 18px; height: 18px; flex: none; }
+	.method > span { display: flex; flex-direction: column; gap: 4px; }
+	.method .note { font-weight: 400; }
+	/* Long track names: let the label wrap on narrow screens instead of overflowing. */
+	.long { white-space: normal; max-width: 100%; text-align: left; padding-block: 8px; }
+	@media (max-width: 760px) { .methods { grid-template-columns: minmax(0, 1fr); } }
 	.wide { max-width: 900px; }
 	.item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
 	.num { flex: none; min-width: 44px; height: 32px; padding: 0 8px; border-radius: 8px; background: var(--skyl); color: var(--link); font-weight: 600; display: flex; align-items: center; justify-content: center; font-size: 13px; font-variant-numeric: tabular-nums; }

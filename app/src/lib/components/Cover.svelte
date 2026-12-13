@@ -51,7 +51,13 @@
 				for (let i = 0; i < 14; i++)
 					g += `<circle cx="${(180 + r() * 200).toFixed(0)}" cy="${(30 + r() * 180).toFixed(0)}" r="${(6 + r() * 22).toFixed(0)}" ${st} stroke-width="1.3" opacity="${(0.3 + r() * 0.4).toFixed(2)}"/>`;
 		}
-		return g;
+		// Vary placement per event so two events of the same kind don't look identical.
+		const k = 0.88 + r() * 0.3;
+		const dx = -r() * 70;
+		const dy = (r() - 0.5) * 40;
+		const flip = type !== 'careers' && type !== 'bootcamp' && r() < 0.5;
+		const t = `translate(${dx.toFixed(1)} ${dy.toFixed(1)}) translate(400 120) scale(${k.toFixed(3)} ${(flip ? -k : k).toFixed(3)}) translate(-400 -120)`;
+		return `<g transform="${t}">${g}</g>`;
 	});
 </script>
 

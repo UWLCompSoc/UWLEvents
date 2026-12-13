@@ -7,7 +7,8 @@ import type {
 	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
 	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport, OpenBadgeRow, ManagedOpenBadge, OpenBadgeCredential, EventEmailUsage,
 	Track, TeamState, CheckpointSubmissionRow, TeamResultRow, MyTeamResult, PublicResult, Outcome, EventQuestion, InboxQuestion,
-	Partner, EventPartner, PartnerTier, PastPartner, PartnerEnquiry, PlatformStats
+	Partner, EventPartner, PartnerTier, PastPartner, PartnerEnquiry, PlatformStats, JudgingMethod, JudgePair, JudgeComparison, EmailQuota,
+	Quest, QuestClaim, QuestLeader, MyMentorRequest, MentorRequest, MyProposal, ReviewProposal, EventType
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -222,6 +223,10 @@ export async function postAnnouncement(eventId: string, body: string, audience: 
 	must(await supabase.from('announcements').insert({ event_id: eventId, body, audience, created_by: userId }));
 }
 
+export async function emailQuotaToday(eventId: string): Promise<EmailQuota> {
+	const rows = must(await supabase.rpc('email_quota_today', { p_event: eventId })) as EmailQuota[];
+	return rows[0] ?? { sent_today: 0, queued: 0, to_everyone: 0, to_confirmed: 0, to_waitlist: 0 };
+}
 export async function eventEmailUsage(eventId: string): Promise<EventEmailUsage> {
 	const rows = must(await supabase.rpc('event_email_usage', { p_event: eventId })) as EventEmailUsage[];
 	return rows[0] ?? { sent_today: 0, queued: 0, failed: 0 };
@@ -433,6 +438,18 @@ export async function judgeSubmissionTracks(eventId: string): Promise<Record<str
 export async function eventJudgeFeedback(eventId: string): Promise<JudgeFeedback[]> {
 	return must(await supabase.rpc('event_judge_feedback', { p_event: eventId })) as JudgeFeedback[];
 }
+export async function judgeEventMethod(eventId: string): Promise<JudgingMethod> {
+	return ((must(await supabase.rpc('judge_event_method', { p_event: eventId })) as string) || 'rubric') as JudgingMethod;
+}
+export async function judgeNextPair(eventId: string, skip: string[] = []): Promise<JudgePair> {
+	return must(await supabase.rpc('judge_next_pair', { p_event: eventId, p_skip: skip })) as JudgePair;
+}
+export async function submitJudgeComparison(winnerId: string, loserId: string) {
+	must(await supabase.rpc('submit_judge_comparison', { p_winner: winnerId, p_loser: loserId }));
+}
+export async function eventJudgeComparisons(eventId: string): Promise<JudgeComparison[]> {
+	return must(await supabase.rpc('event_judge_comparisons', { p_event: eventId })) as JudgeComparison[];
+}
 export async function peopleChoiceTallies(eventId: string): Promise<PeopleChoiceTally[]> {
 	return must(await supabase.rpc('people_choice_tallies', { p_event: eventId })) as PeopleChoiceTally[];
 }
@@ -586,4 +603,56 @@ export async function partnerEnquiries(): Promise<PartnerEnquiry[]> {
 }
 export async function markPartnerEnquiry(id: string, handled: boolean) {
 	must(await supabase.rpc('mark_partner_enquiry', { p_id: id, p_handled: handled }));
+}
+
+// ---------- quests and mentors ----------
+export async function questsForMe(eventId: string): Promise<Quest[]> {
+	return must(await supabase.rpc('event_quests_for_me', { p_event: eventId })) as Quest[];
+}
+export async function saveQuest(eventId: string, id: string | null, title: string, description: string, points: number, position: number): Promise<string> {
+	return must(await supabase.rpc('save_event_quest', { p_event: eventId, p_id: id, p_title: title, p_description: description, p_points: points, p_position: position })) as string;
+}
+export async function deleteQuest(id: string) {
+	must(await supabase.rpc('delete_event_quest', { p_id: id }));
+}
+export async function claimQuest(questId: string, proof: string, note: string) {
+	must(await supabase.rpc('claim_quest', { p_quest: questId, p_proof: proof, p_note: note }));
+}
+export async function questClaims(eventId: string): Promise<QuestClaim[]> {
+	return must(await supabase.rpc('event_quest_claims', { p_event: eventId })) as QuestClaim[];
+}
+export async function reviewQuestClaim(claimId: string, approve: boolean) {
+	must(await supabase.rpc('review_quest_claim', { p_claim: claimId, p_approve: approve }));
+}
+export async function questLeaderboard(eventId: string): Promise<QuestLeader[]> {
+	return must(await supabase.rpc('quest_leaderboard', { p_event: eventId })) as QuestLeader[];
+}
+export async function requestMentor(eventId: string, topic: string, details: string, location: string): Promise<string> {
+	return must(await supabase.rpc('request_mentor', { p_event: eventId, p_topic: topic, p_details: details, p_location: location })) as string;
+}
+export async function myMentorRequests(eventId: string): Promise<MyMentorRequest[]> {
+	return must(await supabase.rpc('my_mentor_requests', { p_event: eventId })) as MyMentorRequest[];
+}
+export async function cancelMentorRequest(id: string) {
+	must(await supabase.rpc('cancel_mentor_request', { p_id: id }));
+}
+export async function mentorRequests(eventId: string): Promise<MentorRequest[]> {
+	return must(await supabase.rpc('event_mentor_requests', { p_event: eventId })) as MentorRequest[];
+}
+export async function updateMentorRequest(id: string, status: 'open' | 'claimed' | 'resolved', mentor: string) {
+	must(await supabase.rpc('update_mentor_request', { p_id: id, p_status: status, p_mentor: mentor }));
+}
+
+// ---------- event proposals ----------
+export async function submitProposal(p: { title: string; type: EventType; summary: string; host_id: string | null; preferred_when: string; will_help: boolean }): Promise<string> {
+	return must(await supabase.rpc('submit_event_proposal', { p_title: p.title, p_type: p.type, p_summary: p.summary, p_host: p.host_id, p_when: p.preferred_when, p_will_help: p.will_help })) as string;
+}
+export async function myProposals(): Promise<MyProposal[]> {
+	return must(await supabase.rpc('my_event_proposals')) as MyProposal[];
+}
+export async function proposalsToReview(): Promise<ReviewProposal[]> {
+	return must(await supabase.rpc('review_event_proposals')) as ReviewProposal[];
+}
+export async function decideProposal(id: string, status: 'new' | 'accepted' | 'declined', note: string, eventId: string | null = null) {
+	must(await supabase.rpc('decide_event_proposal', { p_id: id, p_status: status, p_note: note, p_event: eventId }));
 }

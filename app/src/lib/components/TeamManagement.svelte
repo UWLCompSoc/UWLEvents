@@ -167,15 +167,8 @@
 	</div>
 {:else}
 	<div class="stack">
-		<div class="card stack">
-			<div><h3 class="h3">Auto-match</h3><p class="small muted">Opt in if you don’t have a team. The organiser can preview a skill-balanced grouping and confirm it; no team is created until they do.</p></div>
-			<div class="row">
-				<span class="tag {matchOptIn ? 'ok' : 'grey'}">{matchOptIn ? 'Opted in' : 'Not opted in'}</span>
-				<button class="btn sm {matchOptIn ? '' : 'pri'}" type="button" disabled={busy} aria-pressed={matchOptIn}
-					onclick={() => run(() => api.setTeamMatchOptIn(e.id, !matchOptIn), matchOptIn ? 'You’re no longer opted in to team matching.' : 'You’re opted in to team matching.')}>{matchOptIn ? 'Opt out' : 'Opt in'}</button>
-			</div>
-		</div>
-		<div class="grid g2">
+		<p class="muted intro">You need a team to submit a project. Start one, join one with a code, or let the organiser match you.</p>
+		<div class="grid g2 team-start">
 			<form class="card stack" onsubmit={create}>
 				<h3 class="h3">Create a team</h3>
 				<div class="field"><label for="team-name">Team name</label><input id="team-name" required minlength="2" maxlength="60" bind:value={teamName} /></div>
@@ -183,23 +176,33 @@
 				<div class="field"><label for="team-skills">Skills you’re looking for <span class="hint">Separate with commas</span></label><input id="team-skills" bind:value={skills} maxlength="500" /></div>
 				<button class="btn pri" type="submit" disabled={busy}>Create team</button>
 			</form>
-			<form class="card stack" onsubmit={join}>
-				<h3 class="h3">Join with an invite code</h3>
-				<p class="small muted">Enter a code shared by a team member. You’ll join straight away if there’s a place.</p>
-				<div class="field"><label for="team-code">Invite code</label><input id="team-code" required autocomplete="off" autocapitalize="characters" bind:value={code} placeholder="JOIN-…" /></div>
-				<button class="btn" type="submit" disabled={busy}>Join team</button>
-			</form>
+			<div class="stack">
+				<form class="card stack" onsubmit={join}>
+					<div><h3 class="h3">Join with an invite code</h3><p class="small muted">Enter a code shared by a team member. You’ll join straight away if there’s a place.</p></div>
+					<div class="field"><label for="team-code">Invite code</label>
+						<div class="inline"><input id="team-code" required autocomplete="off" autocapitalize="characters" bind:value={code} placeholder="JOIN-…" /><button class="btn" type="submit" disabled={busy}>Join team</button></div>
+					</div>
+				</form>
+				<div class="card stack">
+					<div><h3 class="h3">Auto-match</h3><p class="small muted">No team yet? Opt in and the organiser can group you with people whose skills complement yours. Nothing changes until they confirm.</p></div>
+					<div class="row">
+						<span class="tag {matchOptIn ? 'ok' : 'grey'}">{matchOptIn ? 'Opted in' : 'Not opted in'}</span>
+						<button class="btn sm {matchOptIn ? '' : 'pri'}" type="button" disabled={busy} aria-pressed={matchOptIn}
+							onclick={() => run(() => api.setTeamMatchOptIn(e.id, !matchOptIn), matchOptIn ? 'You’re no longer opted in to team matching.' : 'You’re opted in to team matching.')}>{matchOptIn ? 'Opt out' : 'Opt in'}</button>
+					</div>
+				</div>
+			</div>
 		</div>
-		<div class="stack">
+		<div class="stack looking">
 			<h3 class="h3">Teams looking for members</h3>
 			{#if teams.length}
 				<div class="grid g2">
 					{#each teams as team (team.id)}
-						<div class="card stack">
-							<div><h4 class="h4">{team.name}</h4><p class="small muted">{team.members.length} of {e.max_team_size} members</p></div>
-							{#if team.idea}<p>{team.idea}</p>{/if}
-							{#if team.looking_for.length}<p class="small muted">Looking for: {team.looking_for.join(', ')}</p>{/if}
-							<p class="small">{team.members.map((m) => m.full_name || 'Attendee').join(', ')}</p>
+						<div class="card stack tcard">
+							<div class="row"><h4 class="h4 grow">{team.name}</h4><span class="tag grey">{team.members.length} of {e.max_team_size}</span></div>
+							{#if team.idea}<p class="idea">{team.idea}</p>{/if}
+							{#if team.looking_for.length}<div class="tags" aria-label="Skills they’re looking for">{#each team.looking_for as s}<span class="tag">{s}</span>{/each}</div>{/if}
+							<p class="small muted"><span class="sr">Members: </span>{team.members.map((m) => m.full_name || 'Attendee').join(', ')}</p>
 							{#if myRequest?.id === team.id}<span class="tag warn">Join request pending</span>
 							{:else if myRequest}<span class="tag grey">You have a request with another team</span>
 							{:else if team.members.length < (e.max_team_size ?? 0)}
@@ -222,4 +225,12 @@
 	.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.members li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 	.request { padding-top: 10px; border-top: 1px solid var(--line); }
+	.intro { max-width: 40em; }
+	.team-start { align-items: start; }
+	.inline { display: flex; gap: 8px; }
+	.inline input { flex: 1; }
+	.looking { margin-top: 20px; }
+	.tcard .idea { color: var(--ink); }
+	.tcard .btn { justify-self: start; margin-top: auto; }
+	@media (max-width: 420px) { .inline { flex-direction: column; } }
 </style>

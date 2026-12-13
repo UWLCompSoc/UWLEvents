@@ -80,18 +80,32 @@
 				<div class="empty">No upcoming events. <a href="/studio/events/new">Create one</a></div>
 			{/if}
 		</section>
-		<section class="card c5">
-			<div class="card-h"><h2 class="h3">Needs your attention</h2></div>
-			{#if attention.length}
-				<ul class="list">
-					{#each attention as a}
-						<li><a href={a.href}><b>{a.e.title}</b></a><small>{a.text}</small></li>
-					{/each}
+		<div class="c5 side">
+			<section class="card">
+				<div class="card-h"><h2 class="h3">Needs your attention</h2>{#if attention.length}<span class="tag warn">{attention.length}</span>{/if}</div>
+				{#if attention.length}
+					<ul class="todo">
+						{#each attention.slice(0, 6) as a}
+							<li><a href={a.href}><span class="grow"><b>{a.e.title}</b><small>{a.text}</small></span><span class="chev" aria-hidden="true">→</span></a></li>
+						{/each}
+					</ul>
+					{#if attention.length > 6}<p class="note more">and {attention.length - 6} more in <a href="/studio/events">Events</a></p>{/if}
+				{:else}
+					<div class="clear"><span class="tick" aria-hidden="true">✓</span><span><b>All clear</b><small>Nothing needs you right now.</small></span></div>
+				{/if}
+			</section>
+			<section class="card">
+				<div class="card-h"><h2 class="h3">Shortcuts</h2></div>
+				<ul class="shortcuts">
+					<li><a href="/studio/events/new"><b>Create an event</b><small>Workshops, talks, hackathons and more</small></a></li>
+					<li><a href="/studio/events"><b>All your events</b><small>Registrations, check-in and updates</small></a></li>
+					{#if isAdmin()}
+						<li><a href="/studio/review"><b>Approvals</b><small>Events from student organisers</small></a></li>
+						<li><a href="/studio/enquiries"><b>Partner enquiries</b><small>Organisations that want to get involved</small></a></li>
+					{/if}
 				</ul>
-			{:else}
-				<p class="muted">All clear. Nothing needs you right now.</p>
-			{/if}
-		</section>
+			</section>
+		</div>
 	</div>
 {/if}
 
@@ -102,5 +116,19 @@
 	.evs a { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); }
 	.evs a:hover b { text-decoration: underline; }
 	.nums { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-	.list li { display: flex; flex-direction: column; }
+	.dash { align-items: start; }
+	.side { display: grid; gap: 16px; }
+	.side .card-h { margin-bottom: 8px; }
+	.todo, .shortcuts { list-style: none; margin: 0; padding: 0; }
+	.todo li + li, .shortcuts li + li { border-top: 1px solid var(--line); }
+	.todo a { display: flex; align-items: center; gap: 12px; padding: 12px 0; text-decoration: none; color: var(--ink); }
+	.todo a .grow { display: flex; flex-direction: column; gap: 2px; }
+	.todo small, .shortcuts small, .clear small { color: var(--mute); font-size: 13.5px; }
+	.todo a:hover b, .shortcuts a:hover b { color: var(--link); }
+	.chev { color: var(--mute); }
+	.more { margin-top: 8px; }
+	.clear { display: flex; gap: 12px; align-items: center; padding: 8px 0 4px; }
+	.clear span:last-child { display: flex; flex-direction: column; }
+	.tick { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--okl); color: var(--ok); font-weight: 700; flex: none; }
+	.shortcuts a { display: flex; flex-direction: column; gap: 2px; padding: 11px 0; text-decoration: none; color: var(--ink); }
 </style>

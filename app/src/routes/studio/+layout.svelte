@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { auth, canCreateEvents, displayName, hasStudio, isAdmin, roleSummary, signOut } from '$lib/auth.svelte';
+	import { auth, canCreateEvents, displayName, hasStudio, isAdmin, myHostIds, roleSummary, signOut } from '$lib/auth.svelte';
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -22,6 +22,7 @@
 		{ href: '/studio/events', label: 'Events', show: true, exact: false },
 		{ href: '/studio/events/new', label: 'Create an event', show: canCreateEvents(), exact: true },
 		{ href: '/studio/review', label: 'Approvals', show: isAdmin(), exact: true },
+		{ href: '/studio/proposals', label: 'Event ideas', show: isAdmin() || myHostIds().length > 0, exact: true },
 		{ href: '/studio/team', label: 'Team and roles', show: isAdmin(), exact: true },
 		{ href: '/studio/enquiries', label: 'Partner enquiries', show: isAdmin(), exact: true }
 	].filter((l) => l.show));

@@ -25,8 +25,9 @@
 	import ResultsTab from '$lib/studio/ResultsTab.svelte';
 	import QuestionsTab from '$lib/studio/QuestionsTab.svelte';
 	import PartnersTab from '$lib/studio/PartnersTab.svelte';
+	import QuestsMentorsTab from '$lib/studio/QuestsMentorsTab.svelte';
 
-	type Tab = 'overview' | 'details' | 'images' | 'partners' | 'registrations' | 'checkin' | 'announcements' | 'questions' | 'live' | 'teams' | 'submissions' | 'judging' | 'results' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
+	type Tab = 'overview' | 'details' | 'images' | 'partners' | 'registrations' | 'checkin' | 'announcements' | 'questions' | 'live' | 'teams' | 'quests' | 'submissions' | 'judging' | 'results' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
 
 	let e = $state<UwlEvent | null>(null);
 	let stats = $state<ManagedEvent | null>(null);
@@ -77,6 +78,7 @@
 		];
 		if (isCompetition(e.type)) t.push({ k: 'competition', label: 'Competition setup' });
 		if (isCompetition(e.type)) t.push({ k: 'teams', label: 'Teams' });
+		if (isCompetition(e.type)) t.push({ k: 'quests', label: 'Quests & mentors' });
 		if (isCompetition(e.type)) t.push({ k: 'submissions', label: 'Submissions' });
 		if (isCompetition(e.type)) t.push({ k: 'judging', label: 'Judging' });
 		if (isCompetition(e.type)) t.push({ k: 'results', label: e.results_published_at ? 'Results' : 'Results (draft)' });
@@ -196,6 +198,8 @@
 			<LiveManagementTab {e} />
 		{:else if tab === 'teams'}
 			<TeamMatchingTab {e} />
+		{:else if tab === 'quests'}
+			<QuestsMentorsTab {e} />
 		{:else if tab === 'submissions'}
 			<SubmissionsTab {e} />
 		{:else if tab === 'judging'}

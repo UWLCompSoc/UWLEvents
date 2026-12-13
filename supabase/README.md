@@ -44,6 +44,10 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `29_results.sql` | Results for every team (winner, shortlisted or not placed), released feedback and a results email | Yes |
 | `30_contact_and_partners.sql` | Named organiser contact and questions inbox, Discord links, perks, partners with tiers, partner enquiries | Yes |
 | `31_security_hardening.sql` | Removes signed-out access to functions meant for signed-in people, and stops the media bucket being listed | Yes |
+| `32_head_to_head_judging.sql` | Head-to-head judging: organisers choose rubric, head-to-head or both; judges compare two projects at a time | Yes |
+| `33_email_quota.sql` | Today's platform-wide email use and audience sizes, for the quota meter on the Updates tab | Yes |
+| `34_quests_and_mentors.sql` | Hackathon side quests with organiser-approved claims and a leaderboard, and a mentor help queue | Yes |
+| `35_event_proposals.sql` | "Propose an event": anyone signed in suggests an idea; admins and host organisers accept or decline | Yes |
 
 To send partner enquiries from the /partners page to an inbox, run once (with your own address):
 `insert into private.app_secrets (name, value) values ('partner_enquiry_email', 'you@example.com') on conflict (name) do update set value = excluded.value;`

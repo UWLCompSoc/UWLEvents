@@ -82,6 +82,8 @@ export interface UwlEvent {
 	discord_invite?: string | null;
 	perks?: Perk[];
 	results_published_at?: string | null;
+	/** How the main competition is judged. Partner challenges always use the rubric. */
+	judging_method?: JudgingMethod;
 	skills: string[];
 	max_team_size: number | null;
 	submission_deadline: string | null;
@@ -479,3 +481,18 @@ export interface OpenBadgeCredential {
 	credentialSubject: { id: string; name: string; achievement: { id: string; name: string; description: string } };
 	proof?: { type: string; created: string; cryptosuite: string; proofPurpose: string; proofValue: string };
 }
+
+export type JudgingMethod = 'rubric' | 'pairwise' | 'both';
+export interface JudgePair { a: string | null; b: string | null; done: number; possible: number }
+export interface JudgeComparison { winner_id: string; loser_id: string; judge_id: string }
+export interface EmailQuota { sent_today: number; queued: number; to_everyone: number; to_confirmed: number; to_waitlist: number }
+export type QuestClaimStatus = 'pending' | 'approved' | 'rejected';
+export interface Quest { id: string; title: string; description: string; points: number; claim_status: QuestClaimStatus | null; proof_url: string | null }
+export interface QuestClaim { id: string; quest_id: string; quest_title: string; points: number; team_id: string; team_name: string; claimed_by_name: string; proof_url: string; note: string; status: QuestClaimStatus; created_at: string }
+export interface QuestLeader { team_id: string; team_name: string; points: number; quests: number }
+export type MentorStatus = 'open' | 'claimed' | 'resolved' | 'cancelled';
+export interface MyMentorRequest { id: string; topic: string; details: string; location: string; status: MentorStatus; mentor_name: string; created_at: string; queue_position: number | null }
+export interface MentorRequest { id: string; requester_name: string; team_name: string | null; topic: string; details: string; location: string; status: MentorStatus; mentor_name: string; created_at: string; updated_at: string }
+export type ProposalStatus = 'new' | 'accepted' | 'declined';
+export interface MyProposal { id: string; title: string; type: EventType; host_name: string | null; status: ProposalStatus; reviewer_note: string; event_id: string | null; created_at: string }
+export interface ReviewProposal { id: string; title: string; type: EventType; summary: string; preferred_when: string; will_help: boolean; host_id: string | null; host_name: string | null; proposer_name: string; proposer_email: string; status: ProposalStatus; reviewer_note: string; event_id: string | null; created_at: string }

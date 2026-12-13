@@ -97,7 +97,7 @@
 			<p class="muted small" style="margin-top:12px">Events across {eventScopeName}. Every ticket is free.{' '}{#if !isUniversityMode}This is an independent student-run platform operated by {organisationName}, not an official University service.{/if}</p>
 		</div>
 		<div class="cols">
-			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}</div>
+			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/propose">Propose an event</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}</div>
 			<div><b>Organisers</b><a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a><a href="/partners">Partner with us</a></div>
 			<div><b>About</b><a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a>{#if contactEmail}<a href="mailto:{contactEmail}">Contact us</a>{/if}</div>
 		</div>

@@ -69,6 +69,10 @@
 		}
 	});
 
+	// Show events a page at a time so long lists stay easy to scan. Changing a filter starts again from the top.
+	const PAGE = 18;
+	let shown = $state(PAGE);
+	$effect(() => { void [q, type, mode, host, following, when]; shown = PAGE; });
 	const results = $derived.by(() => {
 		const now = Date.now();
 		const base = when === 'past' ? (past ?? []) : upcoming;
@@ -113,12 +117,13 @@
 <div class="wrap band">
 	<div class="page-h">
 		<div><h1>Explore</h1><p>Every event across UWL. All free.</p></div>
-		{#if calendarFeedBase}
-			<div class="row feed-links">
+		<div class="row feed-links">
+			<a class="btn sm" href="/propose">Propose an event</a>
+			{#if calendarFeedBase}
 				<a class="btn sm" href="webcal:{calendarFeedBase.replace(/^https?:/, '')}/feed/all.ics">Subscribe to all events</a>
 				{#if validHost}<a class="btn sm ghost" href="webcal:{calendarFeedBase.replace(/^https?:/, '')}/feed/host/{host}.ics">Subscribe to {hostName}</a>{/if}
-			</div>
-		{/if}
+			{/if}
+		</div>
 	</div>
 
 	<div class="filters">
@@ -178,11 +183,17 @@
 			</div>
 		{:else if view === 'cards'}
 			<div class="grid g3">
-				{#each results as e (e.id)}<EventCard {e} going={goingBy[e.id] ?? 0} mine={mine[e.id] ?? ''} />{/each}
+				{#each results.slice(0, shown) as e (e.id)}<EventCard {e} going={goingBy[e.id] ?? 0} mine={mine[e.id] ?? ''} />{/each}
 			</div>
 		{:else}
 			<div class="rows">
-				{#each results as e (e.id)}<AgendaRow {e} going={goingBy[e.id] ?? 0} mine={mine[e.id] ?? ''} />{/each}
+				{#each results.slice(0, shown) as e (e.id)}<AgendaRow {e} going={goingBy[e.id] ?? 0} mine={mine[e.id] ?? ''} />{/each}
+			</div>
+		{/if}
+		{#if results.length > shown}
+			<div class="more">
+				<p class="note">Showing {shown} of {results.length}</p>
+				<button class="btn" type="button" onclick={() => (shown += PAGE)}>Show more events</button>
 			</div>
 		{/if}
 	{/if}
@@ -196,5 +207,6 @@
 	.count { margin-bottom: 12px; }
 	.feed-links { flex-wrap: wrap; justify-content: flex-end; }
 	.rows { border-top: 1px solid var(--line); }
+	.more { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 32px; }
 	@media (max-width: 760px) { .filters { grid-template-columns: 1fr; } }
 </style>

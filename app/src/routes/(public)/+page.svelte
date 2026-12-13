@@ -3,7 +3,8 @@
 	import * as api from '$lib/api';
 	import { auth } from '$lib/auth.svelte';
 	import { REG_STATUS, TYPES, TYPE_KEYS, isCompetition, typeColour } from '$lib/eventTypes';
-	import { fWhen, isLive, until } from '$lib/format';
+	import { fDate, fTime, fWhen, isLive } from '$lib/format';
+	import TypeTag from '$lib/components/TypeTag.svelte';
 	import { errText } from '$lib/supabase';
 	import type { UwlEvent } from '$lib/types';
 	import TermLine from '$lib/components/TermLine.svelte';
@@ -36,7 +37,12 @@
 		}).catch(() => {});
 	});
 
-	const live = $derived(events.filter((e) => isLive(e)));
+	const live = $derived(events.filter((e) => isLive(e)).sort((a, b) => Date.parse(a.ends_at) - Date.parse(b.ends_at)));
+	const LIVE_SHOWN = 3;
+	const endsLabel = (end: string) => {
+		const sameDay = new Date(end).toDateString() === new Date().toDateString();
+		return sameDay ? `Until ${fTime(end)}` : `Until ${fDate(end)}`;
+	};
 	const upcoming = $derived(events.filter((e) => Date.parse(e.starts_at) > Date.now()));
 	const featured = $derived(events.find((e) => isCompetition(e.type) && Date.parse(e.starts_at) > Date.now()));
 	const comingUp = $derived(upcoming.filter((e) => e.id !== featured?.id).slice(0, 6));
@@ -70,12 +76,25 @@
 		<TermLine {events} />
 
 		{#if live.length}
-			<section class="band tight">
-				{#each live as e}
-					<a class="livebar" href="/events/{e.slug}">
-						<span class="live-dot"></span><b>Happening now</b><span>{e.title}</span><span class="muted">{until(e.starts_at, e.ends_at)}</span>
-					</a>
-				{/each}
+			<section class="band tight" aria-labelledby="live-h">
+				<div class="livebox">
+					<div class="live-head">
+						<h2 id="live-h"><span class="live-dot" aria-hidden="true"></span> Happening now</h2>
+						<span class="note">{live.length === 1 ? 'One event is on right now' : `${live.length} events are on right now`}</span>
+					</div>
+					<ul>
+						{#each live.slice(0, LIVE_SHOWN) as e (e.id)}
+							<li>
+								<a href="/events/{e.slug}">
+									<span class="lt"><b>{e.title}</b><span class="meta"><TypeTag type={e.type} /><span>{e.mode === 'online' ? 'Online' : e.venue}</span></span></span>
+									<span class="le">{endsLabel(e.ends_at)}</span>
+									<span class="chev" aria-hidden="true">→</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+					{#if live.length > LIVE_SHOWN}<a class="more" href="/explore?when=week">See {live.length - LIVE_SHOWN} more on now</a>{/if}
+				</div>
 			</section>
 		{/if}
 
@@ -85,7 +104,7 @@
 				<a href="/explore">See all events</a>
 			</div>
 			{#if comingUp.length}
-				<div class="grid g3">
+				<div class="grid g3 rail">
 					{#each comingUp as e (e.id)}
 						<EventCard {e} going={goingBy[e.id] ?? 0} mine={mine[e.id] ?? ''} />
 					{/each}
@@ -135,8 +154,27 @@
 	.search { display: flex; gap: 8px; max-width: 560px; margin-top: 28px; }
 	.search input { flex: 1; height: 48px; font-size: 16px; }
 	.search .btn { height: 48px; }
-	.livebar { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: var(--r-lg); background: var(--winel); color: var(--winet); text-decoration: none; margin-bottom: 8px; flex-wrap: wrap; }
-	.livebar span:nth-child(3) { color: var(--ink); font-weight: 500; }
+	.livebox { border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--card); }
+	.live-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 16px 20px; background: var(--winel); }
+	.live-head h2 { font-size: 18px; color: var(--winet); display: inline-flex; align-items: center; gap: 10px; }
+	.live-head .note { color: var(--winet); opacity: 0.85; }
+	.livebox ul { list-style: none; margin: 0; padding: 0; }
+	.livebox li + li { border-top: 1px solid var(--line); }
+	.livebox li a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 14px 20px; color: var(--ink); text-decoration: none; transition: background 0.15s; }
+	.livebox li a:hover { background: var(--surf); }
+	.lt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+	.lt b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.lt .meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--mute); font-size: 13.5px; }
+	.le { color: var(--mute); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.chev { color: var(--mute); }
+	.livebox li a:hover .chev { color: var(--link); }
+	.more { display: block; padding: 12px 20px; border-top: 1px solid var(--line); font-weight: 600; font-size: 14px; text-decoration: none; }
+	@media (max-width: 560px) {
+		.livebox li a { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 16px; }
+		.le { grid-column: 1; grid-row: 2; }
+		.chev { grid-row: 1 / span 2; grid-column: 2; }
+		.live-head { padding: 14px 16px; }
+	}
 	.feat { display: grid; grid-template-columns: 1.1fr 1fr; padding: 0; overflow: hidden; text-decoration: none; color: var(--ink); }
 	.fc { min-height: 280px; position: relative; }
 	.fc :global(> *) { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -150,4 +188,13 @@
 	.kind i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-bottom: 6px; }
 	.kind .note { margin-top: auto; padding-top: 8px; }
 	@media (max-width: 760px) { .feat { grid-template-columns: 1fr; } .fc { min-height: 180px; } }
+	/* On phones "Coming up" becomes a row you swipe through, and the kinds sit two to a row, so the page stays short. */
+	@media (max-width: 640px) {
+		.rail { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(5vw, 16px); margin-inline: calc(-1 * max(5vw, 16px)); padding: 2px max(5vw, 16px) 10px; scrollbar-width: none; }
+		.rail::-webkit-scrollbar { display: none; }
+		.rail > :global(*) { scroll-snap-align: start; }
+		.kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+		.kind { padding: 14px; }
+		.kind .small { display: none; }
+	}
 </style>

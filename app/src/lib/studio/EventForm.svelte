@@ -325,7 +325,7 @@
 
 	{#if error}<p class="notice bad" role="alert">{error}</p>{/if}
 
-	<div class="actions">
+	<div class="actions savebar">
 		{#if mode === 'create'}
 			<button class="btn" type="submit" disabled={busy}>Save as draft</button>
 			<button class="btn pri" type="button" disabled={busy} onclick={() => submit('publish')}>
@@ -353,7 +353,16 @@
 	.faq { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 	.faq textarea { grid-column: 1; }
 	.faq .icon-btn { grid-column: 2; grid-row: 1; }
-	.actions { display: flex; gap: 10px; justify-content: flex-end; position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 30%); }
+	.actions { display: flex; gap: 10px; justify-content: flex-end; position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 30%); pointer-events: none; }
+	.actions > :global(*) { pointer-events: auto; }
+	/* Keep a focused field clear of the sticky save bar (WCAG 2.4.11). */
+	:global(html:has(.savebar)) { scroll-padding-bottom: 96px; }
+	/* On phones the bar would cover a large share of the screen, so it sits at the end of the form instead. */
+	@media (max-width: 640px) {
+		.actions { position: static; background: none; }
+		.actions > :global(.btn) { flex: 1; }
+		:global(html:has(.savebar)) { scroll-padding-bottom: 0; }
+	}
 	.switch span { display: flex; flex-direction: column; }
 	.switch small { color: var(--mute); }
 	@media (max-width: 560px) {

@@ -7,7 +7,9 @@ export const calendarFeedBase = (env.PUBLIC_ICS_FEED_URL ?? '').replace(/\/+$/, 
 export const badgeWorkerBase = (env.PUBLIC_BADGE_WORKER_URL ?? '').replace(/\/+$/, '');
 
 /** False until .env has the Supabase URL and key. The app shows setup steps instead of failing. */
-export const configured = /^https:\/\/.+/.test(url) && key.length > 20;
+// In dev, a local Supabase (`supabase start`, or the test fake) on http://localhost is allowed too.
+const localDev = import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(url);
+export const configured = (/^https:\/\/.+/.test(url) || localDev) && key.length > 20;
 
 export const supabase: SupabaseClient = createClient(
 	configured ? url : 'https://placeholder.supabase.co',

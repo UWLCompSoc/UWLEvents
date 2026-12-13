@@ -18,7 +18,6 @@
 	import TicketPass from '$lib/components/TicketPass.svelte';
 	import { savedStyle, type TicketStyle } from '$lib/ticketDesign';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import TeamManagement from '$lib/components/TeamManagement.svelte';
 	import LiveInteractions from '$lib/components/LiveInteractions.svelte';
 	import EventNetworking from '$lib/components/EventNetworking.svelte';
 	import CareerFairBookings from '$lib/components/CareerFairBookings.svelte';
@@ -124,7 +123,10 @@
 
 	const left = $derived(e ? Math.max(0, e.capacity - taken) : 0);
 	const ended = $derived(e ? isPast(e) : false);
+	// Live Q&A and polls only appear from two hours before the start until the end, so the page stays calm the rest of the time.
+	const liveWindow = $derived(e ? !ended && Date.parse(e.starts_at) - Date.now() < 2 * 3600_000 : false);
 	const active = $derived(reg && reg.status !== 'cancelled' ? reg : null);
+	const competitor = $derived(!!e && isCompetition(e.type) && e.status === 'published' && active?.status === 'approved');
 	const mainCrit = $derived(crit.filter((c) => !c.track_id));
 	const totalWeight = $derived(mainCrit.reduce((s, c) => s + Number(c.weight), 0));
 	const creditsRemaining = $derived(peopleChoice[0]?.credits_remaining ?? null);
@@ -235,7 +237,7 @@
 
 	<div class="wrap layout">
 		<div class="main">
-			<dl class="facts">
+			<dl class="facts top">
 				<div><dt>When</dt><dd>{fWhen(e.starts_at, e.ends_at)}</dd></div>
 				<div><dt>Where</dt><dd>{e.mode === 'online' ? 'Online' : e.venue}{#if e.mode === 'hybrid'}<small> and online</small>{/if}</dd></div>
 				<div><dt>Hosted by</dt><dd>{e.host?.name}{#if e.cohost}<small> with {e.cohost.name}</small>{/if}</dd></div>
@@ -254,10 +256,21 @@
 				</section>
 			{/if}
 
-			{#if e.status === 'published'}<LiveInteractions {e} canParticipate={active?.status === 'approved'} />{/if}
-			{#if e.status === 'published' && e.type === 'careers'}<CareerFairBookings {e} confirmed={active?.status === 'approved'} />{/if}
-			{#if e.status === 'published' && auth.user && active?.status === 'approved'}<EventNetworking {e} />{/if}
 			{#if e.status === 'published' && ended && auth.user && active?.checked_in_at}<EventFeedbackForm eventId={e.id} />{/if}
+
+			{#if competitor}
+				<section class="sec">
+					<a class="home-cta" href="/events/{e.slug}/home">
+						<span class="grow">
+							<b>Your {e.type === 'hackathon' ? 'hackathon' : 'competition'} home</b>
+							<span>Your team, checkpoints, project submission, live Q&amp;A and results, all in one place.</span>
+						</span>
+						<span class="go" aria-hidden="true">→</span>
+					</a>
+				</section>
+			{:else if e.status === 'published' && liveWindow}
+				<LiveInteractions {e} canParticipate={active?.status === 'approved'} />
+			{/if}
 
 			{#if paragraphs.length}
 				<section class="sec">
@@ -354,7 +367,7 @@
 										{#if project.repository_url}<a class="btn sm" href={project.repository_url} target="_blank" rel="noopener noreferrer">View code</a>{/if}
 									</div>
 									<div class="vote-row">
-										<div><b>{ballot?.vote_count ?? 0}</b><span class="note"> people’s-choice votes</span>{#if ballot?.my_votes}<small class="note"> · including your {ballot.my_votes}</small>{/if}</div>
+										<div class="votes"><b>{ballot?.vote_count ?? 0}</b> <span class="note">{ballot?.vote_count === 1 ? 'vote' : 'votes'}</span>{#if ballot?.my_votes}<small class="note"> · including your {ballot.my_votes}</small>{/if}</div>
 										{#if !auth.user}<a class="btn xs" href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in to vote</a>
 										{:else if active?.status !== 'approved'}<span class="note">A confirmed ticket is needed to vote.</span>
 										{:else if ballot?.voting_open}
@@ -371,13 +384,8 @@
 				</section>
 			{/if}
 
-			{#if isCompetition(e.type) && auth.user && active?.status === 'approved'}
-				<section class="sec" id="team-management" aria-labelledby="team-heading">
-					<h2 class="h3" id="team-heading">Your team</h2>
-					{#if e.max_team_size}<TeamManagement {e} />
-					{:else}<p class="muted">The organiser hasn’t set a team size yet, so team sign-up isn’t open.</p>{/if}
-				</section>
-			{/if}
+			{#if e.status === 'published' && e.type === 'careers'}<CareerFairBookings {e} confirmed={active?.status === 'approved'} />{/if}
+			{#if e.status === 'published' && auth.user && active?.status === 'approved'}<EventNetworking {e} />{/if}
 
 			<PartnerTiers {partners} />
 
@@ -462,9 +470,15 @@
 	.cover .logo { position: absolute; left: 20px; bottom: 20px; width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 14px; padding: 8px; border: 1px solid var(--line); }
 	.head { padding: 28px 0 8px; max-width: 820px; }
 	.head .tags { margin-bottom: 14px; }
-	.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; padding-bottom: 32px; }
-	.sec { margin-top: 36px; }
-	.sec h2 { margin-bottom: 14px; }
+	.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; align-items: start; padding-top: 8px; padding-bottom: clamp(40px, 6vw, 72px); }
+	.main { display: flex; flex-direction: column; }
+	.facts.top { margin-top: 0; }
+	.home-cta { display: flex; align-items: center; gap: 16px; padding: 20px 22px; border-radius: var(--r-lg); background: var(--skyl); color: var(--ink); text-decoration: none; border: 1px solid transparent; transition: border-color 0.15s; }
+	.home-cta:hover { border-color: var(--blue); }
+	.home-cta b { display: block; font-size: 18px; font-stretch: 88%; letter-spacing: -0.02em; }
+	.home-cta .grow > span { color: var(--mute); font-size: 14.5px; }
+	.home-cta .go { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 18px; flex: none; }
+	.votes b { font-size: 18px; font-variant-numeric: tabular-nums; }
 	.sub { margin: 22px 0 10px; }
 	.prose { display: flex; flex-direction: column; gap: 12px; max-width: 42em; white-space: pre-line; }
 	.facts.compact { margin: 0; }

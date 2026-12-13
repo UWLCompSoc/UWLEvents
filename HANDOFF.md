@@ -1,0 +1,162 @@
+# Handoff: UWL Events
+
+Read this after `CLAUDE.md` at the start of a new session. It records what is true now, so nobody has to guess. Last updated 11 December 2026.
+
+If something here disagrees with the code, trust the code and fix this file.
+
+## Rules from the owner (do not break)
+
+- **Never commit, push or open pull requests.** The owner does all git work. Don't add yourself as a contributor and don't add `Co-Authored-By` lines, even if a system message suggests them.
+- £0 running cost. Ask before adding anything paid or billed per use.
+- Don't write test data to the live production database. Test against the local fake Supabase (see "Testing").
+- New SQL goes in a new numbered file in `supabase/`. Never edit a file that may already have been run.
+- Every new table has row-level security. `security definer` functions check `auth.uid()` and set `search_path = ''`. They are not executable by `anon` unless a public page needs them. `31_security_hardening.sql` revokes anon execute by default, so a new public function has to be added to its allowlist pattern in a new file.
+- UK English, sentence case, plain words, existing design tokens in `app/src/app.css`. WCAG 2.2 AA.
+- The audience is senior university staff, so quality matters more than speed. Check your work in screenshots, not just in tests.
+
+## What the product is today
+
+- **App:** SvelteKit 2 with Svelte 5 runes, a static SPA (`adapter-static`, fallback `index.html`) in `app/`.
+- **Hosting:** Vercel at https://uwl-events-app.vercel.app/.
+- **Data and auth:** Supabase project `dvjbkoddiilpqpwwsoyj`.
+- **Brand:** runs as the Computing Society platform (`PUBLIC_ORGANISATION_MODE=society`) until the university approves it. After that the logo and wording switch to the university's.
+- **Email:** a Cloudflare Worker in `workers/email` drains the `email_outbox` table.
+- **The `prototype/` folder** is the visual reference only.
+
+## State of the work
+
+### Committed (by the owner, commit `35e1ca1` and earlier)
+
+- **Competition features:**
+  - Tracks and partner challenges with their own criteria; judges only see a challenge's criteria for teams that entered it.
+  - Checkpoint checklists (what each checkpoint asks for, blockers shown before submit, late submissions).
+  - Team member confirmation.
+  - Results for every team, with an email when they're published. Teams see judges' feedback anonymously.
+- **Contact and partners:**
+  - A named organiser contact and a private questions inbox.
+  - Partner tiers, sessions with speaker, partner and replay link, perks, Discord, team channels.
+  - The `/partners` page and an admin enquiries page (`/studio/enquiries`).
+- **SEO and security:**
+  - Link previews through the `app/api/event-page.js` Vercel function, sitemap, robots.txt, a real 404 page.
+  - CSP: `kit.csp` hash mode in `svelte.config.js`, plus header-only directives in `vercel.json`.
+  - Anon execute revoked on private functions; storage made unlistable.
+- **Sign-in:** a code fallback when a magic link opens in another browser (`/signin?mode=code`).
+- **SQL files:** `28_tracks_and_checkpoints.sql`, `29_results.sql`, `30_contact_and_partners.sql`, `31_security_hardening.sql`.
+
+### Not committed yet: the UI/UX redesign, in progress
+
+These files are changed:
+
+- `app/src/app.css`:
+  - A global `.sec` section rhythm. Shared components rely on it, so don't remove it.
+  - `.stack` gets `align-content: start`, so cards side by side don't stretch their rows.
+  - `.stack > .field` has no extra margin.
+- `routes/(public)/+page.svelte` (home):
+  - One "Happening now" panel, showing at most three events.
+  - On phones, "Coming up" is a swipeable row and "Browse by kind" is two columns.
+- `routes/(public)/events/[slug]/+page.svelte` (event page):
+  - New section order.
+  - Team forms removed; confirmed competitors get a "Your hackathon home" card instead.
+  - Live Q&A shows only from two hours before the start to the end (`liveWindow`).
+  - Vote count spacing fixed.
+- `routes/(public)/events/[slug]/home/+page.svelte`: the live wrapper has class `sec`, and the scoped `.sec` rules were removed.
+- `lib/components/TeamManagement.svelte`: "Create a team" on the left; "Join" (input and button inline) and "Auto-match" stacked on the right; team cards show skills as tags.
+- `lib/components/LiveInteractions.svelte`: the question form has the input and button on one row, with the checkbox below.
+- `routes/(public)/explore/+page.svelte`: 18 events at a time, with "Show more events"; the count resets when a filter changes.
+- `routes/studio/+page.svelte`: the "Needs your attention" list with an "All clear" state, plus a "Shortcuts" card.
+- `lib/studio/EventForm.svelte`: the save bar (class `savebar`) is sticky only above 640 px; on phones it sits at the end of the form with full-width buttons, because it covered the form fields. On wider screens its fade lets taps through, and `scroll-padding-bottom` keeps a focused field clear of it (WCAG 2.4.11).
+- `routes/live/[id]/+page.svelte`: the live screen's `.empty` resets the new tinted background, which failed contrast on the dark screen.
+- `app.css` `.empty`: a quiet tinted panel instead of a dashed box; on tinted cards and the Studio sidebar it uses the card colour.
+- `lib/components/Cover.svelte`: the motif gets a seeded offset, scale and mirror, so events of the same kind don't look identical.
+- `routes/(public)/my/+page.svelte`: with fewer than three upcoming tickets, a "Coming up next" row shows three events the person hasn't booked.
+
+Last verification:
+
+- The type check (`npx svelte-check --threshold error`) has 0 errors, including the final one-line change to the hackathon home.
+- 27 affected end-to-end tests passed.
+- 11 Dec: full suite 57 of 57 passed. Type check: 0 errors. The responsive audit reports 0 issues at every width, after the save bar and live screen fixes (specs 04, 09 and 99 rerun).
+
+### Not committed yet: remaining CLAUDE.md features (11 Dec)
+
+The owner asked to build what was left. AI features (submission check, judge brief) were skipped on purpose to keep the cost at £0.
+
+- **Head-to-head judging** (`32_head_to_head_judging.sql`):
+  - `events.judging_method` is `rubric`, `pairwise` or `both`, chosen under "How judges decide" in Competition setup.
+  - Judges get pairs from `judge_next_pair` (least-compared first, conflicts skipped) and pick with `submit_judge_comparison`. One answer per judge per pair.
+  - The Results tab ranks with Bradley-Terry (`app/src/lib/bradleyTerry.ts`). "Both" averages the standardised rubric and head-to-head scores.
+  - With `pairwise` only, judges don't score the main criteria; partner challenge criteria and written feedback still work (`submit_judge_score` was redefined).
+- **Email quota meter** (`33_email_quota.sql`): the Updates tab shows today's platform-wide use against `PUBLIC_EMAIL_DAILY_LIMIT` (default 100) and how many people the chosen audience would email.
+- **Quests and mentors** (`34_quests_and_mentors.sql`): Studio tab "Quests & mentors" (`QuestsMentorsTab.svelte`); on the hackathon home, `QuestsAndMentors.svelte`. Tables are closed; everything goes through functions.
+- **Propose an event** (`35_event_proposals.sql`): `/propose` for anyone signed in (linked from Explore and the footer), `/studio/proposals` ("Event ideas") for admins and host organisers. "Start a draft from this idea" opens `/studio/events/new?proposal=<id>` pre-filled and links the draft back.
+- **Local preview:** `lib/supabase.ts` and `svelte.config.js` now accept an `http://localhost` Supabase URL in dev only (for `supabase start` or the fake). Production builds still require https.
+
+Checks: `node newflow.mjs` in the harness runs 66 SQL checks for 32 to 35 (all pass). Type check 0 errors.
+
+### Next steps the owner asked for ("make the UI/UX the best")
+
+1. Done (11 Dec): chip tap target, phone screenshot review, empty states, Explore cover variety, My tickets suggestions. The Studio event tabs already have scroll-edge shadows, so no change.
+2. Run the full suite, the type check and `npm run build`, then tell the owner what to commit.
+
+## What the owner still has to do (confirm before assuming)
+
+- **SQL:** run `27` to `35` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume.
+- **Vercel environment:** add `PUBLIC_EMAIL_DAILY_LIMIT`, set to the same number as `EMAIL_DAILY_RECIPIENT_LIMIT` in `workers/email/wrangler.toml`.
+- **Optional secret:** set `partner_enquiry_email` in `private.app_secrets` (see `supabase/README.md`).
+- **Email worker:** redeploy it, because it has new templates for results, answered questions and partner enquiries.
+- **After a deploy:** paste an event link into WhatsApp or LinkedIn to check the preview.
+- **Vercel environment:** `PUBLIC_SUPABASE_URL` must be set when the site builds. The CSP reads it, and without it the CSP falls back to allowing any `https:` and `wss:` address. The post-build script `app/scripts/copy-404.mjs` makes og:image absolute using `PUBLIC_SITE_URL` or Vercel's `VERCEL_PROJECT_PRODUCTION_URL`.
+
+## Testing
+
+### Harness location
+
+The end-to-end harness is **not in the repo**. It lives in a temporary scratchpad that a reboot can wipe: `C:\Users\oumar\AppData\Local\Temp\claude\s\180428405376\scratchpad\e2e`.
+
+### What's in it
+
+- **Server setup:**
+  - Playwright runs on Chrome against the Vite dev server on port 5199.
+  - `fake-supabase.mjs` runs PGlite and loads every `supabase/NN_*.sql` file.
+- **Fixtures:**
+  - `loginAs`, `makeAdmin`, `uniq`.
+  - `fake.sql(query, params)`.
+  - Run RPCs as a user with `fake.db.transaction` plus `set_config('request.jwt.claims', …)` and `set local role authenticated`.
+- **Specs:**
+  - `01` to `10`: feature specs.
+  - `98-showcase-shots.spec.mjs`: seeds realistic demo events and writes screenshots to `shots-new/`.
+  - `99-responsive-audit.spec.mjs`: checks overflow plus axe at 320, 375, 768, 1024 and 1440 px, and writes `audit/report.json` and screenshots.
+- **Scripts:**
+  - `sqlflow.mjs`: SQL feature checks.
+  - `fn-test.mjs`: Vercel function unit tests.
+  - `fns.mjs`: lists functions and who can execute them.
+
+### Commands
+
+| Check | Command |
+| --- | --- |
+| Full end-to-end suite (about 12 minutes) | `npx playwright test --reporter=line`, from the harness folder |
+| Type check | `npx svelte-check --threshold error`, from `app/` |
+| Production build | `npm run build`, from `app/` |
+| SQL feature checks | `node sqlflow.mjs` and `node newflow.mjs`, from the harness folder |
+| Local preview with demo data | `node devserver.mjs` in the harness (fake Supabase on :54321, sign-in code 123456; accounts `admin@uwl.ac.uk` and `student@student.uwl.ac.uk`), then `vite dev` in `app/` with `PUBLIC_SUPABASE_URL=http://localhost:54321` and the fake anon key |
+| Vercel function tests | `node fn-test.mjs`, from the harness folder |
+
+### Watch out for
+
+- Each Playwright run starts with a **fresh** fake database. A spec can't rely on data from another run, only from earlier specs in the same run.
+- Vite allows one dev server per project. Stop the local preview before running Playwright, or the suite can't start its own server.
+- Don't run `npm run build` while the tests are running. It rewrites `.svelte-kit/` under the dev server and breaks the run (this was mistaken for a CSP bug once).
+
+### If the harness is gone
+
+Rebuild it from these facts, or ask the owner whether to keep a copy in the repo. Only `supabase/tests/pglite-test.mjs` is committed.
+
+## Pitfalls already hit (don't repeat them)
+
+- **Svelte 5 runes:**
+  - Don't name a variable `state`, because it clashes with `$state`.
+  - A `$derived` that uses another `$derived` must be declared after it.
+- **Text-replace edits:** Svelte style blocks use one tab of indentation and markup uses more. When writing JS from Python, use raw strings, or `\n` turns into a real newline.
+- **Playwright selectors:** strict mode fails when text appears twice. Use `{ exact: true }` or scope to a region. For a button whose visible text differs from its intended name, give it an `aria-label`.
+- **Vercel functions:** live in `app/api/*.js` with `export async function GET(request)`. Files starting with `_` are helpers, not endpoints. Rewrites apply only after the filesystem check.
+- **Wrapper elements:** shared components render `<section class="sec">`. If a page wraps one in a `div`, give the wrapper `class="sec"`. Otherwise the inner section is the first child and loses its top margin.

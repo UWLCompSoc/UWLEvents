@@ -9,6 +9,7 @@
 	import type { Announcement, MyTeamResult, Registration, Ticket, UwlEvent } from '$lib/types';
 	import { outcomeLabel } from '$lib/competition';
 	import DateBox from '$lib/components/DateBox.svelte';
+	import EventCard from '$lib/components/EventCard.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import TicketPass from '$lib/components/TicketPass.svelte';
 	import { savedStyle, type TicketStyle } from '$lib/ticketDesign';
@@ -17,6 +18,7 @@
 	type Row = Registration & { event: UwlEvent };
 	let rows = $state<Row[]>([]);
 	let anns = $state<Announcement[]>([]);
+	let suggest = $state<UwlEvent[]>([]);
 	let results = $state<Record<string, MyTeamResult>>({});
 	let loading = $state(true);
 	let error = $state('');
@@ -31,6 +33,11 @@
 		api.myRegistrations(uid)
 			.then(async (r) => {
 				rows = r;
+				// A short list leaves the page bare, so suggest what's on next.
+				if (r.filter((x) => !isPast(x.event)).length < 3) {
+					const mineIds = new Set(r.map((x) => x.event_id));
+					api.publishedEvents().then((evs) => (suggest = evs.filter((e) => !mineIds.has(e.id) && !isPast(e)).slice(0, 3))).catch(() => {});
+				}
 				const live = r.filter((x) => !isPast(x.event) && x.status !== 'declined').map((x) => x.event_id);
 				anns = await api.myAnnouncements(live).catch(() => []);
 				// Published hackathon results, so people see how their team did without hunting for it.
@@ -124,6 +131,15 @@
 				{/each}
 			</ul>
 		{/if}
+
+		{#if tab === 'upcoming' && upcoming.length < 3 && suggest.length}
+			<section class="sec">
+				<div class="row-h"><h2 class="h3">Coming up next</h2><a href="/explore">See all events</a></div>
+				<div class="grid g3">
+					{#each suggest as e (e.id)}<EventCard {e} />{/each}
+				</div>
+			</section>
+		{/if}
 	{/if}
 </div>
 
@@ -142,6 +158,8 @@
 	.b { flex: 1; display: flex; flex-direction: column; min-width: 200px; }
 	.b a { color: var(--ink); text-decoration: none; }
 	.b a:hover { text-decoration: underline; }
+	.row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+	.row-h h2 { margin: 0; }
 	.s { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 	/* Phones: the actions get their own line under the event, with the date box's indent. */
 	@media (max-width: 640px) {
