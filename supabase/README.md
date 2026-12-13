@@ -48,6 +48,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `33_email_quota.sql` | Today's platform-wide email use and audience sizes, for the quota meter on the Updates tab | Yes |
 | `34_quests_and_mentors.sql` | Hackathon side quests with organiser-approved claims and a leaderboard, and a mentor help queue | Yes |
 | `35_event_proposals.sql` | "Propose an event": anyone signed in suggests an idea; admins and host organisers accept or decline | Yes |
+| `36_achievements.sql` | Achievement badges (separate from Open Badges): 10 granted automatically, 2 awarded by organisers; `events.published_at` for Early bird; founding-member cut-off in `private.achievement_settings`; backfills existing users once | Yes |
 
 To send partner enquiries from the /partners page to an inbox, run once (with your own address):
 `insert into private.app_secrets (name, value) values ('partner_enquiry_email', 'you@example.com') on conflict (name) do update set value = excluded.value;`

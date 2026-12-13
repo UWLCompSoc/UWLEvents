@@ -7,6 +7,7 @@
 	import { configured } from '$lib/supabase';
 	import Toast from '$lib/components/Toast.svelte';
 	import Setup from '$lib/components/Setup.svelte';
+	import BadgeUnlock from '$lib/components/BadgeUnlock.svelte';
 	import { brandLogoUrl, isUniversityMode } from '$lib/siteConfig';
 
 	let { children }: { children: Snippet } = $props();
@@ -44,6 +45,7 @@
 <a class="skip" href="#main">Skip to content</a>
 {#if configured}
 	{@render children()}
+	<BadgeUnlock />
 {:else}
 	<Setup />
 {/if}

@@ -4,6 +4,7 @@
 	import { errText } from '$lib/supabase';
 	import { fDate, fTime } from '$lib/format';
 	import { REQUIREMENTS, requirementLabel, safeUrl } from '$lib/competition';
+	import AwardBadges from './AwardBadges.svelte';
 	import type { Checkpoint, CheckpointSubmissionRow, EventTeam, ManagedSubmission, UwlEvent } from '$lib/types';
 
 	let { e }: { e: UwlEvent } = $props();
@@ -102,6 +103,8 @@
 			{/each}
 		</div>
 	{/if}
+
+	<AwardBadges {e} />
 </div>
 
 <style>

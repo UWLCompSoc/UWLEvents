@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Badge from '$lib/components/Badge.svelte';
 	import * as api from '$lib/api';
 	import { errText } from '$lib/supabase';
 	import type { SeasonLeader } from '$lib/types';
@@ -31,7 +32,7 @@
 	{:else if error}<p class="notice bad" role="alert">{error}</p>
 	{:else if rows.length}
 		<div class="tablecard lb"><table class="dtable"><thead><tr><th scope="col" class="rkc">Rank</th><th scope="col" class="grow">Attendee</th><th scope="col" class="n">Events</th><th scope="col" class="n">Skills</th><th scope="col" class="n">Points</th></tr></thead>
-			<tbody>{#each rows as row (`${row.rank}-${row.full_name}`)}<tr><td class="rkc"><b>#{row.rank}</b></td><td class="grow"><span class="nm"><span class="badge">#{row.rank}</span><b>{row.full_name}</b></span><small>{row.university}</small></td><td class="n" data-label="Events">{row.events_attended}</td><td class="n" data-label="Skills">{row.skills_practised}</td><td class="n" data-label="Points"><b>{row.points}</b></td></tr>{/each}</tbody></table></div>
+			<tbody>{#each rows as row (`${row.rank}-${row.full_name}`)}<tr><td class="rkc"><b>#{row.rank}</b></td><td class="grow"><span class="nm"><span class="badge">#{row.rank}</span><b>{row.full_name}</b>{#if row.badges?.length}<span class="bdg" aria-label="Badges">{#each row.badges.slice(0, 3) as k (k)}<Badge key={k} size={24} />{/each}</span>{/if}</span><small>{row.university}</small></td><td class="n" data-label="Events">{row.events_attended}</td><td class="n" data-label="Skills">{row.skills_practised}</td><td class="n" data-label="Points"><b>{row.points}</b></td></tr>{/each}</tbody></table></div>
 	{:else}<div class="card empty"><h2 class="h3">No one on the board yet</h2><p class="muted">Opt in from your profile after attending an event.</p><a href="/profile" class="btn sm" style="margin-top:12px">Open your profile</a></div>{/if}
 </div>
 
@@ -42,7 +43,8 @@
 	.lb { margin-top: 20px; }
 	@media (min-width: 641px) { .lb th, .lb td { padding-top: 14px; padding-bottom: 14px; } }
 	.lb .rkc { width: 1%; white-space: nowrap; }
-	.nm { display: inline-flex; align-items: center; gap: 8px; }
+	.nm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+	.bdg { display: inline-flex; gap: 4px; }
 	.badge { display: none; }
 	/* Phones: rank becomes a badge next to the name, and the three numbers share one row. */
 	@media (max-width: 640px) {

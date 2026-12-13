@@ -153,6 +153,28 @@ All 20 items from the owner's brief are done.
   - `08-ticket-designs.spec.mjs` now checks Wallet only and that no switcher shows.
   - `devserver.mjs` checks in and opts in the demo hackathon attendees so the leaderboard has rows.
 
+### Not committed yet: achievement badges (13 Dec)
+
+Separate from Open Badges (`17_open_badges.sql`, unchanged).
+
+- **Data (`36_achievements.sql`):**
+  - Table `user_achievements`, one row per person and badge. RLS on with no policies: all access goes through security-definer functions.
+  - `private.sync_achievements(user)` grants the 10 automatic badges. It is idempotent and runs from triggers on check-in, team join, submission, results, roles and sign-up, and again when someone opens their badges.
+  - **Early bird** needs a registration-opening time, which didn't exist. New column `events.published_at`, stamped by a trigger the first time an event is published (clients can't set it). Existing published events use `created_at`.
+  - **Founding member** cut-off: `private.achievement_settings.founding_member_until`, default `2027-02-01`. Change it with `update private.achievement_settings set founding_member_until = '…';`.
+  - **Helping hand** covers judges and check-in volunteers only, because mentors aren't linked to accounts.
+  - **Podium** counts overall results only (not track prizes) and only once results are published.
+  - Organiser awards (Secure by design, Bug hunter): `award_achievement` / `revoke_achievement`. Only the event's organisers or admins; never yourself; the person must have an approved registration or be on a team.
+  - Leaderboard and attendee directory return up to 3 badges (rarest first), only for people who opted in to those lists.
+  - **Backfill:** runs once for every existing user, and those badges are marked as seen so nobody gets a pile of celebrations on launch day.
+- **App:**
+  - `lib/achievements.svelte.ts`: badge list, rules, family colours, and the signed-in person's badges.
+  - `Badge.svelte` (one image), `BadgesPanel.svelte` (profile "Badges", all 12, "N of 12").
+  - `BadgeUnlock.svelte` in the root layout: celebrates unseen badges one at a time, then marks them seen. Reduced motion gets a fade only. Hidden on `/live`.
+  - Studio: `lib/studio/AwardBadges.svelte` at the bottom of the event's Submissions tab.
+  - Artwork in `app/static/badges/` (12 SVGs + README).
+- **Tests:** PGlite section "36: achievement badges"; harness spec `11-badges.spec.mjs` (unlock queue, profile, award and revoke, leaderboard).
+
 ### Next steps the owner asked for ("make the UI/UX the best")
 
 1. Done (11 Dec): chip tap target, phone screenshot review, empty states, Explore cover variety, My tickets suggestions. The Studio event tabs already have scroll-edge shadows, so no change.
@@ -160,7 +182,8 @@ All 20 items from the owner's brief are done.
 
 ## What the owner still has to do (confirm before assuming)
 
-- **SQL:** run `27` to `35` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume.
+- **SQL:** run `27` to `36` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume. `36` adds achievement badges and backfills them.
+- **Badges:** decide the Founding member cut-off (default 1 Feb 2027) and change it in `private.achievement_settings` if needed.
 - **Vercel environment (optional, new):** `PUBLIC_ORGANISATION_URL` (footer contact fallback) and `PUBLIC_AUTH_EMAIL_FROM` (sender shown on sign-in, only if custom SMTP is set up).
 - **Vercel environment:** add `PUBLIC_EMAIL_DAILY_LIMIT`, set to the same number as `EMAIL_DAILY_RECIPIENT_LIMIT` in `workers/email/wrangler.toml`.
 - **Optional secret:** set `partner_enquiry_email` in `private.app_secrets` (see `supabase/README.md`).
@@ -184,7 +207,7 @@ The end-to-end harness is **not in the repo**. It lives in a temporary scratchpa
   - `fake.sql(query, params)`.
   - Run RPCs as a user with `fake.db.transaction` plus `set_config('request.jwt.claims', …)` and `set local role authenticated`.
 - **Specs:**
-  - `01` to `10`: feature specs.
+  - `01` to `11`: feature specs (`11` is achievement badges).
   - `98-showcase-shots.spec.mjs`: seeds realistic demo events and writes screenshots to `shots-new/`.
   - `99-responsive-audit.spec.mjs`: checks overflow plus axe at 320, 375, 768, 1024 and 1440 px, and writes `audit/report.json` and screenshots.
 - **Scripts:**

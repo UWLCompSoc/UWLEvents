@@ -433,3 +433,93 @@ await tryq('purge clears needs for events over 30 days old', q(`select private.p
 const leftNeeds = await q(`select count(*)::int as n from public.registrations where event_id = $1 and needs <> ''`, [evId]);
 if (leftNeeds[0].n !== 0) throw new Error('Access needs were not cleared after 30 days.');
 await as(stu, () => tryq('students cannot run the purge (should fail)', q(`select private.purge_old_needs()`)));
+
+// 36: achievement badges
+{
+  const keysOf = async (uid) => (await as(uid, () => q(`select badge_key from public.my_achievements()`))).map((r) => r.badge_key).sort();
+  const hostRows = await q(`select id from public.hosts order by name limit 3`);
+  const bOrg = await mk('badge.org@uwl.ac.uk', 'Badge Organiser');
+  await q(`insert into public.members (user_id, role, host_id) values ($1, 'organiser', $2)`, [bOrg, hostRows[0].id]);
+  const bStu = await mk('badge.student@student.uwl.ac.uk', 'Bea Badge');
+  const bPeer = await mk('badge.peer@student.uwl.ac.uk', 'Pat Peer');
+  // Founding Member: accounts created before the launch-window end. Moving the date stops new grants.
+  if (!(await keysOf(bStu)).includes('founding-member')) throw new Error('Founding Member should be granted inside the launch window.');
+  await q(`update private.achievement_settings set founding_member_until = now() - interval '1 day'`);
+  const late = await mk('late.joiner@example.com', 'Late Joiner');
+  if ((await keysOf(late)).includes('founding-member')) throw new Error('Founding Member must not be granted after the launch window.');
+  // Three events from three hosts; the first is a hackathon with teams.
+  const mkEv = async (title, type, host) => (await q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status, max_team_size, submission_deadline, created_by)
+    values ($1, $2, $3, now() - interval '2 hours', now() + interval '1 day', 'Hall', 50, 'published', 4, now() + interval '20 hours', $4) returning id, published_at`, [title, type, host, bOrg]))[0];
+  const hackB = await mkEv('Badge hack', 'hackathon', hostRows[0].id);
+  const talkB = await mkEv('Badge talk', 'talk', hostRows[1].id);
+  const socialB = await mkEv('Badge social', 'social', hostRows[2].id);
+  if (!hackB.published_at) throw new Error('Publishing an event must stamp published_at.');
+  for (const e of [hackB, talkB, socialB]) for (const u of [bStu, bPeer]) await q(`insert into public.registrations (event_id, user_id, status) values ($1, $2, 'approved')`, [e.id, u]);
+  if (!(await keysOf(bStu)).includes('early-bird')) throw new Error('Registering within 48 hours of publishing should earn Early Bird.');
+  // A late registration doesn't.
+  const lateEv = (await q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status, created_by) values ('Old news', 'talk', $1, now() + interval '9 days', now() + interval '9 days 1 hour', 'Room', 20, 'published', $2) returning id`, [hostRows[1].id, bOrg]))[0];
+  await q(`update public.events set published_at = now() - interval '3 days' where id = $1`, [lateEv.id]);
+  const stamped = await q(`select published_at > now() - interval '1 minute' as fresh from public.events where id = $1`, [lateEv.id]);
+  if (!stamped[0].fresh) throw new Error('published_at must not be changed by a plain update.');
+  await q(`alter table public.events disable trigger events_stamp_published`);
+  await q(`update public.events set published_at = now() - interval '3 days' where id = $1`, [lateEv.id]);
+  await q(`alter table public.events enable trigger events_stamp_published`);
+  await q(`insert into public.registrations (event_id, user_id, status) values ($1, $2, 'approved')`, [lateEv.id, late]);
+  if ((await keysOf(late)).includes('early-bird')) throw new Error('Registering 3 days after publishing must not earn Early Bird.');
+  // Check-ins: first event, first hack, on a roll (3), explorer (3 hosts).
+  await q(`update public.registrations set checked_in_at = now() - interval '3 minutes' where event_id = $1 and user_id = $2`, [hackB.id, bStu]);
+  let k = await keysOf(bStu);
+  if (!k.includes('first-event') || !k.includes('first-hack') || k.includes('on-a-roll')) throw new Error(`First check-in badges wrong: ${k}`);
+  await q(`update public.registrations set checked_in_at = now() - interval '2 minutes' where event_id = $1 and user_id = $2`, [talkB.id, bStu]);
+  await q(`update public.registrations set checked_in_at = now() - interval '1 minute' where event_id = $1 and user_id = $2`, [socialB.id, bStu]);
+  k = await keysOf(bStu);
+  if (!k.includes('on-a-roll') || !k.includes('explorer')) throw new Error(`Three check-ins at three hosts should earn On a Roll and Explorer: ${k}`);
+  // Teams, submission before the deadline, published podium result.
+  const bTeam = await as(bStu, () => q(`select public.create_team($1, 'Badge Builders', 'An idea', array['Design']) as id`, [hackB.id]));
+  if (!(await keysOf(bStu)).includes('team-player')) throw new Error('Creating a team should earn Team Player.');
+  await q(`insert into public.team_submissions (event_id, team_id, title, tagline, status, submitted_at) values ($1, $2, 'Badge app', 'It awards badges', 'submitted', now())`, [hackB.id, bTeam[0].id]);
+  if (!(await keysOf(bStu)).includes('shipped-it')) throw new Error('Submitting before the deadline should earn Shipped It.');
+  await as(bOrg, () => q(`select public.set_team_result($1, $2, null, 'winner', 2)`, [hackB.id, bTeam[0].id]));
+  if ((await keysOf(bStu)).includes('podium')) throw new Error('Podium must wait until results are published.');
+  await q(`update public.events set results_published_at = now() where id = $1`, [hackB.id]);
+  if (!(await keysOf(bStu)).includes('podium')) throw new Error('A published 2nd place should earn Podium.');
+  // Helping Hand: judge role on an event.
+  await q(`insert into public.members (user_id, role, event_id, created_by) values ($1, 'judge', $2, $3)`, [bPeer, hackB.id, bOrg]);
+  if (!(await keysOf(bPeer)).includes('helping-hand')) throw new Error('A judge role should earn Helping Hand.');
+  // Organiser awards: never to yourself, never by a student, only Secure by Design / Bug Hunter.
+  await q(`insert into public.registrations (event_id, user_id, status) values ($1, $2, 'approved') on conflict do nothing`, [hackB.id, bOrg]);
+  const selfAward = await as(bOrg, () => tryq('organiser cannot award a badge to themselves (should fail)', q(`select public.award_achievement($1, $2, 'bug-hunter', '')`, [hackB.id, bOrg])));
+  if (selfAward) throw new Error('Self-awarding a badge must fail.');
+  const studentAward = await as(bPeer, () => tryq('student cannot award badges (should fail)', q(`select public.award_achievement($1, $2, 'bug-hunter', '')`, [hackB.id, bStu])));
+  if (studentAward) throw new Error('Students must not award badges.');
+  const autoAward = await as(bOrg, () => tryq('organiser cannot hand out automatic badges (should fail)', q(`select public.award_achievement($1, $2, 'podium', '')`, [hackB.id, bPeer])));
+  if (autoAward) throw new Error('Automatic badges must not be awardable.');
+  const directInsert = await as(bStu, () => tryq('student cannot insert badges directly (should fail)', q(`insert into public.user_achievements (user_id, badge_key) values (auth.uid(), 'bug-hunter')`)));
+  if (directInsert) throw new Error('Direct inserts into user_achievements must be refused.');
+  const awarded = await as(bOrg, () => q(`select public.award_achievement($1, $2, 'bug-hunter', 'Reported an auth bypass responsibly') as r`, [hackB.id, bStu]));
+  if (awarded[0].r !== 'awarded' || !(await keysOf(bStu)).includes('bug-hunter')) throw new Error('Organiser award failed.');
+  const awards = await as(bOrg, () => q(`select * from public.event_achievement_awards($1)`, [hackB.id]));
+  if (awards.length !== 1 || awards[0].team_name !== 'Badge Builders') throw new Error(`Award list wrong: ${JSON.stringify(awards)}`);
+  await as(bOrg, () => q(`select public.revoke_achievement($1, $2, 'bug-hunter')`, [hackB.id, bStu]));
+  if ((await keysOf(bStu)).includes('bug-hunter')) throw new Error('Revoking should remove the badge.');
+  await as(bOrg, () => q(`select public.award_achievement($1, $2, 'secure-by-design', '')`, [hackB.id, bStu]));
+  // Privacy: no direct reads, and public lists only show badges of people who opted in to them.
+  const directRead = await as(bPeer, () => tryq('students cannot read the badge table directly (should fail)', q(`select * from public.user_achievements`)));
+  if (directRead) throw new Error('Direct reads of user_achievements must be refused.');
+  const dirHidden = await as(bPeer, () => q(`select * from public.event_networking_directory($1)`, [hackB.id]));
+  if (dirHidden.some((r) => r.full_name === 'Bea Badge')) throw new Error('Unlisted people must not appear in the directory.');
+  const season = [new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10)];
+  const lbHidden = await as(null, () => q(`select * from public.season_leaderboard($1, $2)`, season));
+  if (lbHidden.some((r) => r.full_name === 'Bea Badge')) throw new Error('Unlisted people must not appear on the leaderboard.');
+  await q(`update public.profiles set networking_opt_in = true, leaderboard_opt_in = true where id = $1`, [bStu]);
+  const dirShown = (await as(bPeer, () => q(`select * from public.event_networking_directory($1)`, [hackB.id]))).find((r) => r.full_name === 'Bea Badge');
+  if (!dirShown || dirShown.badges.length !== 3 || dirShown.badges[0] !== 'secure-by-design') throw new Error(`Listed people show up to 3 badges, rarest first: ${JSON.stringify(dirShown)}`);
+  const lbShown = (await as(null, () => q(`select * from public.season_leaderboard($1, $2)`, season))).find((r) => r.full_name === 'Bea Badge');
+  if (!lbShown || lbShown.badges.length !== 3) throw new Error(`Leaderboard should show 3 badges for an opted-in person: ${JSON.stringify(lbShown)}`);
+  // Seen flag for the unlock card.
+  const unseen = (await as(bStu, () => q(`select badge_key from public.my_achievements() where not seen`))).length;
+  await as(bStu, () => q(`select public.mark_achievements_seen($1::text[])`, [['podium', 'secure-by-design']]));
+  const unseenAfter = (await as(bStu, () => q(`select badge_key from public.my_achievements() where not seen`))).length;
+  if (unseenAfter !== unseen - 2) throw new Error('Marking badges as seen should clear exactly those.');
+  console.log('  ok   achievement badges: automatic grants, organiser awards, no self-awarding, privacy and seen flags');
+}

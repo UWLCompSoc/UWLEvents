@@ -8,6 +8,7 @@
 	import type { Host, Registration, UwlEvent, PassportEvent } from '$lib/types';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import OpenBadgesList from '$lib/components/OpenBadgesList.svelte';
+	import BadgesPanel from '$lib/components/BadgesPanel.svelte';
 	import { platformName } from '$lib/siteConfig';
 
 	let full_name = $state('');
@@ -191,6 +192,8 @@
 				</p>
 			</div>
 		</div>
+
+		<BadgesPanel />
 
 		<div class="dash">
 			<form class="card c7 stack" onsubmit={save}>

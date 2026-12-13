@@ -1,5 +1,6 @@
 import { badgeWorkerBase, supabase } from './supabase';
 import type {
+	Achievement, AchievementAward, AwardCandidate,
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
 	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
@@ -655,4 +656,24 @@ export async function proposalsToReview(): Promise<ReviewProposal[]> {
 }
 export async function decideProposal(id: string, status: 'new' | 'accepted' | 'declined', note: string, eventId: string | null = null) {
 	must(await supabase.rpc('decide_event_proposal', { p_id: id, p_status: status, p_note: note, p_event: eventId }));
+}
+
+// ---------- achievement badges ----------
+export async function myAchievements(): Promise<Achievement[]> {
+	return must(await supabase.rpc('my_achievements')) as Achievement[];
+}
+export async function markAchievementsSeen(keys: string[]) {
+	if (keys.length) must(await supabase.rpc('mark_achievements_seen', { p_keys: keys }));
+}
+export async function awardAchievement(eventId: string, userId: string, badge: string, note: string): Promise<'awarded' | 'already'> {
+	return must(await supabase.rpc('award_achievement', { p_event: eventId, p_user: userId, p_badge: badge, p_note: note })) as 'awarded' | 'already';
+}
+export async function revokeAchievement(eventId: string, userId: string, badge: string) {
+	must(await supabase.rpc('revoke_achievement', { p_event: eventId, p_user: userId, p_badge: badge }));
+}
+export async function eventAchievementAwards(eventId: string): Promise<AchievementAward[]> {
+	return must(await supabase.rpc('event_achievement_awards', { p_event: eventId })) as AchievementAward[];
+}
+export async function eventAwardCandidates(eventId: string): Promise<AwardCandidate[]> {
+	return must(await supabase.rpc('event_award_candidates', { p_event: eventId })) as AwardCandidate[];
 }

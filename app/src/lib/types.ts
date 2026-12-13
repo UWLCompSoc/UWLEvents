@@ -459,7 +459,7 @@ export interface PublicLiveAnnouncement {
 	created_at: string;
 }
 
-export interface NetworkingPerson { full_name: string; university: string; course: string; year_of_study: string; skills: string[] }
+export interface NetworkingPerson { full_name: string; university: string; course: string; year_of_study: string; skills: string[]; badges?: string[] }
 export interface CareerBooth { id: string; company_name: string; contact_name: string; description: string; meeting_slots: string[]; capacity_per_slot: number }
 export interface CareerMeeting { id: string; booth_id: string; company_name: string; starts_at: string; note: string; status: 'pending' | 'accepted' | 'declined' | 'cancelled' }
 export interface ManagedCareerMeeting extends CareerMeeting { attendee_name: string; attendee_university: string }
@@ -467,7 +467,12 @@ export interface PassportEvent { event_id: string; event_title: string; event_ty
 export interface EventFeedback { rating: number; comment: string }
 export interface ManagedFeedback extends EventFeedback { created_at: string }
 export interface EventRecap { event_id: string; slug: string; title: string; summary: string; body: string; starts_at: string; ends_at: string; venue: string; mode: EventMode; skills: string[]; checked_in: number; feedback_count: number; average_rating: number | null; published_at: string }
-export interface SeasonLeader { rank: number; full_name: string; university: string; events_attended: number; skills_practised: number; points: number }
+export interface SeasonLeader { rank: number; full_name: string; university: string; events_attended: number; skills_practised: number; points: number; badges?: string[] }
+
+// Achievement badges (36_achievements.sql)
+export interface Achievement { badge_key: string; earned_at: string; event_id: string | null; event_title: string | null; note: string; seen: boolean }
+export interface AwardCandidate { user_id: string; full_name: string; team_name: string | null }
+export interface AchievementAward { user_id: string; full_name: string; team_name: string | null; badge_key: string; note: string; earned_at: string; awarded_by_name: string }
 export interface PublicPassport { full_name: string; university: string; course: string; event_records: { title: string; slug: string; type: EventType; starts_at: string; checked_in_at: string; skills: string[] }[]; skills: string[] }
 export interface OpenBadgeRow { id: string; event_id: string; event_title: string; issued_at: string; revoked_at: string | null }
 export interface ManagedOpenBadge { id: string; recipient_name: string; issued_at: string; revoked_at: string | null }
