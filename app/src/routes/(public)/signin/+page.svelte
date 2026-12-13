@@ -4,7 +4,8 @@
 	import { auth } from '$lib/auth.svelte';
 	import { enabledProviders, errText, supabase } from '$lib/supabase';
 	import type { Provider } from '@supabase/supabase-js';
-	import { platformName } from '$lib/siteConfig';
+	import { platformName, authEmailFrom } from '$lib/siteConfig';
+	import { onDestroy } from 'svelte';
 
 	const next = (() => {
 		const n = page.url.searchParams.get('next') ?? '/';
@@ -19,6 +20,17 @@
 	let code = $state('');
 	let busy = $state(false);
 	let error = $state('');
+	// Seconds until "Resend link" is offered, so people don't hit the email rate limit.
+	let wait = $state(0);
+	let timer: ReturnType<typeof setInterval> | undefined;
+	function startWait() {
+		wait = 60;
+		clearInterval(timer);
+		timer = setInterval(() => { wait -= 1; if (wait <= 0) clearInterval(timer); }, 1000);
+	}
+	onDestroy(() => clearInterval(timer));
+	const uniAddress = $derived(/@([a-z0-9-]+\.)*uwl\.ac\.uk$/i.test(email.trim()));
+	const altProvider = $derived(oauthAlt());
 
 	$effect(() => { if (auth.ready && auth.user) goto(next, { replaceState: true }); });
 
@@ -50,14 +62,20 @@
 		if (err) error = /expired|invalid/i.test(err.message) ? 'That code is wrong or has expired. Check the latest email, or send a new one.' : errText(err);
 	}
 
-	async function magic(e: SubmitEvent) {
-		e.preventDefault();
+	async function magic(e?: SubmitEvent) {
+		e?.preventDefault();
 		error = '';
 		busy = true;
 		const { error: err } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo } });
 		busy = false;
 		if (err) error = /rate limit/i.test(err.message) ? 'Too many sign-in emails were sent just now. Wait a few minutes, or use another option.' : errText(err);
-		else sent = true;
+		else { sent = true; startWait(); }
+	}
+
+	// The quickest alternative when an email is slow: Google if it's switched on, then GitHub.
+	function oauthAlt() {
+		const list = shown ?? [];
+		return list.includes('google') ? 'google' : list.includes('github') ? 'github' : '';
 	}
 </script>
 
@@ -72,7 +90,7 @@
 
 		{#if sent}
 			<div class="notice ok" role="status">
-				<div>{#if codeMode && !email}<b>Type the code from your sign-in email.</b> Enter the address it was sent to and the code in the email.{:else}<b>Check your inbox.</b> We’ve sent an email to {email}. Open the link in it, or type the code from it below. Check your junk folder if it doesn’t arrive within a few minutes.{/if}</div>
+				<div>{#if codeMode && !email}<b>Type the code from your sign-in email.</b> Enter the address it was sent to and the code in the email.{:else}<b>Check your inbox.</b> We’ve sent an email to {email} from <span class="from">{authEmailFrom}</span>. Open the link in it, or type the code from it below. It usually arrives within a minute.{/if}</div>
 			</div>
 			<form class="stack" onsubmit={verifyCode}>
 				{#if codeMode}
@@ -87,7 +105,20 @@
 				</div>
 				<button class="btn pri block" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
 			</form>
-			<button class="btn" type="button" onclick={() => { sent = false; code = ''; }}>Use a different email or send a new one</button>
+			{#if email && !codeMode}
+				<div class="help small">
+					<p><b>Not there?</b> Look in Junk{#if uniAddress}, and in Quarantine: University mailboxes sometimes hold these emails there. Release it or mark it as not junk{/if}. Searching your mail for “{platformName}” can help.</p>
+					<div class="again">
+						{#if wait > 0}
+							<span class="muted" aria-live="off">You can resend the link in {wait} s</span>
+						{:else}
+							<button class="linkbtn" type="button" disabled={busy} onclick={() => magic()}>Resend link</button>
+						{/if}
+						{#if altProvider}<button class="linkbtn" type="button" disabled={busy} onclick={() => withProvider(altProvider)}>Sign in with {LABEL[altProvider]} instead</button>{/if}
+					</div>
+				</div>
+			{/if}
+			<button class="btn" type="button" onclick={() => { sent = false; code = ''; }}>Use a different email</button>
 		{:else if shown === null}
 			<div class="loading"><span class="spinner"></span> Loading sign-in options</div>
 		{:else if !providers.length}
@@ -106,6 +137,7 @@
 						<input id="email" type="email" required autocomplete="email" placeholder="you@example.com" bind:value={email} />
 					</div>
 					<button class="btn block" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
+					<p class="small muted">We’ll email you a link and a 6-digit code from {authEmailFrom}. Open the link, or type the code here. Either signs you in, and no password is needed.</p>
 				</form>
 			{/if}
 			{#if providers.includes('azure')}<p class="small muted">UWL students and staff can sign in with their University Microsoft account.</p>{/if}
@@ -116,6 +148,11 @@
 
 <style>
 	.box { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding: 32px; }
+	.from { overflow-wrap: anywhere; }
+	.help { display: flex; flex-direction: column; gap: 8px; color: var(--mute); }
+	.help p { margin: 0; }
+	.again { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+	@media (max-width: 400px) { .box { padding: 24px 18px; } }
 	.or { display: flex; align-items: center; gap: 12px; color: var(--mute); font-size: 14px; }
 	.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 </style>

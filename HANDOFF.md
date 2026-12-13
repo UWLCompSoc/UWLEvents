@@ -92,6 +92,40 @@ The owner asked to build what was left. AI features (submission check, judge bri
 
 Checks: `node newflow.mjs` in the harness runs 66 SQL checks for 32 to 35 (all pass). Type check 0 errors.
 
+### Not committed yet: UI/UX polish brief (13 Dec)
+
+All 20 items from the owner's brief are done.
+- **Home:**
+  - The timeline works in dark mode and on phones (short month names, a "Next up" line under it).
+  - The featured event comes first, and "Coming up" is hidden when it would be empty.
+  - Only kinds with upcoming events are listed; the rest get a "Suggest one" note.
+  - The hackathon blurb is new.
+  - Covers get seeded variety and a gradient.
+- **Event page:**
+  - Organiser tools strip.
+  - A facts row with start and end times (`fWhenFull`) and "UK time".
+  - Places only in the register card. The capacity bar shows only from 50% full.
+  - "Cancel my place" is a quiet link with the confirm "Cancel your place? You may lose it to the waitlist."
+  - Live Q&A shows only while the event is live; the showcase only after submissions close or results are published.
+  - The logo moved from the banner to "Hosted by". Partners show names and links.
+  - Phone order: title, facts, register card, then the rest.
+- **Nav:**
+  - At 400 px or less, Leaderboard moves into the account menu (and the footer), and the row scrolls with an edge fade if needed.
+  - The footer contact uses `contactLink` in `siteConfig.ts`: the email if set, otherwise `PUBLIC_ORGANISATION_URL`, otherwise `/partners#enquire`. The label is "Contact the {organisation} committee".
+- **PWA:**
+  - Service worker registration is production-only and can never throw.
+  - PNG icons are in `static/icons/` (192, 512, maskable 512, apple-touch 180). The manifest and the iOS meta tags were updated.
+- **Sign-in:**
+  - Explains the link and code before sending, and shows the sender (`PUBLIC_AUTH_EMAIL_FROM`, default Supabase's).
+  - Junk/Quarantine advice for uwl.ac.uk addresses.
+  - "Resend link" after a 60 s countdown, and "Sign in with Google/GitHub instead".
+- **My tickets:** a quiet cancel link with the same confirm. Empty states with one action for no tickets, no past events and no teams. Q&A and polls have friendly empty lines.
+- **Global:** `.linkbtn` (and `.linkbtn.quiet`) and `.empty.act` in `app.css`.
+- **Checks:**
+  - Full suite 57/57, including the responsive audit and the WCAG light and dark checks.
+  - Type check 0 errors; build OK.
+  - Extra axe and focus-ring scan at 360, 768 and 1280 px, light and dark: clean after fixing the quest points contrast in dark mode.
+
 ### Next steps the owner asked for ("make the UI/UX the best")
 
 1. Done (11 Dec): chip tap target, phone screenshot review, empty states, Explore cover variety, My tickets suggestions. The Studio event tabs already have scroll-edge shadows, so no change.
@@ -100,6 +134,7 @@ Checks: `node newflow.mjs` in the harness runs 66 SQL checks for 32 to 35 (all p
 ## What the owner still has to do (confirm before assuming)
 
 - **SQL:** run `27` to `35` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume.
+- **Vercel environment (optional, new):** `PUBLIC_ORGANISATION_URL` (footer contact fallback) and `PUBLIC_AUTH_EMAIL_FROM` (sender shown on sign-in, only if custom SMTP is set up).
 - **Vercel environment:** add `PUBLIC_EMAIL_DAILY_LIMIT`, set to the same number as `EMAIL_DAILY_RECIPIENT_LIMIT` in `workers/email/wrangler.toml`.
 - **Optional secret:** set `partner_enquiry_email` in `private.app_secrets` (see `supabase/README.md`).
 - **Email worker:** redeploy it, because it has new templates for results, answered questions and partner enquiries.

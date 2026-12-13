@@ -1,7 +1,7 @@
 import type { EventMode, EventStatus, EventType, MemberRole, RegStatus } from './types';
 
 export const TYPES: Record<EventType, { name: string; colour: string; blurb: string }> = {
-	hackathon: { name: 'Hackathon', colour: '#0055A3', blurb: 'Build something in a weekend, in a team' },
+	hackathon: { name: 'Hackathon', colour: '#0055A3', blurb: 'Build something in a day or two, in a team' },
 	workshop: { name: 'Workshop', colour: '#00698a', blurb: 'Hands-on sessions to learn a skill in an afternoon' },
 	bootcamp: { name: 'Bootcamp', colour: '#652E43', blurb: 'Multi-week courses with a certificate at the end' },
 	talk: { name: 'Talk & panel', colour: '#3C3C3B', blurb: 'Hear from industry leaders, alumni and researchers' },

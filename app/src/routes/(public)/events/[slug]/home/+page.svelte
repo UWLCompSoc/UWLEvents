@@ -184,7 +184,7 @@
 		tracks.length ? { id: 'tracks', label: 'Tracks and prizes' } : null,
 		hasInfo ? { id: 'information', label: 'Information' } : null,
 		role === 'attendee' && e?.max_team_size ? { id: 'team', label: 'Your project and team' } : null,
-		{ id: 'live', label: 'Live Q&A and polls' },
+		e && isLive(e) ? { id: 'live', label: 'Live Q&A and polls' } : null,
 		partners.length ? { id: 'partners', label: 'Partners' } : null,
 		faqs.length ? { id: 'faqs', label: 'Questions' } : null,
 		{ id: 'contact', label: 'Contact' }
@@ -427,7 +427,8 @@
 
 				{#if role === 'attendee'}<QuestsAndMentors {e} hasTeam={!!team} />{/if}
 
-				<div id="live" class="sec"><LiveInteractions {e} canParticipate={role === 'attendee'} /></div>
+				<!-- Live Q&A and polls only while the event is on. -->
+				{#if isLive(e)}<div id="live" class="sec"><LiveInteractions {e} canParticipate={role === 'attendee'} /></div>{/if}
 
 				<PartnerTiers {partners} />
 

@@ -46,7 +46,10 @@
 	const upcoming = $derived(events.filter((e) => Date.parse(e.starts_at) > Date.now()));
 	const featured = $derived(events.find((e) => isCompetition(e.type) && Date.parse(e.starts_at) > Date.now()));
 	const comingUp = $derived(upcoming.filter((e) => e.id !== featured?.id).slice(0, 6));
-	const counts = $derived(Object.fromEntries(TYPE_KEYS.map((k) => [k, events.filter((e) => e.type === k).length])));
+	// Kinds count upcoming events only. Kinds with nothing planned collapse into one quiet line.
+	const counts = $derived(Object.fromEntries(TYPE_KEYS.map((k) => [k, upcoming.filter((e) => e.type === k).length])));
+	const activeKinds = $derived(TYPE_KEYS.filter((k) => counts[k]));
+	const quietKinds = $derived(TYPE_KEYS.filter((k) => !counts[k]));
 
 	function search(e: SubmitEvent) {
 		e.preventDefault();
@@ -98,22 +101,6 @@
 			</section>
 		{/if}
 
-		<section class="band tight">
-			<div class="sec-h">
-				<h2>Coming up</h2>
-				<a href="/explore">See all events</a>
-			</div>
-			{#if comingUp.length}
-				<div class="grid g3 rail">
-					{#each comingUp as e (e.id)}
-						<EventCard {e} going={goingBy[e.id] ?? 0} mine={mine[e.id] ?? ''} />
-					{/each}
-				</div>
-			{:else}
-				<div class="empty">{featured ? 'The featured event is highlighted below.' : 'No events are published yet. Organisers can add them in Studio.'}</div>
-			{/if}
-		</section>
-
 		{#if featured}
 			<section class="band tight">
 				<a class="feat card" href="/events/{featured.slug}" style="--c:{typeColour(featured.type)}">
@@ -132,19 +119,43 @@
 			</section>
 		{/if}
 
+		{#if comingUp.length || !featured}
+		<section class="band tight">
+			<div class="sec-h">
+				<h2>Coming up</h2>
+				<a href="/explore">See all events</a>
+			</div>
+			{#if comingUp.length}
+				<div class="grid g3 rail">
+					{#each comingUp as e (e.id)}
+						<EventCard {e} going={goingBy[e.id] ?? 0} mine={mine[e.id] ?? ''} />
+					{/each}
+				</div>
+			{:else}
+				<div class="empty">Nothing is planned yet. <a href="/propose">Suggest an event</a> you’d like to see.</div>
+			{/if}
+		</section>
+		{/if}
+
+
+		{#if activeKinds.length}
 		<section class="band tight">
 			<div class="sec-h"><h2>Browse by kind</h2></div>
 			<div class="kinds">
-				{#each TYPE_KEYS as k}
+				{#each activeKinds as k}
 					<a href="/explore?type={k}" class="kind" style="--c:{TYPES[k].colour}">
 						<i></i>
 						<b>{TYPES[k].name}</b>
 						<span class="muted small">{TYPES[k].blurb}</span>
-						<span class="note">{counts[k] ? `${counts[k]} coming up` : 'None right now'}</span>
+						<span class="note">{counts[k]} coming up</span>
 					</a>
 				{/each}
 			</div>
+			{#if quietKinds.length}
+				<p class="quiet note">Nothing planned right now for {quietKinds.map((k) => TYPES[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}. <a href="/propose">Suggest one</a></p>
+			{/if}
 		</section>
+		{/if}
 	{/if}
 </div>
 
@@ -187,6 +198,7 @@
 	.kind:hover { border-color: var(--c); }
 	.kind i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-bottom: 6px; }
 	.kind .note { margin-top: auto; padding-top: 8px; }
+	.quiet { margin-top: 14px; }
 	@media (max-width: 760px) { .feat { grid-template-columns: 1fr; } .fc { min-height: 180px; } }
 	/* On phones "Coming up" becomes a row you swipe through, and the kinds sit two to a row, so the page stays short. */
 	@media (max-width: 640px) {

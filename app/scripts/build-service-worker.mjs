@@ -24,6 +24,7 @@ const urls = [
 	'/offline.html',
 	'/manifest.webmanifest',
 	'/brand/uwl-mark.svg',
+	'/icons/icon-192.png',
 	...immutableFiles.map((file) => `/_app/immutable/${relative(immutableDir, file).split(sep).join('/')}`)
 ].sort();
 const version = createHash('sha256').update(urls.join('\n')).digest('hex').slice(0, 12);

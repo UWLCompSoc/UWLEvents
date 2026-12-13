@@ -23,6 +23,12 @@ export function fWhen(start: string, end: string): string {
 	return `${fDate(start, { weekday: 'short', day: 'numeric' })} – ${fDate(end)}`;
 }
 
+/** Always with times: "Wed 17 Mar, 10:00–16:00" or "Wed 17 Mar, 10:00 – Thu 18 Mar, 16:00". */
+export function fWhenFull(start: string, end: string): string {
+	if (dayKey(start) === dayKey(end)) return `${fDate(start)}, ${fTime(start)}–${fTime(end)}`;
+	return `${fDate(start)}, ${fTime(start)} – ${fDate(end)}, ${fTime(end)}`;
+}
+
 export function until(start: string, end: string, now = Date.now()): string {
 	const ms = Date.parse(start) - now;
 	if (ms < 0) return Date.parse(end) < now ? 'Ended' : 'Happening now';

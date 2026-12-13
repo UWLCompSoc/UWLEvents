@@ -149,7 +149,7 @@
 	.quests > li:last-child { border-bottom: 0; }
 	.qrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 	.qrow .grow { flex: 1 1 12em; display: flex; flex-direction: column; gap: 2px; }
-	.pts { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--skyl); color: var(--blue); font-weight: 600; font-size: 14px; }
+	.pts { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--skyl); color: var(--link); font-weight: 600; font-size: 14px; }
 	.claim { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 12px; padding-left: 52px; }
 	.claim .row { grid-column: 1 / -1; }
 	.claim .field { margin: 0; }

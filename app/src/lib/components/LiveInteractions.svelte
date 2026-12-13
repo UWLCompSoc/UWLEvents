@@ -92,7 +92,7 @@
 						</li>
 					{/each}
 				</ul>
-			{:else}<p class="empty">No questions yet. Start the conversation.</p>{/if}
+			{:else}<p class="empty">No questions yet. {#if auth.user && canParticipate && open}Ask the first one above.{:else}They’ll appear here as people ask them.{/if}</p>{/if}
 		</div>
 
 		<div class="card stack">
@@ -111,7 +111,7 @@
 					</div>
 				{/each}
 				<p class="note">{poll.total_votes} {poll.total_votes === 1 ? 'vote' : 'votes'}{#if poll.status === 'open' && !canParticipate} · Confirmed attendees can vote{/if}</p>
-			{:else}<p class="empty">The organiser hasn’t started a poll.</p>{/if}
+			{:else}<p class="empty">No polls yet. When the organiser opens one, it appears here.</p>{/if}
 		</div>
 	</div>
 	{#if error}<p class="notice bad" role="alert">{error}</p>{/if}

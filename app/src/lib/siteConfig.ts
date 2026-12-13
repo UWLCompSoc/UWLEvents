@@ -8,6 +8,16 @@ export const eventScopeName = env.PUBLIC_EVENT_SCOPE_NAME || 'University of West
 export const platformName = env.PUBLIC_PLATFORM_NAME || (organisationMode === 'university' ? 'UWL Events' : 'Events at UWL');
 /** Where people send privacy requests and questions. Set PUBLIC_CONTACT_EMAIL before launch. */
 export const contactEmail = (env.PUBLIC_CONTACT_EMAIL || '').trim();
+/** Optional public page for the organisers, e.g. the society's Students' Union page. */
+export const organisationUrl = (env.PUBLIC_ORGANISATION_URL || '').trim();
+/** Footer contact link: email when set, otherwise the organisers' page, otherwise the enquiry form. */
+export const contactLink = {
+	href: contactEmail ? `mailto:${contactEmail}` : organisationUrl || '/partners#enquire',
+	label: contactEmail ? 'Contact us' : organisationMode === 'university' ? 'Contact the events team' : `Contact the ${organisationName} committee`,
+	external: !contactEmail && !!organisationUrl
+};
+/** The address sign-in emails come from, shown on the sign-in page. Supabase's own sender unless custom SMTP is set up. */
+export const authEmailFrom = (env.PUBLIC_AUTH_EMAIL_FROM || '').trim() || 'noreply@mail.app.supabase.io';
 export const brandLogoUrl = env.PUBLIC_BRAND_LOGO_URL || '';
 export const isUniversityMode = organisationMode === 'university';
 /** Keep in step with EMAIL_DAILY_RECIPIENT_LIMIT in workers/email/wrangler.toml (the sender plan's daily cap). */

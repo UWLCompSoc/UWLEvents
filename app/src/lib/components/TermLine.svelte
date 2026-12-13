@@ -78,8 +78,11 @@
 		{/if}
 	</div>
 	<div class="axis">
-		{#each data.months as m}<span style="left:{data.pos(m).toFixed(2)}%">{fDate(m, { month: 'long' })}</span>{/each}
+		{#each data.months as m}<span style="left:{data.pos(m).toFixed(2)}%"><span class="ml">{fDate(m, { month: 'long' })}</span><span class="ms">{fDate(m, { month: 'short' })}</span></span>{/each}
 	</div>
+	{#if data.next}
+		<a class="nextup-m" href="/events/{data.next.slug}"><i style="background:{typeColour(data.next.type)}"></i><span><small>Next up</small> <b>{data.next.title}</b> <span class="note">{fWhen(data.next.starts_at, data.next.ends_at)}</span></span></a>
+	{/if}
 </div>
 
 <style>
@@ -92,13 +95,17 @@
 	.key i { width: 8px; height: 8px; border-radius: 50%; }
 	.track { position: relative; height: 150px; }
 	.line { position: absolute; left: 0; right: 0; top: 40px; height: 1px; background: var(--line2); transform-origin: left; }
+	:global(:root[data-theme='dark']) .line { background: color-mix(in srgb, var(--mute) 55%, transparent); }
 	/* The label sits under the line so stacked dots above it never cover it. */
-	.today { position: absolute; top: 30px; height: 22px; width: 0; border-left: 1.5px solid var(--blue); }
+	.today { position: absolute; top: 28px; height: 26px; width: 0; border-left: 2px solid var(--link); }
 	.today span { position: absolute; top: 24px; left: 0; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: var(--link); white-space: nowrap; }
 	/* The link is a 24px touch target; the visible dot is drawn inside it. */
 	.dot { position: absolute; top: calc(40px - 12px - var(--lane) * 24px); width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; z-index: 2; transition: transform 0.15s; }
-	.dot::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--c); border: 2.5px solid var(--bg); box-shadow: 0 0 0 1px var(--c); }
-	.dot.past::after { background: var(--bg); box-shadow: 0 0 0 1px var(--line2); }
+	/* --cc is the drawn colour: the type colour, lightened in dark mode so dark blues stay visible. */
+	.dot { --cc: var(--c); }
+	:global(:root[data-theme='dark']) .dot { --cc: color-mix(in srgb, var(--c) 55%, #fff); }
+	.dot::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--cc); border: 2.5px solid var(--bg); box-shadow: 0 0 0 1.5px var(--cc); }
+	.dot.past::after { background: var(--bg); box-shadow: 0 0 0 1.5px var(--mute); }
 	.dot.next::after { inset: 3px; }
 	.dot:hover, .dot:focus-visible { transform: scale(1.25); z-index: 4; }
 	.tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 12px; border-radius: 10px; width: max-content; max-width: min(280px, 70vw); font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
@@ -113,13 +120,20 @@
 	.nextup b { font-size: 18px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.015em; line-height: 1.25; }
 	.nextup:hover b { text-decoration: underline; }
 	.axis { position: relative; height: 20px; border-top: 1px solid var(--line); }
-	.axis span { position: absolute; top: 6px; font-size: 12.5px; color: var(--mute); padding-left: 6px; border-left: 1px solid var(--line); line-height: 1; white-space: nowrap; }
+	.axis > span { position: absolute; top: 6px; font-size: 12.5px; color: var(--mute); padding-left: 6px; border-left: 1px solid var(--line); line-height: 1; white-space: nowrap; }
 	@media (prefers-reduced-motion: no-preference) {
 		.line { animation: draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 		.dot, .today, .nextup { animation: fadein 0.4s 0.6s both; }
 	}
 	@keyframes draw { from { transform: scaleX(0); } }
 	@keyframes fadein { from { opacity: 0; } }
-	@media (max-width: 900px) { .nextup { display: none; } .track { height: 72px; } }
-	@media (max-width: 600px) { .key > span { display: none; } .axis span:nth-child(even) { display: none; } }
+	.ms { display: none; }
+	.nextup-m { display: none; align-items: baseline; gap: 10px; margin-top: 18px; color: var(--ink); text-decoration: none; line-height: 1.45; }
+	.nextup-m i { flex: none; width: 10px; height: 10px; border-radius: 50%; transform: translateY(1px); }
+	:global(:root[data-theme='dark']) .nextup-m i { filter: brightness(1.6); }
+	.nextup-m small { color: var(--link); font-weight: 600; font-size: 13px; }
+	.nextup-m b { font-weight: 600; }
+	.nextup-m:hover b { text-decoration: underline; }
+	@media (max-width: 900px) { .nextup { display: none; } .nextup-m { display: flex; } .track { height: 72px; } }
+	@media (max-width: 600px) { .key > span { display: none; } .ml { display: none; } .ms { display: inline; } }
 </style>

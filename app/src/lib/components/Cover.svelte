@@ -65,7 +65,15 @@
 	<img class="cover" {src} alt="" loading="lazy" />
 {:else}
 	<svg class="cover" viewBox="0 0 400 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+		<defs>
+			<linearGradient id="cg-{id}" x1="0" y1="0" x2="1" y2="1">
+				<stop offset="0" stop-color="#fff" stop-opacity=".10" />
+				<stop offset=".55" stop-color="#fff" stop-opacity="0" />
+				<stop offset="1" stop-color="#000" stop-opacity=".22" />
+			</linearGradient>
+		</defs>
 		<rect width="400" height="240" fill={typeColour(type)} />
+		<rect width="400" height="240" fill="url(#cg-{id})" />
 		{@html art}
 	</svg>
 {/if}

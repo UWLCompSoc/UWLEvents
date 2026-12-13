@@ -211,7 +211,12 @@
 						</div>
 					{/each}
 				</div>
-			{:else}<p class="empty">No teams yet. Create the first one.</p>{/if}
+			{:else}
+				<div class="empty act">
+					<p>No teams yet, so yours could be the first.</p>
+					<button class="btn sm pri" type="button" onclick={() => document.getElementById('team-name')?.focus()}>Create a team</button>
+				</div>
+			{/if}
 			{#if myRequest?.my_request_id}<button class="btn sm" type="button" disabled={busy} onclick={() => run(() => api.withdrawTeamJoinRequest(myRequest!.my_request_id!), 'Your request was withdrawn.')}>Withdraw join request</button>{/if}
 		</div>
 	</div>

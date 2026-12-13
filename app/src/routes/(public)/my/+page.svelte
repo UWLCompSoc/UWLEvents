@@ -64,7 +64,7 @@
 	}
 
 	async function cancel(r: Row) {
-		if (!confirm(`Give up your place at ${r.event.title}?`)) return;
+		if (!confirm(r.status === 'approved' ? 'Cancel your place? You may lose it to the waitlist.' : 'Leave the waitlist for this event?')) return;
 		try {
 			await api.cancelRegistration(r.event_id);
 			rows = rows.filter((x) => x.id !== r.id);
@@ -99,9 +99,14 @@
 		</div>
 
 		{#if !list.length}
-			<div class="empty">
-				{tab === 'upcoming' ? 'Nothing booked yet.' : 'No past events yet.'}
-				<a href="/explore" style="margin-left:6px">Find an event</a>
+			<div class="empty act">
+				{#if tab === 'upcoming'}
+					<p>You haven’t booked anything yet. Every ticket is free.</p>
+					<a class="btn sm pri" href="/explore">Find an event</a>
+				{:else}
+					<p>Events you go to will show up here, with any results and certificates.</p>
+					<a class="btn sm" href="/explore">See what’s coming up</a>
+				{/if}
 			</div>
 		{:else}
 			<ul class="tix">
@@ -124,7 +129,7 @@
 								<span class="tag {r.status === 'approved' ? 'ok' : r.status === 'declined' ? 'bad' : 'warn'}">{REG_STATUS[r.status]}</span>
 								{#if r.status === 'approved'}<button class="btn sm pri" type="button" onclick={() => show(r)}>Ticket</button>{/if}
 								{#if r.status === 'approved' && isCompetition(r.event.type)}<a class="btn sm" href="/events/{r.event.slug}/home">Hackathon home</a>{/if}
-								{#if r.status !== 'declined'}<button class="btn sm ghost" type="button" onclick={() => cancel(r)}>Cancel</button>{/if}
+								{#if r.status !== 'declined'}<button class="linkbtn quiet cancel" type="button" onclick={() => cancel(r)}>{r.status === 'approved' ? 'Cancel my place' : 'Leave'}<span class="sr"> – {r.event.title}</span></button>{/if}
 							{/if}
 						</div>
 					</li>
@@ -161,6 +166,8 @@
 	.row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 	.row-h h2 { margin: 0; }
 	.s { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+	.s .cancel { margin-left: 4px; }
+	.s .cancel:hover { color: var(--bad); }
 	/* Phones: the actions get their own line under the event, with the date box's indent. */
 	@media (max-width: 640px) {
 		.tix li { gap: 12px 14px; }

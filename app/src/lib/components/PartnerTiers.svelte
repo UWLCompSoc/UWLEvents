@@ -19,14 +19,17 @@
 						{@const logo = mediaUrl(p.partner.logo_path)}
 						{@const site = safeUrl(p.partner.website)}
 						<li>
+							<!-- Each partner shows its name as well as its logo, so the row reads without recognising logos. -->
 							{#if site}
-								<a class="tile" href={site} target="_blank" rel="noopener noreferrer" title={p.partner.about || p.partner.name}>
-									{#if logo}<img src={logo} alt={p.partner.name} loading="lazy" />{:else}<span>{p.partner.name}</span>{/if}
+								<a class="item" href={site} target="_blank" rel="noopener noreferrer" title={p.partner.about || p.partner.name}>
+									<span class="tile">{#if logo}<img src={logo} alt="" loading="lazy" />{:else}<span class="nm">{p.partner.name}</span>{/if}</span>
+									{#if logo}<span class="pn">{p.partner.name}</span>{/if}
 									<span class="sr"> (opens in a new tab)</span>
 								</a>
 							{:else}
-								<div class="tile" title={p.partner.about || p.partner.name}>
-									{#if logo}<img src={logo} alt={p.partner.name} loading="lazy" />{:else}<span>{p.partner.name}</span>{/if}
+								<div class="item" title={p.partner.about || p.partner.name}>
+									<span class="tile">{#if logo}<img src={logo} alt="" loading="lazy" />{:else}<span class="nm">{p.partner.name}</span>{/if}</span>
+									{#if logo}<span class="pn">{p.partner.name}</span>{/if}
 								</div>
 							{/if}
 						</li>
@@ -47,9 +50,12 @@
 	.tile { display: grid; place-items: center; height: 76px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; text-decoration: none; transition: border-color 0.15s; }
 	.tier-headline .tile { height: 110px; }
 	.tier-community .tile, .tier-guest .tile { height: 60px; }
-	a.tile:hover { border-color: var(--line2); }
+	.item { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); }
+	a.item:hover .tile { border-color: var(--line2); }
+	a.item:hover .pn { text-decoration: underline; }
+	.pn { font-size: 13.5px; font-weight: 500; text-align: center; }
 	.tile img { max-width: 100%; max-height: 100%; object-fit: contain; }
-	.tile span:not(.sr) { color: #04223f; font-weight: 600; text-align: center; font-size: 15px; }
+	.tile .nm { color: #04223f; font-weight: 600; text-align: center; font-size: 15px; }
 	@media (max-width: 480px) {
 		ul, .tier-gold ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.tier-headline ul { grid-template-columns: 1fr; }

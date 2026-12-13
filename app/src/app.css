@@ -160,6 +160,9 @@ input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; min-hei
 .dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
 .empty { padding: 18px 20px; text-align: center; color: var(--mute); background: var(--surf); border-radius: var(--r-sm); font-size: 15px; }
+/* Empty state with one action: a friendly sentence, then a button. */
+.empty.act { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 20px; }
+.empty.act p { margin: 0; max-width: 46ch; }
 .card.tint .empty, .side .empty { background: var(--card); }
 .sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px 32px; flex-wrap: wrap; margin-bottom: 20px; }
 .sec-h h2 { font-size: clamp(22px, 2vw, 26px); }
@@ -285,3 +288,9 @@ tbody tr:hover td { background: color-mix(in srgb, var(--surf) 60%, transparent)
 	.card { padding: 18px; }
 	.card-h > .btn, .card-h > .row { width: 100%; }
 }
+
+/* A text-only button for quiet secondary actions (resend, cancel my place). */
+.linkbtn { background: none; border: 0; padding: 6px 2px; min-height: 32px; color: var(--link); font: 500 14px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkbtn:hover { text-decoration-thickness: 2px; }
+.linkbtn.quiet { color: var(--mute); }
+.linkbtn:disabled { opacity: .55; cursor: default; }

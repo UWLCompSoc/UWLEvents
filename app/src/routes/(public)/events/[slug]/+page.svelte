@@ -3,7 +3,7 @@
 	import * as api from '$lib/api';
 	import { auth, canPublishFor, displayName, refreshProfile } from '$lib/auth.svelte';
 	import { MODES, REG_STATUS, STATUS, isCompetition } from '$lib/eventTypes';
-	import { ago, fDate, fTime, fWhen, isLive, isPast, plural, download } from '$lib/format';
+	import { ago, fDate, fTime, fWhen, fWhenFull, isLive, isPast, download } from '$lib/format';
 	import { enabledProviders, errText, mediaUrl } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
 	import type { Announcement, Checkpoint, Criterion, EventPartner, PeopleChoiceTally, PublicResult, PublicSubmission, Registration, Ticket, Track, UwlEvent } from '$lib/types';
@@ -123,8 +123,13 @@
 
 	const left = $derived(e ? Math.max(0, e.capacity - taken) : 0);
 	const ended = $derived(e ? isPast(e) : false);
-	// Live Q&A and polls only appear from two hours before the start until the end, so the page stays calm the rest of the time.
-	const liveWindow = $derived(e ? !ended && Date.parse(e.starts_at) - Date.now() < 2 * 3600_000 : false);
+	// Live Q&A and polls only appear while the event is on, so the page stays calm the rest of the time.
+	const liveWindow = $derived(e ? isLive(e) : false);
+	// The project showcase opens once submissions close (or the event ends), or when results are published.
+	const showcaseOpen = $derived(!!e && (!!e.results_published_at || ended || (!!e.submission_deadline && Date.parse(e.submission_deadline) < Date.now())));
+	const isOrganiser = $derived(!!e && !!auth.user && (canPublishFor(e.host_id) || e.created_by === auth.user.id));
+	// The bar only appears once places are filling up, when it says something useful.
+	const fill = $derived(e && e.capacity ? Math.min(100, (taken / e.capacity) * 100) : 0);
 	const active = $derived(reg && reg.status !== 'cancelled' ? reg : null);
 	const competitor = $derived(!!e && isCompetition(e.type) && e.status === 'published' && active?.status === 'approved');
 	const mainCrit = $derived(crit.filter((c) => !c.track_id));
@@ -157,7 +162,7 @@
 	}
 
 	async function cancel() {
-		if (!e || !confirm('Give up your place? If the event is full, it goes to the next person on the waitlist.')) return;
+		if (!e || !confirm('Cancel your place? You may lose it to the waitlist.')) return;
 		busy = true;
 		try {
 			await api.cancelRegistration(e.id);
@@ -212,17 +217,25 @@
 		<p style="margin-top:20px"><a class="btn pri" href="/explore">Browse events</a></p>
 	</div>
 {:else}
-	{#if e.status !== 'published'}
+	{#if isOrganiser}
 		<div class="wrap" style="padding-top:20px">
-			<p class="notice warn">Preview only. This event is <b>{STATUS[e.status].toLowerCase()}</b>, so students can’t see it yet.
-				<a href="/studio/events/{e.id}">Manage in Studio</a></p>
+			<div class="orgstrip" role="region" aria-label="Organiser tools">
+				<span class="who"><b>Organiser</b> <span class="note">Only you and your team see this.{#if e.status !== 'published'} This event is <b>{STATUS[e.status].toLowerCase()}</b>, so students can’t see it yet.{/if}</span></span>
+				<span class="row">
+					<a class="btn sm" href="/studio/events/{e.id}">Manage this event</a>
+					{#if isCompetition(e.type)}<a class="btn sm ghost" href="/events/{e.slug}/home">Preview the {e.type === 'hackathon' ? 'hackathon' : 'competition'} home</a>{/if}
+				</span>
+			</div>
+		</div>
+	{:else if e.status !== 'published'}
+		<div class="wrap" style="padding-top:20px">
+			<p class="notice warn">Preview only. This event is <b>{STATUS[e.status].toLowerCase()}</b>, so students can’t see it yet.</p>
 		</div>
 	{/if}
 
 	<section class="wrap ev-hero">
 		<div class="cover">
 			<Cover id={e.id} title={e.title} type={e.type} banner={e.banner_path} />
-			{#if logo}<img class="logo" src={logo} alt="" />{/if}
 		</div>
 		<div class="head">
 			<div class="tags">
@@ -236,14 +249,15 @@
 	</section>
 
 	<div class="wrap layout">
-		<div class="main">
+		<div class="factsbox">
 			<dl class="facts top">
-				<div><dt>When</dt><dd>{fWhen(e.starts_at, e.ends_at)}</dd></div>
+				<div><dt>When</dt><dd>{fWhenFull(e.starts_at, e.ends_at)}<small> UK time</small></dd></div>
 				<div><dt>Where</dt><dd>{e.mode === 'online' ? 'Online' : e.venue}{#if e.mode === 'hybrid'}<small> and online</small>{/if}</dd></div>
-				<div><dt>Hosted by</dt><dd>{e.host?.name}{#if e.cohost}<small> with {e.cohost.name}</small>{/if}</dd></div>
-				<div><dt>Places</dt><dd>{plural(e.capacity, 'place')}<small> · {ended ? `${taken} attended or registered` : left ? `${left} left` : 'full, waitlist open'}</small></dd></div>
+				<div><dt>Hosted by</dt><dd class="host">{#if logo}<img src={logo} alt="" />{/if}<span>{e.host?.name}{#if e.cohost}<small> with {e.cohost.name}</small>{/if}</span></dd></div>
 			</dl>
 			{#if recapAvailable}<p style="margin-top:18px"><a class="btn sm" href="/recap/{e.slug}">Read the event recap ↗</a></p>{/if}
+		</div>
+		<div class="main">
 
 			{#if anns.length}
 				<section class="sec">
@@ -349,7 +363,7 @@
 
 			{#if isCompetition(e.type)}<ResultsBoard {results} />{/if}
 
-			{#if isCompetition(e.type) && showcase.length}
+			{#if isCompetition(e.type) && showcase.length && showcaseOpen}
 				<section class="sec" aria-labelledby="showcase-heading">
 						<div class="row showcase-head"><div class="grow"><h2 class="h3" id="showcase-heading">Project showcase</h2><p class="small muted">People’s choice uses quadratic voting: one vote costs 1 credit, two cost 4, three cost 9. Each confirmed attendee gets 25 credits for this event.</p></div>
 							{#if active?.status === 'approved' && creditsRemaining !== null}<span class="tag">{creditsRemaining} credits left</span>{/if}
@@ -395,7 +409,12 @@
 		<aside class="side">
 			<div class="card regcard">
 				<div class="price"><b>Free</b><span class="note">{ended ? 'This event has ended' : left ? `${left} of ${e.capacity} places left` : 'Full · waitlist open'}</span></div>
-				{#if !ended}<div class="bar"><i style="width:{Math.min(100, (taken / e.capacity) * 100)}%"></i></div>{/if}
+				{#if !ended && fill >= 50}
+					<div class="capacity">
+						<div class="bar" role="img" aria-label="{Math.round(fill)}% of places taken"><i style="width:{fill}%"></i></div>
+						<span class="note">{fill >= 100 ? 'Full' : fill >= 85 ? 'Almost full' : 'Filling up'}</span>
+					</div>
+				{/if}
 
 				{#if active}
 					<div class="mystatus">
@@ -407,9 +426,6 @@
 					</div>
 					{#if ticket?.token}<button class="btn pri block" type="button" onclick={() => (ticketOpen = true)}>Show my ticket</button>{/if}
 					{#if active.status === 'approved' && isCompetition(e.type) && e.status === 'published'}<a class="btn block" href="/events/{e.slug}/home">Go to your {e.type === 'hackathon' ? 'hackathon' : 'competition'} home</a>{/if}
-					{#if !ended && active.status !== 'declined'}
-						<button class="btn block ghost" type="button" disabled={busy} onclick={cancel}>Cancel my place</button>
-					{/if}
 				{:else if ended}
 					<p class="small muted">Registration is closed.</p>
 				{:else if e.status !== 'published'}
@@ -430,11 +446,10 @@
 					<button class="btn sm" type="button" onclick={ics}>Add to calendar</button>
 					<button class="btn sm" type="button" onclick={share}>Share</button>
 				</div>
+				{#if active && !ended && active.status !== 'declined'}
+					<button class="linkbtn" type="button" disabled={busy} onclick={cancel}>Cancel my place</button>
+				{/if}
 			</div>
-			{#if auth.user && (canPublishFor(e.host_id) || e.created_by === auth.user.id)}
-				<a class="btn block" href="/studio/events/{e.id}" style="margin-top:12px">Manage this event</a>
-				{#if isCompetition(e.type)}<a class="btn block ghost" href="/events/{e.slug}/home" style="margin-top:8px">Preview the {e.type === 'hackathon' ? 'hackathon' : 'competition'} home</a>{/if}
-			{/if}
 		</aside>
 	</div>
 
@@ -467,10 +482,21 @@
 <style>
 	.ev-hero { padding-top: 28px; }
 	.cover { position: relative; height: clamp(180px, 28vw, 340px); border-radius: 20px; overflow: hidden; border: 1px solid var(--line); }
-	.cover .logo { position: absolute; left: 20px; bottom: 20px; width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 14px; padding: 8px; border: 1px solid var(--line); }
+	.orgstrip { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--r); background: var(--surf); border: 1px solid var(--line); }
+	.orgstrip .who { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; }
+	.orgstrip .row { gap: 8px; }
+	.host { display: flex; align-items: center; gap: 10px; }
+	.host img { width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 8px; padding: 3px; border: 1px solid var(--line); flex: none; }
+	.capacity { display: flex; flex-direction: column; gap: 6px; }
+	.capacity .bar { height: 8px; }
+	.linkbtn { align-self: center; background: none; border: 0; padding: 6px 4px; min-height: 32px; color: var(--mute); font: 500 14px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+	.linkbtn:hover { color: var(--bad); }
 	.head { padding: 28px 0 8px; max-width: 820px; }
 	.head .tags { margin-bottom: 14px; }
-	.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; align-items: start; padding-top: 8px; padding-bottom: clamp(40px, 6vw, 72px); }
+	.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: 'facts side' 'main side'; column-gap: 56px; align-items: start; padding-top: 8px; padding-bottom: clamp(40px, 6vw, 72px); }
+	.factsbox { grid-area: facts; margin-bottom: 28px; }
+	.main { grid-area: main; }
+	.side { grid-area: side; }
 	.main { display: flex; flex-direction: column; }
 	.facts.top { margin-top: 0; }
 	.home-cta { display: flex; align-items: center; gap: 16px; padding: 20px 22px; border-radius: var(--r-lg); background: var(--skyl); color: var(--ink); text-decoration: none; border: 1px solid transparent; transition: border-color 0.15s; }
@@ -510,8 +536,8 @@
 	.mystatus { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 	.acts { gap: 8px; }
 	@media (max-width: 900px) {
-		.layout { grid-template-columns: 1fr; gap: 24px; }
-		.side { position: static; order: -1; }
+		.layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'facts' 'side' 'main'; row-gap: 24px; }
+		.side { position: static; }
 		.agenda li, .cps li { grid-template-columns: 1fr; gap: 2px; }
 	}
 </style>

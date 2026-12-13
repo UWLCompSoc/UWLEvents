@@ -6,7 +6,7 @@
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { organisationName, eventScopeName, platformName, isUniversityMode, contactEmail } from '$lib/siteConfig';
+	import { organisationName, eventScopeName, platformName, isUniversityMode, contactLink } from '$lib/siteConfig';
 	import { badgeWorkerBase } from '$lib/supabase';
 
 	let { children }: { children: Snippet } = $props();
@@ -16,7 +16,7 @@
 	const links = [
 		{ href: '/', label: 'Home' },
 		{ href: '/explore', label: 'Explore' },
-		{ href: '/leaderboard', label: 'Leaderboard' },
+		{ href: '/leaderboard', label: 'Leaderboard', narrowHide: true },
 		{ href: '/my', label: 'My tickets' }
 	];
 	const here = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
@@ -69,6 +69,7 @@
 							<div class="who"><b>{displayName()}</b><small>{auth.user.email}</small></div>
 							<a href="/my" onclick={() => (menu = false)}>My tickets</a>
 							<a href="/profile" onclick={() => (menu = false)}>Profile</a>
+							<a class="narrow" href="/leaderboard" onclick={() => (menu = false)}>Leaderboard</a>
 							{#if hasStudio()}<a href="/studio" onclick={() => (menu = false)}>Studio</a>{/if}
 							<button type="button" onclick={out}>Sign out</button>
 						</div>
@@ -81,7 +82,7 @@
 	</div>
 	<nav class="mob" aria-label="Main">
 		{#each links as l}
-			<a href={l.href} aria-current={here(l.href) ? 'page' : undefined}>{l.label}</a>
+			<a href={l.href} class:opt={l.narrowHide} aria-current={here(l.href) ? 'page' : undefined}>{l.label}</a>
 		{/each}
 	</nav>
 </header>
@@ -97,9 +98,9 @@
 			<p class="muted small" style="margin-top:12px">Events across {eventScopeName}. Every ticket is free.{' '}{#if !isUniversityMode}This is an independent student-run platform operated by {organisationName}, not an official University service.{/if}</p>
 		</div>
 		<div class="cols">
-			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/propose">Propose an event</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}</div>
+			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/propose">Propose an event</a><a href="/leaderboard">Leaderboard</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}</div>
 			<div><b>Organisers</b><a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a><a href="/partners">Partner with us</a></div>
-			<div><b>About</b><a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a>{#if contactEmail}<a href="mailto:{contactEmail}">Contact us</a>{/if}</div>
+			<div><b>About</b><a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a><a href={contactLink.href} rel={contactLink.external ? 'noopener' : undefined}>{contactLink.label}</a></div>
 		</div>
 	</div>
 	{#if isUniversityMode}<div class="wrap small muted legal">University of West London, St Mary’s Road, Ealing, London W5 5RF</div>{/if}
@@ -124,6 +125,7 @@
 	.menu a, .menu button { text-align: left; padding: 9px 12px; border-radius: 9px; color: var(--ink); text-decoration: none; background: none; border: 0; cursor: pointer; }
 	.menu a:hover, .menu button:hover { background: var(--surf); }
 	.mob { display: none; }
+	.menu a.narrow { display: none; }
 	main { min-height: 70svh; }
 	.foot { border-top: 1px solid var(--line); margin-top: 48px; padding: 40px 0 28px; }
 	.foot .in { height: auto; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
@@ -145,8 +147,17 @@
 	@media (max-width: 760px) {
 		.name, .sep { display: none; }
 	}
-	@media (max-width: 360px) {
-		.mob a { font-size: 14.5px; padding-inline: 5px; }
+	/* Small phones: Leaderboard moves into the account menu (and stays in the footer) so
+	   the row never clips. If it still overflows, it scrolls with a fade at the edges. */
+	@media (max-width: 400px) {
+		.mob a.opt { display: none; }
+		.menu a.narrow { display: block; }
+		.mob a { font-size: 14.5px; padding-inline: 6px; }
+		.mob { background:
+			linear-gradient(90deg, var(--bg) 30%, transparent) left / 24px 100% no-repeat local,
+			linear-gradient(270deg, var(--bg) 30%, transparent) right / 24px 100% no-repeat local,
+			linear-gradient(90deg, color-mix(in srgb, var(--ink) 14%, transparent), transparent) left / 12px 100% no-repeat scroll,
+			linear-gradient(270deg, color-mix(in srgb, var(--ink) 14%, transparent), transparent) right / 12px 100% no-repeat scroll; }
 	}
 	@media (max-width: 420px) {
 		.foot .in { gap: 24px; }
