@@ -73,7 +73,7 @@
 {#if ticket.token}
 	<div class="actions">
 		<button class="btn sm pri" type="button" disabled={saving} onclick={saveImage}>{saving ? 'Preparing image…' : 'Save ticket image'}</button>
-		<span class="hint" aria-live="polite">{saved ? 'Saved to your device. Anyone with this image can use the ticket QR code.' : 'Save it to Photos or Files for offline access.'}</span>
+		<span class="hint" aria-live="polite">{saved ? 'Saved to your device. Anyone with this image can use the ticket QR code.' : 'Show this QR at the door. Save the image so it works offline.'}</span>
 	</div>
 {/if}
 

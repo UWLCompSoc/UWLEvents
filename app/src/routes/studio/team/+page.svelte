@@ -74,7 +74,7 @@
 {:else if error}
 	<p class="notice bad" role="alert">{error}</p>
 {:else}
-	<div class="dash">
+	<div class="dash team">
 		<form class="card c5 stack" onsubmit={invite}>
 			<h2 class="h3">Add someone</h2>
 			<div class="field"><label for="em">Email</label><input id="em" type="email" required bind:value={email} placeholder="name@example.com" /></div>
@@ -106,7 +106,7 @@
 					<tbody>
 						{#each rows as r (r.kind + r.id)}
 							<tr>
-								<td class="grow"><b class="who">{r.full_name || r.email}</b>{#if r.kind === 'invite'}<span class="sub">Invited {ago(r.created_at)}, not signed in yet</span>{:else if r.full_name && r.full_name !== r.email}<span class="sub">{r.email}</span>{/if}</td>
+								<td class="grow"><b class="who clip" title={r.full_name || r.email}>{r.full_name || r.email}</b>{#if r.kind === 'invite'}<span class="sub">Invited {ago(r.created_at)}, not signed in yet</span>{:else if r.full_name && r.full_name !== r.email}<span class="sub clip" title={r.email}>{r.email}</span>{/if}</td>
 								<td data-label="Role">{ROLES[r.role].name}</td>
 								<td class="small mid" data-label="Where">{r.host_name ?? r.event_title ?? 'Everything'}</td>
 								<td class="n act">{#if r.user_id !== auth.user?.id}<button class="linkbtn quiet danger" type="button" onclick={() => remove(r)}>Remove<span class="sr"> {r.full_name || r.email}</span></button>{/if}</td>
@@ -120,5 +120,8 @@
 {/if}
 
 <style>
-	.who { overflow-wrap: anywhere; }
+	/* Below 1100px the form sits above the table at full width, so the table never needs to scroll. */
+	@media (max-width: 1100px) { .team > :global(*) { grid-column: 1 / -1; } }
+	/* Names and emails never break mid-word: they're cut with an ellipsis and the full text is in the tooltip. */
+	.clip { display: block; max-width: min(100%, 38ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

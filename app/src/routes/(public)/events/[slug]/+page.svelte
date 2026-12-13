@@ -472,7 +472,6 @@
 	<Modal bind:open={ticketOpen} title="Your ticket">
 		{#if ticket}
 			<TicketPass {e} name={displayName()} {ticket} />
-			<p class="small muted" style="text-align:center;margin-top:14px">Show this at the door. A screenshot works too.</p>
 		{/if}
 	</Modal>
 {/if}
