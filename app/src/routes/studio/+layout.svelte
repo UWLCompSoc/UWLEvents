@@ -20,7 +20,6 @@
 		{ href: '/studio', label: 'Overview', show: true, exact: true },
 		{ href: '/studio/judging', label: 'My judging', show: auth.roles.some((r) => r.role === 'judge'), exact: false },
 		{ href: '/studio/events', label: 'Events', show: true, exact: false },
-		{ href: '/studio/events/new', label: 'Create an event', show: canCreateEvents(), exact: true },
 		{ href: '/studio/review', label: 'Approvals', show: isAdmin(), exact: true },
 		{ href: '/studio/proposals', label: 'Event ideas', show: isAdmin() || myHostIds().length > 0, exact: true },
 		{ href: '/studio/team', label: 'Team and roles', show: isAdmin(), exact: true },
@@ -30,12 +29,13 @@
 	const here = (href: string, exact: boolean) => {
 		const p = page.url.pathname;
 		if (exact) return p === href;
-		return p.startsWith(href) && p !== '/studio/events/new';
+		return p.startsWith(href);
 	};
 
 	// Name of the current page for the phone top bar, where the sidebar is hidden.
 	const pageName = $derived.by(() => {
 		const p = page.url.pathname;
+		if (p === '/studio/events/new') return 'Create an event';
 		if (/^\/studio\/events\/[^/]+$/.test(p) && p !== '/studio/events/new') return 'Manage event';
 		if (/^\/studio\/judging\/[^/]+$/.test(p)) return 'Judging';
 		return links.find((l) => here(l.href, l.exact))?.label ?? 'Studio';

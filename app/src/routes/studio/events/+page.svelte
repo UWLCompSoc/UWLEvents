@@ -60,7 +60,7 @@
 {:else if error}
 	<p class="notice bad" role="alert">{error}</p>
 {:else if !list.length}
-	<div class="empty">Nothing here.{#if canCreateEvents()} <a href="/studio/events/new">Create an event</a>{/if}</div>
+	<div class="empty">Nothing here.{#if canCreateEvents()} Use “Create an event” at the top to add one.{/if}</div>
 {:else}
 	<div class="tablecard">
 		<table class="dtable">

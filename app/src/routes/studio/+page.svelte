@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as api from '$lib/api';
-	import { auth, displayName, isAdmin } from '$lib/auth.svelte';
+	import { auth, canCreateEvents, displayName, isAdmin } from '$lib/auth.svelte';
 	import { STATUS } from '$lib/eventTypes';
 	import { fWhen, plural } from '$lib/format';
 	import { errText } from '$lib/supabase';
@@ -77,7 +77,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<div class="empty">No upcoming events. <a href="/studio/events/new">Create one</a></div>
+				<div class="empty">No upcoming events.{#if canCreateEvents()} Use “Create an event” at the top to add one.{/if}</div>
 			{/if}
 		</section>
 		<div class="c5 side">
@@ -94,17 +94,17 @@
 					<div class="clear"><span class="tick" aria-hidden="true">✓</span><span><b>All clear</b><small>Nothing needs you right now.</small></span></div>
 				{/if}
 			</section>
-			<section class="card">
-				<div class="card-h"><h2 class="h3">Shortcuts</h2></div>
-				<ul class="shortcuts">
-					<li><a href="/studio/events/new"><b>Create an event</b><small>Workshops, talks, hackathons and more</small></a></li>
-					<li><a href="/studio/events"><b>All your events</b><small>Registrations, check-in and updates</small></a></li>
-					{#if isAdmin()}
+			<!-- Shortcuts only shows when there's more than one: non-admins would just get "All your events". "Create an event" is in the top bar. -->
+			{#if isAdmin()}
+				<section class="card">
+					<div class="card-h"><h2 class="h3">Shortcuts</h2></div>
+					<ul class="shortcuts">
+						<li><a href="/studio/events"><b>All your events</b><small>Registrations, check-in and updates</small></a></li>
 						<li><a href="/studio/review"><b>Approvals</b><small>Events from student organisers</small></a></li>
 						<li><a href="/studio/enquiries"><b>Partner enquiries</b><small>Organisations that want to get involved</small></a></li>
-					{/if}
-				</ul>
-			</section>
+					</ul>
+				</section>
+			{/if}
 		</div>
 	</div>
 {/if}
