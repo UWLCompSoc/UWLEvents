@@ -522,4 +522,16 @@ await as(stu, () => tryq('students cannot run the purge (should fail)', q(`selec
   const unseenAfter = (await as(bStu, () => q(`select badge_key from public.my_achievements() where not seen`))).length;
   if (unseenAfter !== unseen - 2) throw new Error('Marking badges as seen should clear exactly those.');
   console.log('  ok   achievement badges: automatic grants, organiser awards, no self-awarding, privacy and seen flags');
+
+  // 37: the replay card links to the badge's event, only while that event is published
+{
+  const linked = (await as(bStu, () => q(`select badge_key, event_slug from public.my_achievements() where event_id = $1`, [hackB.id])));
+  const [{ slug }] = await q(`select slug from public.events where id = $1`, [hackB.id]);
+  if (!linked.length || linked.some((r) => r.event_slug !== slug)) throw new Error(`Badges from a published event should carry its slug: ${JSON.stringify(linked)}`);
+  await q(`update public.events set status = 'cancelled' where id = $1`, [hackB.id]);
+  const hidden = (await as(bStu, () => q(`select event_slug from public.my_achievements() where event_id = $1`, [hackB.id])));
+  if (hidden.some((r) => r.event_slug !== null)) throw new Error('A cancelled event must not be linked from a badge.');
+  await q(`update public.events set status = 'published' where id = $1`, [hackB.id]);
+  console.log('  ok   badge replay card: event link only for published events');
+}
 }

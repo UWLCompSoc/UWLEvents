@@ -470,7 +470,7 @@ export interface EventRecap { event_id: string; slug: string; title: string; sum
 export interface SeasonLeader { rank: number; full_name: string; university: string; events_attended: number; skills_practised: number; points: number; badges?: string[] }
 
 // Achievement badges (36_achievements.sql)
-export interface Achievement { badge_key: string; earned_at: string; event_id: string | null; event_title: string | null; note: string; seen: boolean }
+export interface Achievement { badge_key: string; earned_at: string; event_id: string | null; event_title: string | null; event_slug: string | null; note: string; seen: boolean }
 export interface AwardCandidate { user_id: string; full_name: string; team_name: string | null }
 export interface AchievementAward { user_id: string; full_name: string; team_name: string | null; badge_key: string; note: string; earned_at: string; awarded_by_name: string }
 export interface PublicPassport { full_name: string; university: string; course: string; event_records: { title: string; slug: string; type: EventType; starts_at: string; checked_in_at: string; skills: string[] }[]; skills: string[] }

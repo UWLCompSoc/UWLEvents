@@ -172,6 +172,11 @@ Separate from Open Badges (`17_open_badges.sql`, unchanged).
   - `Badge.svelte` (one image), `BadgesPanel.svelte` (profile "Badges", all 12, "N of 12").
   - `BadgeUnlock.svelte` in the root layout: celebrates unseen badges one at a time, then marks them seen. Reduced motion gets a fade only. Hidden on `/live`.
   - Studio: `lib/studio/AwardBadges.svelte` at the bottom of the event's Submissions tab.
+  - **Replays** (`BadgeButton.svelte` + `viewBadge()`): every badge on the profile, leaderboard and "Meet attendees" is a button that reopens the unlock card.
+    - Your own earned badges show the date, the event (linked, from `37_achievement_event_link.sql`), the organiser's note for awarded badges, and "Play again".
+    - Locked badges show "How to earn it" with no animation.
+    - Other people's badges show only the badge and rule, never the note.
+    - View-only: no writes, seen flags untouched. A new unlock on screen finishes first. Focus returns to the badge.
   - Artwork in `app/static/badges/` (12 SVGs + README).
 - **Tests:** PGlite section "36: achievement badges"; harness spec `11-badges.spec.mjs` (unlock queue, profile, award and revoke, leaderboard).
 
@@ -182,7 +187,7 @@ Separate from Open Badges (`17_open_badges.sql`, unchanged).
 
 ## What the owner still has to do (confirm before assuming)
 
-- **SQL:** run `27` to `36` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume. `36` adds achievement badges and backfills them.
+- **SQL:** run `27` to `37` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume. `36` adds achievement badges and backfills them.
 - **Badges:** decide the Founding member cut-off (default 1 Feb 2027) and change it in `private.achievement_settings` if needed.
 - **Vercel environment (optional, new):** `PUBLIC_ORGANISATION_URL` (footer contact fallback) and `PUBLIC_AUTH_EMAIL_FROM` (sender shown on sign-in, only if custom SMTP is set up).
 - **Vercel environment:** add `PUBLIC_EMAIL_DAILY_LIMIT`, set to the same number as `EMAIL_DAILY_RECIPIENT_LIMIT` in `workers/email/wrangler.toml`.

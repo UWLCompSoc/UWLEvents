@@ -3,7 +3,7 @@
 	import * as api from '$lib/api';
 	import { errText } from '$lib/supabase';
 	import type { UwlEvent, NetworkingPerson } from '$lib/types';
-	import Badge from './Badge.svelte';
+	import BadgeButton from './BadgeButton.svelte';
 	let { e }: { e: UwlEvent } = $props();
 	let people = $state<NetworkingPerson[]>([]);
 	let loading = $state(true);
@@ -19,7 +19,7 @@
 	{:else if people.length}
 		<div class="people">{#each people as person}
 			<article class="card">
-				<div class="who"><h3>{person.full_name || 'Attendee'}</h3>{#if person.badges?.length}<span class="bdg" aria-label="Badges">{#each person.badges.slice(0, 3) as k (k)}<Badge key={k} size={24} />{/each}</span>{/if}</div>
+				<div class="who"><h3>{person.full_name || 'Attendee'}</h3>{#if person.badges?.length}<span class="bdg" role="group" aria-label="Badges">{#each person.badges.slice(0, 3) as k (k)}<BadgeButton key={k} size={24} />{/each}</span>{/if}</div>
 				<p class="muted small">{[person.course, person.year_of_study, person.university].filter(Boolean).join(' · ')}</p>
 				{#if person.skills?.length}<div class="tags">{#each person.skills as skill}<span class="tag">{skill}</span>{/each}</div>{/if}
 			</article>

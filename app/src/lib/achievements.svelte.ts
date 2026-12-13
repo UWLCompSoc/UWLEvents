@@ -61,3 +61,33 @@ export function resetMine() {
 	mine.loaded = false;
 	mine.error = '';
 }
+
+/**
+ * Replaying a badge (click on any badge). View-only: never writes, never touches the seen flag.
+ * `own` cards carry the date, event and organiser note; public cards (other people) only the badge.
+ */
+export interface BadgeView {
+	key: string;
+	locked: boolean;
+	own: boolean;
+	earnedAt?: string | null;
+	eventTitle?: string | null;
+	eventSlug?: string | null;
+	note?: string;
+	trigger?: HTMLElement | null;
+}
+export const viewer = $state<{ req: BadgeView | null; n: number }>({ req: null, n: 0 });
+export function viewBadge(v: BadgeView) {
+	viewer.req = v;
+	viewer.n++;
+}
+/** The card for one of your own badges, earned or locked. */
+export function ownView(key: string, trigger: HTMLElement | null): BadgeView {
+	const a = mine.list.find((x) => x.badge_key === key);
+	if (!a) return { key, locked: true, own: true, trigger };
+	return {
+		key, locked: false, own: true, trigger,
+		earnedAt: a.earned_at, eventTitle: a.event_title, eventSlug: a.event_slug,
+		note: badge(key)?.awarded ? a.note : ''
+	};
+}

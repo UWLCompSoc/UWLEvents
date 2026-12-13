@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { BADGES, mine, refreshMine } from '$lib/achievements.svelte';
 	import { fDate } from '$lib/format';
-	import Badge from './Badge.svelte';
+	import BadgeButton from './BadgeButton.svelte';
 
 	onMount(() => { refreshMine(); });
 	const earned = $derived(new Map(mine.list.map((a) => [a.badge_key, a])));
@@ -14,7 +14,7 @@
 		<h2 class="h3" id="badges-h">Badges</h2>
 		{#if mine.loaded}<span class="tag">{earned.size} of {BADGES.length}</span>{/if}
 	</div>
-	<p class="muted small">Earn badges by taking part. They show on the leaderboard and attendee directories only if you’ve chosen to appear there.</p>
+	<p class="muted small">Earn badges by taking part. Select one to see it again. They show on the leaderboard and attendee directories only if you’ve chosen to appear there.</p>
 	{#if !mine.loaded && mine.error}
 		<p class="notice bad" role="alert">Your badges couldn’t be loaded. Reload the page to try again.</p>
 	{:else if !mine.loaded}
@@ -24,7 +24,7 @@
 			{#each BADGES as b (b.key)}
 				{@const a = earned.get(b.key)}
 				<li class:off={!a}>
-					<Badge key={b.key} size={64} locked={!a} decorative />
+					<BadgeButton key={b.key} size={64} own locked={!a} earnedAt={a?.earned_at ?? null} />
 					<b>{b.name}</b>
 					{#if a}
 						<span class="when">Earned {fDate(a.earned_at)}{#if a.event_title}{' · '}{a.event_title}{/if}</span>
