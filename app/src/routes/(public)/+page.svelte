@@ -8,6 +8,8 @@
 	import { errText } from '$lib/supabase';
 	import type { UwlEvent } from '$lib/types';
 	import TermLine from '$lib/components/TermLine.svelte';
+	import SkylineArt from '$lib/components/SkylineArt.svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import EventCard from '$lib/components/EventCard.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import { eventScopeName, platformName, isUniversityMode } from '$lib/siteConfig';
@@ -51,6 +53,8 @@
 	const activeKinds = $derived(TYPE_KEYS.filter((k) => counts[k]));
 	const quietKinds = $derived(TYPE_KEYS.filter((k) => !counts[k]));
 
+	const narrow = new MediaQuery('max-width: 760px');
+
 	function search(e: SubmitEvent) {
 		e.preventDefault();
 		goto(`/explore${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`);
@@ -59,15 +63,23 @@
 
 <svelte:head><title>{platformName}</title></svelte:head>
 
-<section class="hero wrap">
-	<p class="eyebrow">{eventScopeName}</p>
-	<h1>Learn something new.<br />Build something real.</h1>
-	<p class="lead">Discover workshops, talks, careers events and hackathons across UWL's schools, services and societies. Every ticket is free, and everything you attend counts towards your skills.</p>
-	<form class="search" role="search" onsubmit={search}>
-		<label for="q" class="sr">Search events</label>
-		<input id="q" type="search" placeholder="Search events, skills or schools" bind:value={q} />
-		<button class="btn pri" type="submit">Search</button>
-	</form>
+<section class="hero">
+	<div class="wrap hero-in">
+		<div class="hero-txt">
+			<p class="kicker">{eventScopeName}</p>
+			<h1><span>Learn something new.</span> <span>Build something real.</span></h1>
+			<p class="lead">Discover workshops, talks, careers events and hackathons across UWL's schools, services and societies. Every ticket is free, and everything you attend counts towards your skills.</p>
+		</div>
+		<form class="search" role="search" onsubmit={search}>
+			<label for="q" class="sr">Search events</label>
+			<div class="sfield">
+				<svg class="mag" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M13 13l4.25 4.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+				<input id="q" type="search" placeholder={narrow.current ? 'Search events' : 'Search events, skills or schools'} bind:value={q} />
+				<button class="btn pri" type="submit">Search</button>
+			</div>
+		</form>
+	</div>
+	<SkylineArt />
 </section>
 
 <div class="wrap">
@@ -160,11 +172,35 @@
 </div>
 
 <style>
-	.hero { padding-top: clamp(48px, 8vw, 104px); }
 	.eyebrow { color: var(--link); font-weight: 600; font-size: 14.5px; margin-bottom: 14px; }
-	.search { display: flex; gap: 8px; max-width: 560px; margin-top: 28px; }
-	.search input { flex: 1; height: 48px; font-size: 16px; }
-	.search .btn { height: 48px; }
+	/* Hero: navy-to-blue band with the prototype's skyline. Nothing here animates. */
+	.hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(180deg, #00264d 0%, #0055a3 100%); }
+	:global([data-theme='dark']) .hero { background: linear-gradient(180deg, #061a30 0%, #0a3a6e 100%); }
+	.hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: clamp(48px, 7vw, 96px); padding-bottom: clamp(150px, 16vw, 210px); }
+	.kicker { display: inline-flex; align-items: center; gap: 8px; background: #ffffff1a; border: 1px solid #ffffff33; border-radius: 99px; padding: 6px 14px; font-size: 14px; font-weight: 500; margin: 0 0 22px; color: #fff; }
+	.hero h1 { color: #fff; }
+	.hero h1 span { display: block; }
+	.hero .lead { color: #d8e6f4; font-size: clamp(17px, 1.6vw, 20px); max-width: 34em; margin-top: 20px; }
+	.search { width: 100%; max-width: 560px; }
+	.sfield { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 6px 0 16px; background: #fff; color: #121b26; border-radius: 12px; box-shadow: 0 1px 2px #00264d26, 0 14px 34px -12px #00132a80; }
+	.sfield:focus-within { outline: 3px solid #fff; outline-offset: 3px; }
+	.mag { flex: none; color: #5a6573; }
+	.sfield input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: #121b26; font-size: 16px; padding: 0 8px; box-shadow: none; outline: none; }
+	.sfield input::placeholder { color: #5a6573; opacity: 1; }
+	.sfield .btn { flex: none; height: 44px; border-radius: 9px; padding-inline: 18px; }
+	@media (min-width: 1024px) {
+		/* Bottom padding tracks the skyline's height so even its faint back layer never reaches the search. */
+		.hero-in { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: end; padding-bottom: calc(clamp(140px, 18vw, 240px) + 12px); }
+		.hero h1 { font-size: clamp(40px, 4.3vw, 60px); }
+		.hero h1 span { white-space: nowrap; }
+		.search { max-width: none; }
+	}
+	@media (max-width: 760px) {
+		.hero-in { padding-bottom: 130px; gap: 24px; }
+		.search { max-width: none; }
+		.sfield { height: 52px; padding-left: 14px; }
+		.sfield .btn { height: 40px; padding-inline: 14px; }
+	}
 	.livebox { border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--card); }
 	.live-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 16px 20px; background: var(--winel); }
 	.live-head h2 { font-size: 18px; color: var(--winet); display: inline-flex; align-items: center; gap: 10px; }

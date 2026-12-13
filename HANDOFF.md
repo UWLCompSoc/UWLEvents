@@ -180,6 +180,15 @@ Separate from Open Badges (`17_open_badges.sql`, unchanged).
   - Artwork in `app/static/badges/` (12 SVGs + README).
 - **Tests:** PGlite section "36: achievement badges"; harness spec `11-badges.spec.mjs` (unlock queue, profile, award and revoke, leaderboard).
 
+### Home hero (13 Dec)
+
+- The prototype's navy hero is back: navy-to-blue gradient (darker in dark mode), the scope name as a pill, the same H1 and intro, and one white search field with the button inside.
+- `lib/components/SkylineArt.svelte` is the prototype's `skyline()` as inline SVG. It's seeded, so it draws the same every time. The front layer uses `var(--bg)` so it blends into the page.
+- At 1024 px and up: two columns (1.5fr / 1fr), bottom-aligned, H1 kept to two lines.
+  - Bottom padding is the skyline's height + 12px rather than `clamp(150px, 16vw, 210px)`. With the smaller value, the faint back layer reached the search box from about 1440 px up.
+- At 760 px and below: stacked, 130px bottom padding, placeholder "Search events".
+- TermLine is unchanged, directly below.
+
 ### Next steps the owner asked for ("make the UI/UX the best")
 
 1. Done (11 Dec): chip tap target, phone screenshot review, empty states, Explore cover variety, My tickets suggestions. The Studio event tabs already have scroll-edge shadows, so no change.
