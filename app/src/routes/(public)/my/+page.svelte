@@ -12,7 +12,6 @@
 	import EventCard from '$lib/components/EventCard.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import TicketPass from '$lib/components/TicketPass.svelte';
-	import { savedStyle, type TicketStyle } from '$lib/ticketDesign';
 	import { platformName } from '$lib/siteConfig';
 
 	type Row = Registration & { event: UwlEvent };
@@ -71,7 +70,6 @@
 			toast('Your place is cancelled');
 		} catch (e) { toast(errText(e), true); }
 	}
-	let ticketStyle = $state<TicketStyle>(savedStyle());
 </script>
 
 <svelte:head><title>My tickets · {platformName}</title></svelte:head>
@@ -148,9 +146,9 @@
 	{/if}
 </div>
 
-<Modal bind:open title="Your ticket" wide xl={ticketStyle === 'wide'}>
+<Modal bind:open title="Your ticket">
 	{#if current}
-		<TicketPass e={current.e} name={displayName()} ticket={current.t} bind:style={ticketStyle} />
+		<TicketPass e={current.e} name={displayName()} ticket={current.t} />
 		<p class="small muted" style="text-align:center;margin-top:14px">Show the QR at the door, or save the ticket image for offline access.</p>
 	{/if}
 </Modal>

@@ -11,7 +11,7 @@
 	import { toast } from '$lib/toast.svelte';
 	import { platformName } from '$lib/siteConfig';
 	import { outcomeLabel, safeUrl } from '$lib/competition';
-	import { dayCount, savedStyle, type TicketStyle } from '$lib/ticketDesign';
+	import { dayCount } from '$lib/ticketDesign';
 	import type { Announcement, CheckpointStep, Criterion, EventPartner, EventTeam, MyTeamResult, Registration, TeamState, TeamSubmission, Ticket, Track, UwlEvent } from '$lib/types';
 	import TypeTag from '$lib/components/TypeTag.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -40,7 +40,6 @@
 	let partners = $state<EventPartner[]>([]);
 	let result = $state<MyTeamResult | null>(null);
 	let ticketOpen = $state(false);
-	let ticketStyle = $state<TicketStyle>(savedStyle());
 	let role = $state<'attendee' | 'organiser' | 'judge' | 'crew'>('attendee');
 
 	$effect(() => {
@@ -448,8 +447,8 @@
 		</div>
 	</div>
 
-	<Modal bind:open={ticketOpen} title="Your ticket" wide xl={ticketStyle === 'wide'}>
-		{#if ticket}<TicketPass {e} name={displayName()} {ticket} bind:style={ticketStyle} />{/if}
+	<Modal bind:open={ticketOpen} title="Your ticket">
+		{#if ticket}<TicketPass {e} name={displayName()} {ticket} />{/if}
 	</Modal>
 {/if}
 

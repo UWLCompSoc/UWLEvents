@@ -126,6 +126,33 @@ All 20 items from the owner's brief are done.
   - Type check 0 errors; build OK.
   - Extra axe and focus-ring scan at 360, 768 and 1280 px, light and dark: clean after fixing the quest points contrast in dark mode.
 
+### Not committed yet: layout and UX brief (13 Dec, second round)
+
+- **Tables:**
+  - Every data table uses one shared style: `<table class="dtable">` inside `.tablecard`, defined in `app.css`.
+  - Column helpers: `.grow` takes the spare width, `.n` is narrow and right-aligned, `.mid` keeps a text column readable.
+  - Root cause of the half-width tables: they used `class="stack"`, which is also the vertical layout utility (`display: grid`). Never put `.stack` on a table.
+- **Studio:**
+  - Sidebar: one inner padding (16px side + 14px items), full active pill, footer aligned with the nav.
+  - The phone top bar shows the page name.
+  - The duplicate "Create an event" in the Events header is gone.
+  - Events has an "All" tab (`?show=all`) and a check-in total under the table.
+  - The Overview KPIs say what they count. "Checked in" links to all events.
+- **Team and roles:**
+  - The email shows once.
+  - Remove is a quiet link with a confirm.
+  - The role starts as "Choose a role" and is required.
+- **Scrolling rows:** `lib/actions/scrollFade.ts` (`use:scrollFade`) fades the edge of a row that scrolls sideways. Used on Studio's event tabs and Explore's date tabs.
+- **Explore:** on phones (760 px or less), everything except search is behind a "Filters" button with a count of active filters.
+- **Leaderboard:** on phones, the rank is a badge next to the name and the three stats share one row.
+- **Ticket:**
+  - Wallet design only. The switcher and the Pass and Wide designs are removed from `TicketPass.svelte` and `ticketDesign.ts`.
+  - `ticketImage(t)` now takes just the ticket info.
+  - The old `ticket-style` localStorage key is ignored.
+- **Harness:**
+  - `08-ticket-designs.spec.mjs` now checks Wallet only and that no switcher shows.
+  - `devserver.mjs` checks in and opts in the demo hackathon attendees so the leaderboard has rows.
+
 ### Next steps the owner asked for ("make the UI/UX the best")
 
 1. Done (11 Dec): chip tap target, phone screenshot review, empty states, Explore cover variety, My tickets suggestions. The Studio event tabs already have scroll-edge shadows, so no change.

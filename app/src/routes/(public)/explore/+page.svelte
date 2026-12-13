@@ -11,6 +11,7 @@
 	import EventCard from '$lib/components/EventCard.svelte';
 	import AgendaRow from '$lib/components/AgendaRow.svelte';
 	import { platformName } from '$lib/siteConfig';
+	import { scrollFade } from '$lib/actions/scrollFade';
 
 	type When = 'upcoming' | 'week' | 'month' | 'past';
 	const sp = page.url.searchParams;
@@ -107,6 +108,10 @@
 		} catch (e) { toast(errText(e), true); }
 	}
 
+	// Phones: everything except search sits behind a "Filters" button, so events show above the fold.
+	let filtersOpen = $state(false);
+	const activeFilters = $derived([type, mode, host, when !== 'upcoming' ? when : '', following ? 'f' : ''].filter(Boolean).length);
+
 	function clear() {
 		q = ''; type = ''; mode = ''; host = ''; following = false; when = 'upcoming';
 	}
@@ -127,46 +132,54 @@
 	</div>
 
 	<div class="filters">
-		<input type="search" placeholder="Search by title, skill or school" aria-label="Search events" bind:value={q} />
-		<select aria-label="School or society" bind:value={host}>
-			<option value="">All schools and societies</option>
-			{#each ['school', 'service', 'society'] as kind}
-				<optgroup label={kind === 'school' ? 'Schools' : kind === 'service' ? 'Services' : 'Societies'}>
-					{#each hostList.filter((h) => h.kind === kind) as h}<option value={h.id}>{h.name}</option>{/each}
-				</optgroup>
-			{/each}
-		</select>
-		<select aria-label="Format" bind:value={mode}>
-			<option value="">Any format</option>
-			{#each Object.entries(MODES) as [k, v]}<option value={k}>{v}</option>{/each}
-		</select>
-	</div>
-
-	<div class="chips" role="group" aria-label="Kind of event">
-		<button class="chip" type="button" aria-pressed={type === ''} onclick={() => (type = '')}>All</button>
-		{#each TYPE_KEYS as k}
-			<button class="chip" type="button" aria-pressed={type === k} onclick={() => (type = type === k ? '' : k)}>
-				<i style="background:{TYPES[k].colour}"></i>{TYPES[k].name}
+		<div class="searchrow">
+			<input type="search" placeholder="Search by title, skill or school" aria-label="Search events" bind:value={q} />
+			<button class="btn fbtn" type="button" aria-expanded={filtersOpen} aria-controls="more-filters" onclick={() => (filtersOpen = !filtersOpen)}>
+				Filters{#if activeFilters}<span class="cnt"><span class="sr">, </span>{activeFilters}<span class="sr"> on</span></span>{/if}
 			</button>
-		{/each}
-	</div>
-
-	<div class="bar2">
-		<div class="seg" role="group" aria-label="When">
-			{#each [['upcoming', 'Upcoming'], ['week', 'Next 7 days'], ['month', 'Next 30 days'], ['past', 'Past']] as [k, v]}
-				<button type="button" aria-pressed={when === k} onclick={() => (when = k as When)}>{v}</button>
-			{/each}
 		</div>
-		{#if auth.user && follows.length}
-			<label class="check"><input type="checkbox" bind:checked={following} /> Only what I follow</label>
-		{/if}
-		<span class="grow"></span>
-		{#if host}
-			<button class="btn sm" type="button" onclick={toggleFollow}>{isFollowing ? `Following ${hostName}` : `Follow ${hostName}`}</button>
-		{/if}
-		<div class="seg" role="group" aria-label="Layout">
-			<button type="button" aria-pressed={view === 'cards'} onclick={() => (view = 'cards')}>Cards</button>
-			<button type="button" aria-pressed={view === 'list'} onclick={() => (view = 'list')}>List</button>
+		<div class="fpanel" id="more-filters" class:open={filtersOpen}>
+			<select aria-label="School or society" bind:value={host}>
+				<option value="">All schools and societies</option>
+				{#each ['school', 'service', 'society'] as kind}
+					<optgroup label={kind === 'school' ? 'Schools' : kind === 'service' ? 'Services' : 'Societies'}>
+						{#each hostList.filter((h) => h.kind === kind) as h}<option value={h.id}>{h.name}</option>{/each}
+					</optgroup>
+				{/each}
+			</select>
+			<select aria-label="Format" bind:value={mode}>
+				<option value="">Any format</option>
+				{#each Object.entries(MODES) as [k, v]}<option value={k}>{v}</option>{/each}
+			</select>
+
+			<div class="chips" role="group" aria-label="Kind of event">
+				<button class="chip" type="button" aria-pressed={type === ''} onclick={() => (type = '')}>All</button>
+				{#each TYPE_KEYS as k}
+					<button class="chip" type="button" aria-pressed={type === k} onclick={() => (type = type === k ? '' : k)}>
+						<i style="background:{TYPES[k].colour}"></i>{TYPES[k].name}
+					</button>
+				{/each}
+			</div>
+
+			<div class="bar2">
+				<div class="seg when" role="group" aria-label="When" use:scrollFade>
+					{#each [['upcoming', 'Upcoming'], ['week', 'Next 7 days'], ['month', 'Next 30 days'], ['past', 'Past']] as [k, v]}
+						<button type="button" aria-pressed={when === k} onclick={() => (when = k as When)}>{v}</button>
+					{/each}
+				</div>
+				{#if auth.user && follows.length}
+					<label class="check"><input type="checkbox" bind:checked={following} /> Only what I follow</label>
+				{/if}
+				<span class="grow"></span>
+				{#if host}
+					<button class="btn sm" type="button" onclick={toggleFollow}>{isFollowing ? `Following ${hostName}` : `Follow ${hostName}`}</button>
+				{/if}
+				<div class="seg" role="group" aria-label="Layout">
+					<button type="button" aria-pressed={view === 'cards'} onclick={() => (view = 'cards')}>Cards</button>
+					<button type="button" aria-pressed={view === 'list'} onclick={() => (view = 'list')}>List</button>
+				</div>
+			</div>
+			{#if activeFilters}<button class="linkbtn clearf" type="button" onclick={clear}>Clear filters</button>{/if}
 		</div>
 	</div>
 
@@ -200,13 +213,30 @@
 </div>
 
 <style>
-	.filters { display: grid; grid-template-columns: 2fr 1.2fr 1fr; gap: 10px; margin-bottom: 14px; }
-	.chips { margin-bottom: 14px; }
+	/* Desktop: search and the two dropdowns share a row, then the chips, then the date tabs. */
+	.filters { display: grid; grid-template-columns: 2fr 1.2fr 1fr; gap: 14px 10px; margin-bottom: 18px; }
+	.searchrow, .fpanel { display: contents; }
+	.fbtn, .clearf { display: none; }
+	.chips, .bar2 { grid-column: 1 / -1; }
 	.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-	.bar2 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+	.bar2 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+	.cnt { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 8px; border-radius: 99px; background: var(--blue); color: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+	@media (max-width: 760px) {
+		.filters { display: block; }
+		.searchrow { display: flex; gap: 8px; }
+		.searchrow input { flex: 1; min-width: 0; }
+		.fbtn { display: inline-flex; flex: none; }
+		.fpanel { display: none; }
+		.fpanel.open { display: grid; gap: 12px; margin-top: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+		.clearf { display: block; justify-self: start; }
+		/* The date tabs become a 2 × 2 grid so all four show without scrolling. */
+		.bar2 .seg.when { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+		.seg.when button { border-right: 0; }
+		.seg.when button:nth-child(odd) { border-right: 1px solid var(--line2); }
+		.seg.when button:nth-child(-n + 2) { border-bottom: 1px solid var(--line2); }
+	}
 	.count { margin-bottom: 12px; }
 	.feed-links { flex-wrap: wrap; justify-content: flex-end; }
 	.rows { border-top: 1px solid var(--line); }
 	.more { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 32px; }
-	@media (max-width: 760px) { .filters { grid-template-columns: 1fr; } }
 </style>

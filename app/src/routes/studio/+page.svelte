@@ -47,10 +47,10 @@
 	<p class="notice bad" role="alert">{error}</p>
 {:else}
 	<div class="grid g4 kpis">
-		<div class="card kpi"><span>Upcoming events</span><b>{totals.upcoming}</b></div>
-		<div class="card kpi"><span>Confirmed places</span><b>{totals.confirmed}</b></div>
-		<div class="card kpi"><span>Requests to confirm</span><b>{totals.pending}</b></div>
-		<div class="card kpi"><span>Check-ins, all time</span><b>{totals.attended}</b></div>
+		<div class="card kpi"><span>Upcoming events</span><b>{totals.upcoming}</b><small>Published</small></div>
+		<div class="card kpi"><span>Confirmed places</span><b>{totals.confirmed}</b><small>Upcoming events</small></div>
+		<div class="card kpi"><span>Requests to confirm</span><b>{totals.pending}</b><small>Upcoming events</small></div>
+		<a class="card kpi link" href="/studio/events?show=all"><span>Checked in</span><b>{totals.attended}</b><small>All {plural(evs.length, 'event')}, past and upcoming</small></a>
 	</div>
 
 	{#if toReview}

@@ -49,8 +49,8 @@
 			{#if cp}<p class="small muted">Due {fDate(cp.due_at)} at {fTime(cp.due_at)}{#if keysFor(cp).length} · Asks for {keysFor(cp).map((r) => requirementLabel(r.key).toLowerCase()).join(', ')}{/if}</p>{/if}
 			{#if !teams.length}<p class="empty">No teams yet.</p>
 			{:else}
-				<div class="scroll"><table class="stack">
-					<thead><tr><th>Team</th><th>Status</th><th>Submitted items</th></tr></thead>
+				<div class="scroll"><table class="dtable">
+					<thead><tr><th>Team</th><th>Status</th><th class="grow">Submitted items</th></tr></thead>
 					<tbody>
 						{#each cpRows as r (r.team.id)}
 							<tr>

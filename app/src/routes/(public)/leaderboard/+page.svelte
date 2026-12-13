@@ -30,8 +30,8 @@
 	{#if loading}<div class="loading"><span class="spinner"></span> Loading leaderboard</div>
 	{:else if error}<p class="notice bad" role="alert">{error}</p>
 	{:else if rows.length}
-		<div class="table-wrap"><table class="stack"><thead><tr><th scope="col">Rank</th><th scope="col">Attendee</th><th scope="col">Events</th><th scope="col">Skills</th><th scope="col">Points</th></tr></thead>
-			<tbody>{#each rows as row (`${row.rank}-${row.full_name}`)}<tr><td data-label="Rank"><b>#{row.rank}</b></td><td><b>{row.full_name}</b><small>{row.university}</small></td><td data-label="Events">{row.events_attended}</td><td data-label="Skills">{row.skills_practised}</td><td data-label="Points"><b>{row.points}</b></td></tr>{/each}</tbody></table></div>
+		<div class="tablecard lb"><table class="dtable"><thead><tr><th scope="col" class="rkc">Rank</th><th scope="col" class="grow">Attendee</th><th scope="col" class="n">Events</th><th scope="col" class="n">Skills</th><th scope="col" class="n">Points</th></tr></thead>
+			<tbody>{#each rows as row (`${row.rank}-${row.full_name}`)}<tr><td class="rkc"><b>#{row.rank}</b></td><td class="grow"><span class="nm"><span class="badge">#{row.rank}</span><b>{row.full_name}</b></span><small>{row.university}</small></td><td class="n" data-label="Events">{row.events_attended}</td><td class="n" data-label="Skills">{row.skills_practised}</td><td class="n" data-label="Points"><b>{row.points}</b></td></tr>{/each}</tbody></table></div>
 	{:else}<div class="card empty"><h2 class="h3">No one on the board yet</h2><p class="muted">Opt in from your profile after attending an event.</p><a href="/profile" class="btn sm" style="margin-top:12px">Open your profile</a></div>{/if}
 </div>
 
@@ -39,17 +39,17 @@
 	.heading { display:flex; justify-content:space-between; align-items:end; gap:24px; margin-bottom:20px; }
 	.eyebrow { color:var(--link); font-weight:600; margin-bottom:8px; }
 	.heading .field { min-width:170px; }
-	.table-wrap { overflow-x:auto; margin-top:20px; border:1px solid var(--line); border-radius:var(--r); background:var(--card); }
-	table { border-collapse:collapse; width:100%; text-align:left; }
-	th,td { padding:14px 16px; border-bottom:1px solid var(--line); white-space:nowrap; }
-	th { color:var(--mute); font-weight:500; font-size:.85rem; }
-	td:nth-child(2) { white-space:normal; }
-	td small { display:block; color:var(--mute); margin-top:3px; }
+	.lb { margin-top: 20px; }
+	@media (min-width: 641px) { .lb th, .lb td { padding-top: 14px; padding-bottom: 14px; } }
+	.lb .rkc { width: 1%; white-space: nowrap; }
+	.nm { display: inline-flex; align-items: center; gap: 8px; }
+	.badge { display: none; }
+	/* Phones: rank becomes a badge next to the name, and the three numbers share one row. */
 	@media (max-width: 640px) {
-		.table-wrap tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-		.table-wrap td:nth-child(2) { grid-column: 2 / -1; }
+		.lb .rkc { display: none; }
+		.lb tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		.badge { display: inline-grid; place-items: center; min-width: 34px; height: 26px; padding: 0 8px; border-radius: 99px; background: var(--skyl); color: var(--link); font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 	}
-	tbody tr:last-child td { border-bottom:0; }
 	.empty { margin-top:24px; }
 	@media(max-width:600px) { .heading { display:grid; } }
 </style>

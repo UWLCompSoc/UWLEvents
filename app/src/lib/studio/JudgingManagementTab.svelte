@@ -96,8 +96,8 @@
 		{/if}
 		{#if !results.length}<p class="empty">{trackSel ? 'No submitted projects have entered this challenge yet.' : 'No submitted projects to judge yet.'}</p>
 		{:else}
-			<div class="scroll"><table class="stack">
-				<thead><tr><th>Rank</th><th>Project</th><th>Team</th><th class="n">Weighted average</th><th class="n">Normalised score</th><th class="n">Scores</th></tr></thead>
+			<div class="scroll"><table class="dtable">
+				<thead><tr><th>Rank</th><th class="grow">Project</th><th>Team</th><th class="n">Weighted average</th><th class="n">Normalised score</th><th class="n">Scores</th></tr></thead>
 				<tbody>
 					{#each results as result, index (result.submission_id)}
 						<tr><td data-label="Rank">{result.normalized_score === null ? '—' : index + 1}</td><td data-label="Project"><b>{result.title}</b></td><td data-label="Team">{result.team_name}</td>

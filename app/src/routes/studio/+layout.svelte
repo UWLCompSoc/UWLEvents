@@ -32,6 +32,14 @@
 		if (exact) return p === href;
 		return p.startsWith(href) && p !== '/studio/events/new';
 	};
+
+	// Name of the current page for the phone top bar, where the sidebar is hidden.
+	const pageName = $derived.by(() => {
+		const p = page.url.pathname;
+		if (/^\/studio\/events\/[^/]+$/.test(p) && p !== '/studio/events/new') return 'Manage event';
+		if (/^\/studio\/judging\/[^/]+$/.test(p)) return 'Judging';
+		return links.find((l) => here(l.href, l.exact))?.label ?? 'Studio';
+	});
 </script>
 
 <svelte:head><title>Studio · {platformName}</title></svelte:head>
@@ -60,15 +68,16 @@
 					<Avatar name={displayName()} size="sm" />
 					<span><b>{displayName()}</b><small>{roleSummary()}</small></span>
 				</div>
-				<div class="row">
-					<button class="btn xs ghost" type="button" onclick={toggleTheme}>{theme.dark ? 'Light theme' : 'Dark theme'}</button>
-					<button class="btn xs ghost" type="button" onclick={async () => { await signOut(); goto('/'); }}>Sign out</button>
+				<div class="acts">
+					<button type="button" onclick={toggleTheme}>{theme.dark ? 'Light theme' : 'Dark theme'}</button>
+					<button type="button" onclick={async () => { await signOut(); goto('/'); }}>Sign out</button>
 				</div>
 			</div>
 		</aside>
 		<div class="body">
 			<header class="top">
 				<button class="icon-btn menu" type="button" aria-label="Menu" aria-expanded={navOpen} onclick={() => (navOpen = !navOpen)}>☰</button>
+				<span class="pname" aria-hidden="true">{pageName}</span>
 				<span class="grow"></span>
 				{#if canCreateEvents() && page.url.pathname !== '/studio/events/new'}<a class="btn sm pri" href="/studio/events/new">Create an event</a>{/if}
 			</header>
@@ -81,23 +90,28 @@
 
 <style>
 	.studio { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100svh; }
-	.side { border-right: 1px solid var(--line); background: var(--surf); padding: 20px 14px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 0; height: 100svh; overflow-y: auto; }
-	.brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); padding: 0 8px; }
+	.side { border-right: 1px solid var(--line); background: var(--surf); padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 0; height: 100svh; overflow-y: auto; }
+	.brand { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); padding: 0 14px; min-height: 46px; }
 	.brand span { display: flex; flex-direction: column; line-height: 1.2; }
 	.brand b { font-weight: 600; font-stretch: 88%; font-size: 18px; letter-spacing: -0.02em; }
 	.brand small { color: var(--mute); font-size: 12.5px; }
 	nav { display: flex; flex-direction: column; gap: 2px; }
-	nav a { padding: 9px 12px; border-radius: 9px; color: var(--mute); text-decoration: none; font-weight: 500; }
+	nav a { display: block; padding: 10px 14px; border-radius: 10px; color: var(--mute); text-decoration: none; font-weight: 500; }
 	nav a:hover { color: var(--ink); background: var(--card); }
 	nav a[aria-current='page'] { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-	.foot { margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding: 0 8px; }
-	.pub { font-size: 14px; }
+	.foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+	.pub { font-size: 14px; padding: 0 14px; }
+	.who { padding: 0 14px; }
+	.acts { display: flex; flex-direction: column; gap: 2px; }
+	.acts button { text-align: left; padding: 9px 14px; min-height: 40px; border: 0; border-radius: 10px; background: none; color: var(--mute); font: 500 14.5px var(--font); cursor: pointer; }
+	.acts button:hover { color: var(--ink); background: var(--card); }
 	.who { display: flex; gap: 10px; align-items: center; }
 	.who span { display: flex; flex-direction: column; line-height: 1.25; }
 	.who b { font-size: 14px; font-weight: 600; }
 	.who small { font-size: 12.5px; color: var(--mute); }
 	.top { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 clamp(16px, 3vw, 36px); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); z-index: 20; }
 	.menu { display: none; }
+	.pname { display: none; font-weight: 600; font-stretch: 88%; font-size: 18px; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 	.scrim { display: none; }
 	.content { padding: clamp(20px, 3vw, 36px); max-width: 1200px; }
 	@media (max-width: 900px) {
@@ -105,6 +119,7 @@
 		.side { position: fixed; inset: 0 auto 0 0; width: 270px; z-index: 40; transform: translateX(-100%); transition: transform 0.2s; box-shadow: var(--pop); }
 		.side.open { transform: none; }
 		.menu { display: inline-flex; }
+		.pname { display: block; }
 		.scrim { display: block; position: fixed; inset: 0; z-index: 39; border: 0; padding: 0; background: #0006; }
 	}
 </style>

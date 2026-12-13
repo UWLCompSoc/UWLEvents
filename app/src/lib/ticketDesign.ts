@@ -1,27 +1,9 @@
-// The three ticket designs participants can choose from, and the image each one saves as.
+// The ticket (the Wallet design) and the image it saves as.
 import qrcode from 'qrcode-generator';
 import { isCompetition, typeColour, typeName } from '$lib/eventTypes';
 import { fDate, fTime } from '$lib/format';
 import { isUniversityMode } from '$lib/siteConfig';
 import type { Ticket, UwlEvent } from '$lib/types';
-
-export type TicketStyle = 'wallet' | 'pass' | 'wide';
-export const TICKET_STYLES: { id: TicketStyle; name: string }[] = [
-	{ id: 'wallet', name: 'Wallet' },
-	{ id: 'pass', name: 'Pass' },
-	{ id: 'wide', name: 'Wide' }
-];
-const KEY = 'ticket-style';
-export function savedStyle(): TicketStyle {
-	try {
-		const v = localStorage.getItem(KEY);
-		if (v === 'wallet' || v === 'pass' || v === 'wide') return v;
-	} catch { /* private mode */ }
-	return 'pass';
-}
-export function rememberStyle(s: TicketStyle) {
-	try { localStorage.setItem(KEY, s); } catch { /* private mode */ }
-}
 
 export interface TicketField { label: string; value: string; sub: string }
 export interface TicketInfo {
@@ -191,17 +173,6 @@ function label(ctx: Ctx, text: string, x: number, y: number, colour: string, mon
 	ctx.fillStyle = colour;
 	ctx.fillText(text.toUpperCase(), x, y);
 }
-function pill(ctx: Ctx, text: string, x: number, y: number, alignRight = false) {
-	font(ctx, 13, 600, true);
-	const w = ctx.measureText(text).width + 28;
-	const left = alignRight ? x - w : x;
-	ctx.fillStyle = BURGUNDY;
-	rr(ctx, left, y, w, 28, 14);
-	ctx.fill();
-	ctx.fillStyle = '#fff';
-	ctx.fillText(text, left + 14, y + 19);
-}
-
 function drawWallet(ctx: Ctx, t: TicketInfo, W: number, H: number) {
 	ctx.fillStyle = NAVY;
 	rr(ctx, 0, 0, W, H, 22);
@@ -270,153 +241,12 @@ function drawWallet(ctx: Ctx, t: TicketInfo, W: number, H: number) {
 	punch(ctx, W / 2, 0, 34);
 }
 
-function drawPass(ctx: Ctx, t: TicketInfo, W: number, H: number) {
-	ctx.save();
-	rr(ctx, 0, 0, W, H, 24);
-	ctx.clip();
-	ctx.fillStyle = '#fff';
-	ctx.fillRect(0, 0, W, H);
-	ctx.fillStyle = NAVY;
-	ctx.fillRect(0, 0, W, 206);
-	rings(ctx, W - 20, 50, [62, 112], 'rgba(255,255,255,0.16)');
-	font(ctx, 30, 600, false, -0.5, true);
-	ctx.fillStyle = '#fff';
-	ctx.fillText(fit(ctx, t.short, 200), 28, 58);
-	pill(ctx, t.pass, W - 26, 36, true);
-	font(ctx, 13, 400, true);
-	ctx.fillStyle = '#9fb0c4';
-	ctx.fillText(fit(ctx, t.cmd, W - 56), 28, 104);
-	font(ctx, 32, 600, false, -0.6, true);
-	ctx.fillStyle = '#fff';
-	ctx.fillText(fit(ctx, t.name, W - 56), 28, 144);
-	font(ctx, 15, 400);
-	ctx.fillStyle = '#d4dde8';
-	if (t.about) ctx.fillText(fit(ctx, t.about, W - 56), 28, 176);
-	// fields
-	const fields = [t.when, t.where, t.access, t.team].filter((f): f is TicketField => !!f);
-	fields.slice(0, 4).forEach((f, i) => {
-		const x = i % 2 ? 196 : 28, y = 244 + Math.floor(i / 2) * 72;
-		label(ctx, f.label, x, y, BLUE);
-		font(ctx, 17, 600);
-		ctx.fillStyle = INK;
-		ctx.fillText(fit(ctx, f.value, 160), x, y + 26);
-		if (f.sub) { font(ctx, 13.5, 400); ctx.fillStyle = MUTE; ctx.fillText(fit(ctx, f.sub, 160), x, y + 46); }
-	});
-	const cut = 390;
-	ctx.strokeStyle = '#c4cdd8';
-	ctx.setLineDash([6, 5]);
-	ctx.lineWidth = 1.5;
-	ctx.beginPath(); ctx.moveTo(24, cut); ctx.lineTo(W - 24, cut); ctx.stroke();
-	ctx.setLineDash([]);
-	ctx.textAlign = 'center';
-	font(ctx, 17, 600);
-	ctx.fillStyle = INK;
-	ctx.fillText('Scan at the door', W / 2, cut + 46);
-	const q = 210, qx = (W - q) / 2, qy = cut + 64;
-	ctx.strokeStyle = '#c4cdd8';
-	rr(ctx, qx, qy, q, q, 14);
-	ctx.stroke();
-	qr(ctx, t.token, qx + 16, qy + 16, q - 32, NAVY);
-	font(ctx, 15, 600, true, 2);
-	ctx.fillStyle = INK;
-	ctx.fillText(t.code, W / 2, qy + q + 30);
-	if (t.checkedIn) { font(ctx, 13, 600); ctx.fillStyle = '#0b7340'; ctx.fillText('Checked in', W / 2, qy + q + 50); }
-	ctx.textAlign = 'left';
-	const foot = H - 96;
-	ctx.fillStyle = '#f0f3f7';
-	ctx.fillRect(0, foot, W, 96);
-	ctx.fillStyle = '#dfe5ec';
-	ctx.fillRect(0, foot, W, 1);
-	font(ctx, 13.5, 400);
-	ctx.fillStyle = MUTE;
-	lines(ctx, t.note, 28, foot + 28, W - 56, 20, 3);
-	ctx.restore();
-	punch(ctx, 0, cut, 12);
-	punch(ctx, W, cut, 12);
-}
+const SIZE: [number, number] = [380, 640];
 
-function drawWide(ctx: Ctx, t: TicketInfo, W: number, H: number) {
-	const L = 240, R = 740;
-	ctx.save();
-	rr(ctx, 0, 0, W, H, 24);
-	ctx.clip();
-	ctx.fillStyle = '#fff';
-	ctx.fillRect(0, 0, W, H);
-	ctx.fillStyle = NAVY;
-	ctx.fillRect(0, 0, L, H);
-	ctx.fillStyle = '#f0f3f7';
-	ctx.fillRect(R, 0, W - R, H);
-	ctx.save();
-	ctx.beginPath(); ctx.rect(0, 0, L, H); ctx.clip();
-	rings(ctx, 30, H - 20, [80, 130], 'rgba(255,255,255,0.14)');
-	ctx.restore();
-	font(ctx, 30, 600, false, -0.5, true);
-	ctx.fillStyle = '#fff';
-	lines(ctx, t.short, 28, 62, L - 50, 32, 2);
-	font(ctx, 12.5, 400, true);
-	ctx.fillStyle = '#9fb0c4';
-	ctx.fillText(fit(ctx, t.cmd, L - 50), 28, t.short.length > 12 ? 128 : 96);
-	pill(ctx, t.pass, 28, H - 96);
-	font(ctx, 15, 400);
-	ctx.fillStyle = '#e6edf5';
-	ctx.fillText(t.passNote, 28, H - 38);
-	// middle
-	const x = L + 32, w = R - L - 64;
-	label(ctx, 'Name', x, 52, BLUE);
-	font(ctx, 34, 600, false, -0.7, true);
-	ctx.fillStyle = INK;
-	ctx.fillText(fit(ctx, t.name, w), x, 92);
-	font(ctx, 15, 400);
-	ctx.fillStyle = MUTE;
-	if (t.about) ctx.fillText(fit(ctx, t.about, w), x, 120);
-	const fields = [t.when, t.where, t.team ?? t.access];
-	fields.forEach((f, i) => {
-		const fx = x + i * (w / 3);
-		label(ctx, f.label, fx, 176, BLUE);
-		font(ctx, 16, 600);
-		ctx.fillStyle = INK;
-		ctx.fillText(fit(ctx, f.value, w / 3 - 14), fx, 200);
-		if (f.sub) { font(ctx, 13, 400); ctx.fillStyle = MUTE; lines(ctx, f.sub, fx, 220, w / 3 - 14, 17, 2); }
-	});
-	ctx.fillStyle = '#dfe5ec';
-	ctx.fillRect(x, 268, w, 1);
-	font(ctx, 13.5, 400);
-	ctx.fillStyle = MUTE;
-	lines(ctx, t.note, x, 294, w, 19, 2);
-	// stub
-	ctx.strokeStyle = '#c4cdd8';
-	ctx.setLineDash([6, 5]);
-	ctx.lineWidth = 1.5;
-	ctx.beginPath(); ctx.moveTo(R, 20); ctx.lineTo(R, H - 20); ctx.stroke();
-	ctx.setLineDash([]);
-	const cx = (R + W) / 2;
-	ctx.textAlign = 'center';
-	font(ctx, 16, 600);
-	ctx.fillStyle = INK;
-	ctx.fillText('Scan at the door', cx, 62);
-	const q = 176, qx = cx - q / 2, qy = 80;
-	ctx.fillStyle = '#fff';
-	rr(ctx, qx, qy, q, q, 14);
-	ctx.fill();
-	ctx.strokeStyle = '#c4cdd8';
-	ctx.stroke();
-	qr(ctx, t.token, qx + 20, qy + 20, q - 40, NAVY);
-	font(ctx, 14, 600, true, 2);
-	ctx.fillStyle = INK;
-	ctx.fillText(t.code, cx, qy + q + 28);
-	if (t.checkedIn) { font(ctx, 13, 600); ctx.fillStyle = '#0b7340'; ctx.fillText('Checked in', cx, qy + q + 48); }
-	ctx.textAlign = 'left';
-	ctx.restore();
-	punch(ctx, R, 0, 12);
-	punch(ctx, R, H, 12);
-}
-
-const SIZES: Record<TicketStyle, [number, number]> = { wallet: [380, 640], pass: [380, 816], wide: [960, 360] };
-
-/** Draws the chosen design at three times its size and returns a PNG. */
-export async function ticketImage(style: TicketStyle, t: TicketInfo): Promise<Blob> {
+/** Draws the ticket at three times its size and returns a PNG. */
+export async function ticketImage(t: TicketInfo): Promise<Blob> {
 	await Promise.all([document.fonts.load(`600 30px ${SANS}`), document.fonts.load(`400 15px ${SANS}`)]).catch(() => {});
-	const [W, H] = SIZES[style];
+	const [W, H] = SIZE;
 	const scale = 3;
 	const canvas = document.createElement('canvas');
 	canvas.width = W * scale;
@@ -424,8 +254,6 @@ export async function ticketImage(style: TicketStyle, t: TicketInfo): Promise<Bl
 	const ctx = canvas.getContext('2d') as Ctx | null;
 	if (!ctx) throw new Error('This browser cannot create the ticket image.');
 	ctx.scale(scale, scale);
-	if (style === 'wallet') drawWallet(ctx, t, W, H);
-	else if (style === 'pass') drawPass(ctx, t, W, H);
-	else drawWide(ctx, t, W, H);
+	drawWallet(ctx, t, W, H);
 	return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not save the ticket image.'))), 'image/png'));
 }

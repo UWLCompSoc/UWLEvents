@@ -150,9 +150,9 @@
 	{#if !list.length}
 		<div class="empty">{rows.length ? 'No one matches.' : 'No registrations yet. Share the event link to get started.'}</div>
 	{:else}
-		<div class="scroll card" style="padding:0">
-			<table class="stack">
-				<thead><tr><th>Person</th><th>Course</th><th>Status</th><th>Needs</th><th>Registered</th><th class="n">Actions</th></tr></thead>
+		<div class="tablecard">
+			<table class="dtable">
+				<thead><tr><th class="grow">Person</th><th>Course</th><th>Status</th><th>Needs</th><th>Registered</th><th class="n">Actions</th></tr></thead>
 				<tbody>
 					{#each list as r (r.id)}
 						<tr>

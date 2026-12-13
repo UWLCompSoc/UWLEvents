@@ -113,8 +113,8 @@
 	{:else}
 		<section class="card stack" aria-labelledby="main-h">
 			<div><h2 class="h3" id="main-h">Main competition</h2><p class="small muted">{rankNote} Give winners a place (1st, 2nd, 3rd) if you award places.</p></div>
-			<div class="scroll"><table class="stack">
-				<thead><tr><th>Rank</th><th>Team and project</th><th class="n">Score</th><th>Outcome</th><th>Place</th></tr></thead>
+			<div class="scroll"><table class="dtable">
+				<thead><tr><th>Rank</th><th class="grow">Team and project</th><th class="n">Score</th><th>Outcome</th><th>Place</th></tr></thead>
 				<tbody>
 					{#each ranked as r, i (r.submission_id)}
 						{@const o = find(r.team_id, null)}
@@ -151,8 +151,8 @@
 				<div><h2 class="h3" id="t-{t.id}">{t.name}</h2><p class="small muted">Partner challenge{t.prize ? ` · Prize: ${t.prize}` : ''}. Only teams that entered are listed.</p></div>
 				{#if !list.length}<p class="empty">No submitted team entered this challenge.</p>
 				{:else}
-					<div class="scroll"><table class="stack">
-						<thead><tr><th>Rank</th><th>Team and project</th><th class="n">Score</th><th>Outcome</th></tr></thead>
+					<div class="scroll"><table class="dtable">
+						<thead><tr><th>Rank</th><th class="grow">Team and project</th><th class="n">Score</th><th>Outcome</th></tr></thead>
 						<tbody>
 							{#each list as r, i (r.submission_id)}
 								{@const o = find(r.team_id, t.id)}

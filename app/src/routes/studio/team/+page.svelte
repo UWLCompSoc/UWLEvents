@@ -14,7 +14,8 @@
 	let error = $state('');
 
 	let email = $state('');
-	let role = $state<MemberRole>('organiser');
+	// Empty on purpose, so nobody gets a role by accident.
+	let role = $state<MemberRole | ''>('');
 	let host = $state('');
 	let eventId = $state('');
 	let busy = $state(false);
@@ -32,13 +33,17 @@
 
 	async function invite(ev: SubmitEvent) {
 		ev.preventDefault();
+		if (!role) { toast('Choose a role', true); return; }
 		if (needsHost && !host) { toast('Choose a school, service or society', true); return; }
 		if (needsEvent && !eventId) { toast('Choose an event', true); return; }
 		busy = true;
 		try {
-			const r = await api.inviteMember(email.trim().toLowerCase(), role, needsHost ? host : null, needsEvent ? eventId : null);
+			const r = await api.inviteMember(email.trim().toLowerCase(), role as MemberRole, needsHost ? host : null, needsEvent ? eventId : null);
 			toast(r === 'added' ? 'Role added. They’ll see it next time they sign in.' : 'Invite saved. The role is applied when they first sign in with that email.');
 			email = '';
+			role = '';
+			host = '';
+			eventId = '';
 			await load();
 		} catch (x) {
 			toast(errText(x), true);
@@ -48,7 +53,7 @@
 	}
 
 	async function remove(r: TeamRow) {
-		if (!confirm(`Remove ${r.full_name || r.email} as ${ROLES[r.role].name.toLowerCase()}?`)) return;
+		if (!confirm(`Remove ${r.full_name || r.email} as ${ROLES[r.role].name.toLowerCase()}${r.host_name || r.event_title ? ` for ${r.host_name ?? r.event_title}` : ''}? They lose access straight away.`)) return;
 		try {
 			await api.removeMember(r.kind, r.id);
 			rows = rows.filter((x) => x.id !== r.id);
@@ -75,8 +80,8 @@
 			<div class="field"><label for="em">Email</label><input id="em" type="email" required bind:value={email} placeholder="name@example.com" /></div>
 			<div class="field">
 				<label for="ro">Role</label>
-				<select id="ro" bind:value={role}>{#each Object.entries(ROLES) as [k, v]}<option value={k}>{v.name}</option>{/each}</select>
-				<span class="hint">{ROLES[role].blurb}</span>
+				<select id="ro" required bind:value={role}><option value="" disabled>Choose a role</option>{#each Object.entries(ROLES) as [k, v]}<option value={k}>{v.name}</option>{/each}</select>
+				{#if role}<span class="hint">{ROLES[role].blurb}</span>{/if}
 			</div>
 			{#if needsHost}
 				<div class="field">
@@ -94,17 +99,17 @@
 			<p class="hint">If they haven’t signed in before, the role waits until they sign in with this email and confirm it.</p>
 		</form>
 
-		<div class="card c7" style="padding:0">
-			<div class="scroll">
-				<table class="stack">
-					<thead><tr><th>Person</th><th>Role</th><th>Where</th><th><span class="sr">Actions</span></th></tr></thead>
+		<div class="c7">
+			<div class="tablecard">
+				<table class="dtable">
+					<thead><tr><th class="grow">Person</th><th>Role</th><th class="mid">Where</th><th><span class="sr">Actions</span></th></tr></thead>
 					<tbody>
 						{#each rows as r (r.kind + r.id)}
 							<tr>
-								<td><b>{r.full_name || r.email}</b><br /><span class="note">{r.kind === 'invite' ? `Invited ${ago(r.created_at)}, not signed in yet` : r.email}</span></td>
+								<td class="grow"><b class="who">{r.full_name || r.email}</b>{#if r.kind === 'invite'}<span class="sub">Invited {ago(r.created_at)}, not signed in yet</span>{:else if r.full_name && r.full_name !== r.email}<span class="sub">{r.email}</span>{/if}</td>
 								<td data-label="Role">{ROLES[r.role].name}</td>
-								<td class="small" data-label="Where">{r.host_name ?? r.event_title ?? 'Everything'}</td>
-								<td class="n act">{#if r.user_id !== auth.user?.id}<button class="btn xs ghost" type="button" onclick={() => remove(r)}>Remove</button>{/if}</td>
+								<td class="small mid" data-label="Where">{r.host_name ?? r.event_title ?? 'Everything'}</td>
+								<td class="n act">{#if r.user_id !== auth.user?.id}<button class="linkbtn quiet danger" type="button" onclick={() => remove(r)}>Remove<span class="sr"> {r.full_name || r.email}</span></button>{/if}</td>
 							</tr>
 						{/each}
 					</tbody>
@@ -113,3 +118,7 @@
 		</div>
 	</div>
 {/if}
+
+<style>
+	.who { overflow-wrap: anywhere; }
+</style>
