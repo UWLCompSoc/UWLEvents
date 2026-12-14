@@ -1,8 +1,10 @@
 <script lang="ts" module>
 	// The home hero's London skyline, ported from the prototype's skyline().
 	// Seeded, so it draws the same every time. Decorative only, and nothing moves.
+	// Drawn 16:1 wide (the prototype was 6:1) so the short strip never crops the tops of the
+	// buildings: with xMidYMax slice, narrower screens just show the middle of it.
 	type R = { x: number; y: number; w: number; h: number; o?: number };
-	const W = 1440;
+	const W = 3840;
 	const H = 240;
 	let s = 11;
 	const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -39,6 +41,8 @@
 </svg>
 
 <style>
-	.skyline { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: clamp(140px, 18vw, 240px); display: block; z-index: 0; pointer-events: none; }
-	.front { fill: var(--bg); }
+	/* bottom: -1px overlaps the ground below by a pixel so no seam can show. */
+	.skyline { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: clamp(96px, 10vw, 140px); display: block; z-index: 0; pointer-events: none; }
+	/* The front row stands on the hero's ground (same colour, no seam); the page colour elsewhere. */
+	.front { fill: var(--hero-ground, var(--bg)); }
 </style>

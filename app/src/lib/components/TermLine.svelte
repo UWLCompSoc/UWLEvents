@@ -4,7 +4,8 @@
 	import { fDate, fWhen, isPast } from '$lib/format';
 	import type { EventType, UwlEvent } from '$lib/types';
 
-	let { events }: { events: UwlEvent[] } = $props();
+	// tone="dark" draws it on the home hero's navy ground; "light" (default) is the original look.
+	let { events, tone = 'light' }: { events: UwlEvent[]; tone?: 'light' | 'dark' } = $props();
 
 	const now = Date.now();
 	// Width of the track in pixels, so dots closer than one touch target (24px) stack into lanes.
@@ -46,7 +47,7 @@
 	});
 </script>
 
-<div class="term">
+<div class="term" class:dark={tone === 'dark'}>
 	<div class="term-h">
 		<h2 class="h4">This term at a glance</h2>
 		<div class="key">
@@ -134,6 +135,28 @@
 	.nextup-m small { color: var(--link); font-weight: 600; font-size: 13px; }
 	.nextup-m b { font-weight: 600; }
 	.nextup-m:hover b { text-decoration: underline; }
+	/* Dark tone: on the hero ground (--hero-ground). Every text colour is 6:1 or better on it. */
+	.term.dark { --tg: var(--hero-ground, #06223f); padding: 8px 0 0; }
+	.term.dark .term-h { margin-bottom: 20px; }
+	.term.dark .term-h h2 { color: #a9cde2; }
+	.term.dark .key { color: #c4cdd5; }
+	.term.dark .more { color: #a9cde2; }
+	.term.dark .line { background: rgb(255 255 255 / 0.25); }
+	.term.dark .today { border-left-color: #73a8c8; }
+	.term.dark .today span { color: #73a8c8; }
+	.term.dark .dot { --cc: color-mix(in srgb, var(--c) 55%, #fff); }
+	.term.dark .dot::after { border-color: var(--tg); }
+	.term.dark .dot.past::after { background: var(--tg); box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.45); }
+	.term.dark .tip { background: #fff; color: #121b26; }
+	.term.dark .nextup { color: #fff; border-left-color: rgb(255 255 255 / 0.15); }
+	.term.dark .nextup small { color: #73a8c8; }
+	.term.dark .nextup .note { color: #c4cdd5; }
+	.term.dark .axis { border-top-color: rgb(255 255 255 / 0.15); }
+	.term.dark .axis > span { color: #a9cde2; border-left-color: rgb(255 255 255 / 0.15); }
+	.term.dark .nextup-m { color: #fff; }
+	.term.dark .nextup-m small { color: #73a8c8; }
+	.term.dark .nextup-m .note { color: #c4cdd5; }
+	.term.dark .nextup-m i { filter: brightness(1.6); }
 	@media (max-width: 900px) { .nextup { display: none; } .nextup-m { display: flex; } .track { height: 72px; } }
 	@media (max-width: 600px) { .key > span { display: none; } .ml { display: none; } .ms { display: inline; } }
 </style>

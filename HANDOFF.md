@@ -187,7 +187,12 @@ Separate from Open Badges (`17_open_badges.sql`, unchanged).
 - At 1024 px and up: two columns (1.5fr / 1fr), bottom-aligned, H1 kept to two lines.
   - Bottom padding is the skyline's height + 12px rather than `clamp(150px, 16vw, 210px)`. With the smaller value, the faint back layer reached the search box from about 1440 px up.
 - At 760 px and below: stacked, 130px bottom padding, placeholder "Search events".
-- TermLine is unchanged, directly below.
+- **14 Dec, shorter hero with the timeline inside:**
+  - "This term at a glance" now sits in the hero on a navy ground (`.hero-ground`, `--hero-ground` #06223f light / #04172b dark). The skyline's front row uses the same colour, so there's no seam.
+  - Skyline height is `clamp(96px, 10vw, 140px)`, drawn 16:1 wide so the tops are never cropped. Desktop bottom padding is the skyline height + 12px; phones use 96px.
+  - At 1280×800 and 1094×850 everything from the pill to the month axis fits without scrolling.
+  - `TermLine` has `tone="dark"` for the hero. The default `light` tone is unchanged.
+  - Short screens, `(min-width: 761px) and (max-height: 820px)`: tighter top padding, H1 capped at 48px, 18px intro, 72–80px skyline, tighter timeline. The month axis ends at about 634px at 1366×650 and 1440×780, and 631px at 1280×800.
 
 ### Next steps the owner asked for ("make the UI/UX the best")
 

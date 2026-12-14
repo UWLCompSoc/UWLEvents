@@ -53,7 +53,8 @@
 	const activeKinds = $derived(TYPE_KEYS.filter((k) => counts[k]));
 	const quietKinds = $derived(TYPE_KEYS.filter((k) => !counts[k]));
 
-	const narrow = new MediaQuery('max-width: 760px');
+	// Short placeholder wherever the field is narrow: phones, and the desktop column below 1200px.
+	const narrow = new MediaQuery('(max-width: 760px), (min-width: 1024px) and (max-width: 1199px)');
 
 	function search(e: SubmitEvent) {
 		e.preventDefault();
@@ -64,6 +65,7 @@
 <svelte:head><title>{platformName}</title></svelte:head>
 
 <section class="hero">
+	<div class="hero-top">
 	<div class="wrap hero-in">
 		<div class="hero-txt">
 			<p class="kicker">{eventScopeName}</p>
@@ -80,16 +82,22 @@
 		</form>
 	</div>
 	<SkylineArt />
+	</div>
+	<div class="hero-ground">
+		<div class="wrap">
+			{#if loading}
+				<div class="loading"><span class="spinner"></span> Loading events</div>
+			{:else if error}
+				<p class="notice bad" role="alert">{error}</p>
+			{:else}
+				<TermLine {events} tone="dark" />
+			{/if}
+		</div>
+	</div>
 </section>
 
 <div class="wrap">
-	{#if loading}
-		<div class="loading"><span class="spinner"></span> Loading events</div>
-	{:else if error}
-		<p class="notice bad" role="alert">{error}</p>
-	{:else}
-		<TermLine {events} />
-
+	{#if !loading && !error}
 		{#if live.length}
 			<section class="band tight" aria-labelledby="live-h">
 				<div class="livebox">
@@ -174,9 +182,15 @@
 <style>
 	.eyebrow { color: var(--link); font-weight: 600; font-size: 14.5px; margin-bottom: 14px; }
 	/* Hero: navy-to-blue band with the prototype's skyline. Nothing here animates. */
-	.hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(180deg, #00264d 0%, #0055a3 100%); }
-	:global([data-theme='dark']) .hero { background: linear-gradient(180deg, #061a30 0%, #0a3a6e 100%); }
-	.hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: clamp(48px, 7vw, 96px); padding-bottom: clamp(150px, 16vw, 210px); }
+	/* --hero-ground is shared with SkylineArt's front row so the buildings stand on it with no seam. */
+	.hero { --hero-ground: #06223f; color: #fff; }
+	:global([data-theme='dark']) .hero { --hero-ground: #04172b; }
+	.hero-top { position: relative; overflow: hidden; background: linear-gradient(180deg, #00264d 0%, #0055a3 100%); }
+	:global([data-theme='dark']) .hero-top { background: linear-gradient(180deg, #061a30 0%, #0a3a6e 100%); }
+	.hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: clamp(32px, 4vw, 56px); padding-bottom: calc(clamp(96px, 10vw, 140px) + 12px); }
+	.hero-ground { position: relative; background: var(--hero-ground); color: #fff; padding: 4px 0 24px; --link: #a9cde2; }
+	.hero-ground .loading { color: #d8e6f4; padding: 24px 0; }
+	.hero-ground .notice { margin: 16px 0 0; background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.2); color: #fff; }
 	.kicker { display: inline-flex; align-items: center; gap: 8px; background: #ffffff1a; border: 1px solid #ffffff33; border-radius: 99px; padding: 6px 14px; font-size: 14px; font-weight: 500; margin: 0 0 22px; color: #fff; }
 	.hero h1 { color: #fff; }
 	.hero h1 span { display: block; }
@@ -189,17 +203,32 @@
 	.sfield input::placeholder { color: #5a6573; opacity: 1; }
 	.sfield .btn { flex: none; height: 44px; border-radius: 9px; padding-inline: 18px; }
 	@media (min-width: 1024px) {
-		/* Bottom padding tracks the skyline's height so even its faint back layer never reaches the search. */
-		.hero-in { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: end; padding-bottom: calc(clamp(140px, 18vw, 240px) + 12px); }
+		.hero-in { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: end; }
 		.hero h1 { font-size: clamp(40px, 4.3vw, 60px); }
 		.hero h1 span { white-space: nowrap; }
 		.search { max-width: none; }
 	}
 	@media (max-width: 760px) {
-		.hero-in { padding-bottom: 130px; gap: 24px; }
+		.hero-in { padding-bottom: 96px; gap: 24px; }
 		.search { max-width: none; }
 		.sfield { height: 52px; padding-left: 14px; }
 		.sfield .btn { height: 40px; padding-inline: 14px; }
+	}
+	/* Short screens (laptops with the browser chrome showing): keep the timeline's month axis on the first screen. */
+	@media (min-width: 761px) and (max-height: 820px) {
+		.hero-in { padding-top: clamp(20px, 2.5vw, 32px); }
+		.hero .lead { margin-top: 12px; }
+		.hero h1 { font-size: min(48px, clamp(40px, 4.3vw, 60px)); }
+		.hero-ground { padding-top: 0; }
+		.hero-ground :global(.term) { padding-top: 0; }
+		/* Beyond the four tweaks above these were needed to reach the targets (axis at or above 640px at 1366×650). */
+		.kicker { margin-bottom: 12px; }
+		.hero .lead { font-size: 18px; line-height: 1.45; }
+		.hero-in { padding-bottom: calc(clamp(72px, 6vw, 80px) + 12px); }
+		.hero-top :global(.skyline) { height: clamp(72px, 6vw, 80px); }
+		.hero-ground :global(.term-h) { margin-bottom: 10px; }
+		.hero-ground :global(.track) { height: 138px; }
+		.hero-ground :global(.nextup) { top: 70px; }
 	}
 	.livebox { border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--card); }
 	.live-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 16px 20px; background: var(--winel); }
