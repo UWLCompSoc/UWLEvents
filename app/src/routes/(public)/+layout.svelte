@@ -7,6 +7,8 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { organisationName, eventScopeName, platformName, isUniversityMode, contactLink, multiEvent } from '$lib/siteConfig';
 	import { HACKATHON } from '$lib/hackathon';
+	import { organiserMailto } from '$lib/hackathonTime';
+	const H = HACKATHON;
 	import { badgeWorkerBase } from '$lib/supabase';
 	import SkylineArt from '$lib/components/SkylineArt.svelte';
 	import * as api from '$lib/api';
@@ -35,7 +37,7 @@
 	// Footer "Next up" card: the next public event that hasn't ended. Hidden if there isn't one.
 	let nextUp = $state<UwlEvent | null>(null);
 	onMount(() => {
-		api.nextPublicEvent().then((e) => (nextUp = e)).catch(() => {});
+		if (multiEvent) api.nextPublicEvent().then((e) => (nextUp = e)).catch(() => {});
 	});
 	const year = new Date().getFullYear();
 
@@ -119,44 +121,79 @@
 	<SkylineArt variant="footer" />
 	<div class="ground">
 		<div class="wrap">
-			<div class="cta">
-				<div>
-					<h2>Got an idea for an event?</h2>
-					<p>Societies, schools and services can run it here. Every ticket is free.</p>
+			{#if multiEvent}
+				<div class="cta">
+					<div>
+						<h2>Got an idea for an event?</h2>
+						<p>Societies, schools and services can run it here. Every ticket is free.</p>
+					</div>
+					<div class="cta-b">
+						<a class="fbtn solid" href="/propose">Propose an event</a>
+						<a class="fbtn line" href="/partners">Partner with us</a>
+					</div>
 				</div>
-				<div class="cta-b">
-					<a class="fbtn solid" href="/propose">Propose an event</a>
-					<a class="fbtn line" href="/partners">Partner with us</a>
+				<div class="grid">
+					<div class="brandcol">
+						<p class="mark"><span>Events</span><span class="at">{' '}at UWL</span></p>
+						<p class="blurb">Workshops, talks, careers events and hackathons across {eventScopeName}.{#if !isUniversityMode}{' '}An independent, student-run platform, not an official University service.{/if}</p>
+						{#if nextUp}
+							<a class="next" href="/events/{nextUp.slug}">
+								<span class="nl">Next up</span>
+								<b>{nextUp.title}</b>
+								<span class="nd">{fWhen(nextUp.starts_at, nextUp.ends_at)}</span>
+							</a>
+						{/if}
+					</div>
+					<nav class="col" aria-label="Students">
+						<h2>Students</h2>
+						<a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/leaderboard">Leaderboard</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}
+					</nav>
+					<nav class="col" aria-label="Organisers">
+						<h2>Organisers</h2>
+						<a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a>
+					</nav>
+					<nav class="col" aria-label="About">
+						<h2>About</h2>
+						<a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a><a href={contactLink.href} rel={contactLink.external ? 'noopener' : undefined}>{contactLink.label}</a>
+					</nav>
 				</div>
-			</div>
-			<div class="grid">
-				<div class="brandcol">
-					<p class="mark"><span>Events</span><span class="at">{' '}at UWL</span></p>
-					<p class="blurb">Workshops, talks, careers events and hackathons across {eventScopeName}.{#if !isUniversityMode}{' '}An independent, student-run platform, not an official University service.{/if}</p>
-					{#if nextUp}
-						<a class="next" href="/events/{nextUp.slug}">
-							<span class="nl">Next up</span>
-							<b>{nextUp.title}</b>
-							<span class="nd">{fWhen(nextUp.starts_at, nextUp.ends_at)}</span>
+			{:else}
+				<div class="cta">
+					<div>
+						<h2>Want to mentor, judge or sponsor?</h2>
+						<p>Email {#each H.organisers as o, i}{#if i > 0}{i === H.organisers.length - 1 ? ' or ' : ', '}{/if}<a class="who-l" href="mailto:{o.email}?subject={encodeURIComponent(`${H.name}: mentoring, judging or sponsoring`)}">{o.name}</a>{/each}, or both at once.</p>
+					</div>
+					<div class="cta-b">
+						<a class="fbtn solid" href={organiserMailto(`${H.name}: mentoring, judging or sponsoring`)}>Email the organisers</a>
+					</div>
+				</div>
+				<div class="grid">
+					<div class="brandcol">
+						<p class="mark"><span>{H.wordmark.lead}</span><span class="at">{H.wordmark.tail}</span></p>
+						<p class="blurb">A two-day hackathon run by students, for students at UWL.{' '}An independent, student-run event, not an official University service.</p>
+						<a class="next" href="/#schedule">
+							<span class="nl">Save the date</span>
+							<b>{H.datesLabel}</b>
+							<span class="nd">{H.venue}</span>
 						</a>
-					{/if}
+					</div>
+					<nav class="col" aria-label="Hackathon">
+						<h2>Hackathon</h2>
+						<a href="/#schedule">Schedule</a><a href="/#faq">FAQ</a><a href="/my">My ticket</a><a href="/events/{H.slug}/home">Hackathon home</a>
+					</nav>
+					<nav class="col" aria-label="Organisers">
+						<h2>Organisers</h2>
+						<a href="/studio">Studio</a>
+					</nav>
+					<nav class="col" aria-label="About">
+						<h2>About</h2>
+						<a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a><a href={organiserMailto(H.name)}>Contact us</a>
+					</nav>
 				</div>
-				<nav class="col" aria-label="Students">
-					<h2>Students</h2>
-					<a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/leaderboard">Leaderboard</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}
-				</nav>
-				<nav class="col" aria-label="Organisers">
-					<h2>Organisers</h2>
-					<a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a>
-				</nav>
-				<nav class="col" aria-label="About">
-					<h2>About</h2>
-					<a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a><a href={contactLink.href} rel={contactLink.external ? 'noopener' : undefined}>{contactLink.label}</a>
-				</nav>
-			</div>
+			{/if}
 			<div class="fbar">
 				<div class="fbar-l">
-					<span>© {year} {platformName} · Built by students, for students</span>
+					<span>© {year} {multiEvent ? platformName : H.name} · Built by students, for students</span>
 					{#if isUniversityMode}<span>University of West London, St Mary’s Road, Ealing, London W5 5RF</span>{/if}
 				</div>
 				<a href="#top" onclick={toTop}>Back to top <span aria-hidden="true">↑</span></a>
@@ -197,6 +234,8 @@
 	.cta { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; padding: 28px 0; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
 	.cta h2 { font-size: clamp(22px, 2.4vw, 28px); }
 	.cta p { color: #a9cde2; margin-top: 6px; }
+	.cta .who-l { color: #fff; }
+	.cta .who-l:hover { color: #a9cde2; }
 	.cta-b { display: flex; gap: 10px; flex-wrap: wrap; }
 	.fbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 	.fbtn.solid { background: #fff; color: #00264d; }
