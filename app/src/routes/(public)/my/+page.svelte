@@ -12,7 +12,8 @@
 	import EventCard from '$lib/components/EventCard.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import TicketPass from '$lib/components/TicketPass.svelte';
-	import { platformName } from '$lib/siteConfig';
+	import { multiEvent, platformName } from '$lib/siteConfig';
+	import { HACKATHON } from '$lib/hackathon';
 
 	type Row = Registration & { event: UwlEvent };
 	let rows = $state<Row[]>([]);
@@ -99,11 +100,16 @@
 		{#if !list.length}
 			<div class="empty act">
 				{#if tab === 'upcoming'}
-					<p>You haven’t booked anything yet. Every ticket is free.</p>
-					<a class="btn sm pri" href="/explore">Find an event</a>
+					{#if multiEvent}
+						<p>You haven’t booked anything yet. Every ticket is free.</p>
+						<a class="btn sm pri" href="/explore">Find an event</a>
+					{:else}
+						<p>You don’t have a ticket for {HACKATHON.name} yet. It’s free.</p>
+						<a class="btn sm pri" href="/events/{HACKATHON.slug}?register=1">Get your free ticket</a>
+					{/if}
 				{:else}
 					<p>Events you go to will show up here, with any results and certificates.</p>
-					<a class="btn sm" href="/explore">See what’s coming up</a>
+					<a class="btn sm" href={multiEvent ? '/explore' : '/'}>See what’s coming up</a>
 				{/if}
 			</div>
 		{:else}
@@ -135,7 +141,7 @@
 			</ul>
 		{/if}
 
-		{#if tab === 'upcoming' && upcoming.length < 3 && suggest.length}
+		{#if multiEvent && tab === 'upcoming' && upcoming.length < 3 && suggest.length}
 			<section class="sec">
 				<div class="row-h"><h2 class="h3">Coming up next</h2><a href="/explore">See all events</a></div>
 				<div class="grid g3">

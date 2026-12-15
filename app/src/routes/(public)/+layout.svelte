@@ -4,9 +4,9 @@
 	import { goto } from '$app/navigation';
 	import { auth, displayName, hasStudio, signOut } from '$lib/auth.svelte';
 	import { theme, toggleTheme } from '$lib/theme.svelte';
-	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { organisationName, eventScopeName, platformName, isUniversityMode, contactLink } from '$lib/siteConfig';
+	import { organisationName, eventScopeName, platformName, isUniversityMode, contactLink, multiEvent } from '$lib/siteConfig';
+	import { HACKATHON } from '$lib/hackathon';
 	import { badgeWorkerBase } from '$lib/supabase';
 	import SkylineArt from '$lib/components/SkylineArt.svelte';
 	import * as api from '$lib/api';
@@ -17,13 +17,20 @@
 	let menu = $state(false);
 	let accountButton = $state<HTMLButtonElement | undefined>();
 
-	const links = [
-		{ href: '/', label: 'Home' },
-		{ href: '/explore', label: 'Explore' },
-		{ href: '/leaderboard', label: 'Leaderboard', narrowHide: true },
-		{ href: '/my', label: 'My tickets' }
-	];
-	const here = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
+	const links: { href: string; label: string; narrowHide?: boolean }[] = multiEvent
+		? [
+				{ href: '/', label: 'Home' },
+				{ href: '/explore', label: 'Explore' },
+				{ href: '/leaderboard', label: 'Leaderboard', narrowHide: true },
+				{ href: '/my', label: 'My tickets' }
+			]
+		: [
+				{ href: '/#schedule', label: 'Schedule' },
+				{ href: '/#faq', label: 'FAQ' },
+				{ href: '/my', label: 'My ticket' }
+			];
+	const myLabel = multiEvent ? 'My tickets' : 'My ticket';
+	const here = (href: string) => (href.includes('#') ? false : href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
 
 	// Footer "Next up" card: the next public event that hasn't ended. Hidden if there isn't one.
 	let nextUp = $state<UwlEvent | null>(null);
@@ -56,10 +63,8 @@
 
 <header class="nav" id="top">
 	<div class="wrap in">
-		<a href="/" class="brand" aria-label="{platformName} home">
-			<Logo height={34} />
-			<span class="sep" aria-hidden="true"></span>
-			<span class="name">Events</span>
+		<a href="/" class="brand" aria-label="{HACKATHON.name} home">
+			<span class="wm" aria-hidden="true">{HACKATHON.wordmark.lead}<span>{HACKATHON.wordmark.tail}</span></span>
 		</a>
 		<nav aria-label="Main">
 			{#each links as l}
@@ -86,9 +91,9 @@
 					{#if menu}
 						<div class="menu" id="account-menu">
 							<div class="who"><b>{displayName()}</b><small>{auth.user.email}</small></div>
-							<a href="/my" onclick={() => (menu = false)}>My tickets</a>
+							<a href="/my" onclick={() => (menu = false)}>{myLabel}</a>
 							<a href="/profile" onclick={() => (menu = false)}>Profile</a>
-							<a class="narrow" href="/leaderboard" onclick={() => (menu = false)}>Leaderboard</a>
+							{#if multiEvent}<a class="narrow" href="/leaderboard" onclick={() => (menu = false)}>Leaderboard</a>{/if}
 							{#if hasStudio()}<a href="/studio" onclick={() => (menu = false)}>Studio</a>{/if}
 							<button type="button" onclick={out}>Sign out</button>
 						</div>
@@ -164,8 +169,9 @@
 	.nav { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--line); }
 	.in { display: flex; align-items: center; gap: 24px; height: 68px; }
 	.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); flex: none; }
-	.sep { width: 1px; height: 26px; background: var(--line2); }
-	.name { font-weight: 600; font-size: 18px; font-stretch: 88%; letter-spacing: -0.02em; }
+	/* Text wordmark: "Hack" in ink, "UWL" in UWL blue. */
+	.wm { font-weight: 650; font-size: 24px; font-stretch: 88%; letter-spacing: -0.035em; line-height: 1; }
+	.wm span { color: var(--link); }
 	nav { display: flex; gap: 4px; }
 	nav a { padding: 8px 12px; border-radius: 9px; text-decoration: none; color: var(--mute); font-weight: 500; white-space: nowrap; }
 	nav a:hover { color: var(--ink); background: var(--surf); }
@@ -232,9 +238,6 @@
 		.mob::-webkit-scrollbar { display: none; }
 		.mob a { flex: 1 0 auto; text-align: center; white-space: nowrap; padding: 10px 8px; min-height: 44px; }
 		.mob a[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--ink); border-radius: 0; }
-	}
-	@media (max-width: 760px) {
-		.name, .sep { display: none; }
 	}
 	/* Small phones: Leaderboard moves into the account menu (and stays in the footer) so
 	   the row never clips. If it still overflows, it scrolls with a fade at the edges. */

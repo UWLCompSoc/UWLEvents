@@ -72,7 +72,7 @@
 {#if loading}
 	<div class="screen-state"><span class="spinner"></span> Loading the live screen…</div>
 {:else if error || !event}
-	<div class="screen-state"><h1>Live screen unavailable</h1><p>{error || 'Event not found.'}</p><a href="/explore">Browse events</a></div>
+	<div class="screen-state"><h1>Live screen unavailable</h1><p>{error || 'Event not found.'}</p><a href="/">Go to the home page</a></div>
 {:else}
 	<main class="live-screen">
 		<header class="live-header">

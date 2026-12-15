@@ -4,7 +4,7 @@
 	import { errText } from '$lib/supabase';
 	import { download, fDate } from '$lib/format';
 	import type { PublicPassport } from '$lib/types';
-	import { platformName } from '$lib/siteConfig';
+	import { multiEvent, platformName } from '$lib/siteConfig';
 	let person = $state<PublicPassport | null>(null);
 	let loading = $state(true);
 	let error = $state('');
@@ -32,7 +32,7 @@
 	{:else}
 		<div class="head"><p class="eyebrow">{platformName} · Attendance passport</p><h1 class="h1">{person.full_name}</h1><p class="lead">{[person.course,person.university].filter(Boolean).join(' · ')}</p>
 			<p class="small muted">A personal record of events checked in to and the skills listed for those events. This is not a cryptographically signed certificate.</p>
-			<div class="row" style="margin-top:16px"><button class="btn sm" onclick={exportRecord}>Download JSON</button><a class="btn sm ghost" href="/leaderboard">Season leaderboard</a></div>
+			<div class="row" style="margin-top:16px"><button class="btn sm" onclick={exportRecord}>Download JSON</button>{#if multiEvent}<a class="btn sm ghost" href="/leaderboard">Season leaderboard</a>{/if}</div>
 		</div>
 		<section class="sec"><h2 class="h3">Skills</h2>{#if person.skills.length}<div class="tags">{#each person.skills as skill}<span class="tag">{skill}</span>{/each}</div>{:else}<p class="muted">No event skills recorded yet.</p>{/if}</section>
 		<section class="sec"><h2 class="h3">Events attended ({person.event_records.length})</h2>

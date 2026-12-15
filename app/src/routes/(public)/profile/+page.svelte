@@ -9,7 +9,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import OpenBadgesList from '$lib/components/OpenBadgesList.svelte';
 	import BadgesPanel from '$lib/components/BadgesPanel.svelte';
-	import { platformName } from '$lib/siteConfig';
+	import { multiEvent, platformName } from '$lib/siteConfig';
 
 	let full_name = $state('');
 	let university = $state('');
@@ -259,6 +259,7 @@
 					</div>
 				</div>
 				<OpenBadgesList events={passport} />
+				{#if multiEvent}
 				<div class="card">
 					<h2 class="h3">Following</h2>
 					{#if follows.length}
@@ -271,6 +272,7 @@
 						<p class="small muted">Follow schools and societies from <a href="/explore">Explore</a> to filter their events.</p>
 					{/if}
 				</div>
+				{/if}
 			</div>
 		</div>
 	{/if}

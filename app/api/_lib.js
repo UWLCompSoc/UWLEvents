@@ -7,7 +7,7 @@ export function config(env = process.env) {
 	return {
 		supabaseUrl: (env.PUBLIC_SUPABASE_URL || '').replace(/\/+$/, ''),
 		anonKey: env.PUBLIC_SUPABASE_ANON_KEY || '',
-		platformName: env.PUBLIC_PLATFORM_NAME || (env.PUBLIC_ORGANISATION_MODE === 'university' ? 'UWL Events' : 'Events at UWL'),
+		platformName: env.PUBLIC_PLATFORM_NAME || 'HackUWL',
 		scopeName: env.PUBLIC_EVENT_SCOPE_NAME || 'University of West London'
 	};
 }

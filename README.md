@@ -40,7 +40,7 @@ The live site is a single-event site for **HackUWL**. Everything the home page, 
 
 To run next year's hackathon:
 
-1. In Studio, create the new hackathon event (or duplicate last year's) and note its slug, the end of its `/events/...` address.
+1. As an admin, create the new hackathon event at `/studio/events/new` and note its slug, the end of its `/events/...` address. (The "Create an event" button is hidden in single-event mode, but the page works for admins.)
 2. Edit `app/src/lib/hackathon.ts`: the `slug`, dates and `times` (UK time, written as `2028-03-14T09:00`), tracks, agenda, prizes, partners, organisers and FAQ. Keep it plain data with no imports.
 3. Check the page with `npm run dev` in `app/`, then push to `main`. The build writes the new title, description and preview tags from the same file.
 

@@ -8,7 +8,7 @@
 	import Toast from '$lib/components/Toast.svelte';
 	import Setup from '$lib/components/Setup.svelte';
 	import BadgeUnlock from '$lib/components/BadgeUnlock.svelte';
-	import { brandLogoUrl, isUniversityMode } from '$lib/siteConfig';
+	import { HACKATHON } from '$lib/hackathon';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -37,9 +37,9 @@
 	<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 	<meta name="apple-mobile-web-app-capable" content="yes" />
 	<meta name="mobile-web-app-capable" content="yes" />
-	<meta name="apple-mobile-web-app-title" content="Events" />
+	<meta name="apple-mobile-web-app-title" content={HACKATHON.name} />
 	<meta name="apple-mobile-web-app-status-bar-style" content="default" />
-	<link rel="icon" href={brandLogoUrl || (isUniversityMode ? '/brand/uwl-mark.svg' : '/favicon.svg')} type="image/svg+xml" />
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </svelte:head>
 
 <a class="skip" href="#main">Skip to content</a>

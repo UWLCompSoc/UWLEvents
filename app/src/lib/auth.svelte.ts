@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 import { configured, supabase } from './supabase';
 import type { Member, Profile } from './types';
+import { multiEvent } from './siteConfig';
 
 export const auth = $state({
 	ready: false,
@@ -87,8 +88,10 @@ export async function signOut() {
 
 // ---------- role helpers ----------
 export const isAdmin = () => auth.roles.some((r) => r.role === 'admin');
-export const hasStudio = () => !!auth.user || auth.roles.length > 0;
-export const canCreateEvents = () => !!auth.user;
+// Single-event mode (the default): Studio is for people with a role (admins, organisers, judges, check-in
+// volunteers), and only admins can create events. See multiEvent in siteConfig.ts.
+export const hasStudio = () => (multiEvent ? !!auth.user || auth.roles.length > 0 : auth.roles.length > 0);
+export const canCreateEvents = () => (multiEvent ? !!auth.user : isAdmin());
 /** Hosts the person can create events for. Admins can use any host. */
 export const myHostIds = () =>
 	auth.roles.filter((r) => (r.role === 'organiser' || r.role === 'student_organiser') && r.host_id).map((r) => r.host_id!);

@@ -6,6 +6,9 @@
 	import { errText } from '$lib/supabase';
 	import type { ManagedEvent } from '$lib/types';
 	import DateBox from '$lib/components/DateBox.svelte';
+	import { goto } from '$app/navigation';
+	import { multiEvent } from '$lib/siteConfig';
+	import { HACKATHON } from '$lib/hackathon';
 
 	let evs = $state<ManagedEvent[]>([]);
 	let toReview = $state(0);
@@ -15,9 +18,14 @@
 	$effect(() => {
 		void auth.user?.id;
 		Promise.all([api.managedEvents(), isAdmin() ? api.pendingReview() : Promise.resolve([])])
-			.then(([m, r]) => { evs = m; toReview = r.length; })
-			.catch((e) => (error = errText(e)))
-			.finally(() => (loading = false));
+			.then(([m, r]) => {
+				// Single-event mode: Studio opens straight into the hackathon for anyone who can manage it.
+				const hack = !multiEvent && m.find((e) => e.slug === HACKATHON.slug && e.can_manage);
+				if (hack) { goto(`/studio/events/${hack.id}`, { replaceState: true }); return; }
+				evs = m; toReview = r.length;
+				loading = false;
+			})
+			.catch((e) => { error = errText(e); loading = false; });
 	});
 
 	const now = Date.now();

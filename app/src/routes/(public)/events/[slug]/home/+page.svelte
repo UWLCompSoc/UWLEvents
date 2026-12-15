@@ -54,7 +54,7 @@
 		error = '';
 		try {
 			const ev = await api.eventBySlug(slug);
-			if (!ev || !isCompetition(ev.type)) { goto(ev ? `/events/${slug}` : '/explore', { replaceState: true }); return; }
+			if (!ev || !isCompetition(ev.type)) { goto(ev ? `/events/${slug}` : '/', { replaceState: true }); return; }
 			const r = await api.myRegistration(ev.id, uid).catch(() => null);
 			const eventRole = auth.roles.find((m) => m.event_id === ev.id);
 			const organiser = canPublishFor(ev.host_id) || ev.created_by === uid;

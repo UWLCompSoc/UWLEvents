@@ -22,7 +22,7 @@
 	import EventNetworking from '$lib/components/EventNetworking.svelte';
 	import CareerFairBookings from '$lib/components/CareerFairBookings.svelte';
 	import EventFeedbackForm from '$lib/components/EventFeedbackForm.svelte';
-	import { platformName, isUniversityMode } from '$lib/siteConfig';
+	import { multiEvent, platformName, isUniversityMode } from '$lib/siteConfig';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -220,7 +220,7 @@
 	<div class="wrap band">
 		<h1>We couldn’t find that event</h1>
 		<p class="lead">It may have been removed, or it isn’t published yet.</p>
-		<p style="margin-top:20px"><a class="btn pri" href="/explore">Browse events</a></p>
+		<p style="margin-top:20px"><a class="btn pri" href={multiEvent ? '/explore' : '/'}>{multiEvent ? 'Browse events' : 'Go to the home page'}</a></p>
 	</div>
 {:else}
 	{#if isOrganiser}

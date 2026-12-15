@@ -6,7 +6,7 @@
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
-	import { platformName } from '$lib/siteConfig';
+	import { multiEvent, platformName } from '$lib/siteConfig';
 
 	let { children }: { children: Snippet } = $props();
 	let navOpen = $state(false);
@@ -21,9 +21,10 @@
 		{ href: '/studio/judging', label: 'My judging', show: auth.roles.some((r) => r.role === 'judge'), exact: false },
 		{ href: '/studio/events', label: 'Events', show: true, exact: false },
 		{ href: '/studio/review', label: 'Approvals', show: isAdmin(), exact: true },
-		{ href: '/studio/proposals', label: 'Event ideas', show: isAdmin() || myHostIds().length > 0, exact: true },
+		// Event ideas and Partner enquiries belong to the multi-event platform: admins see them only with the flag on.
+		{ href: '/studio/proposals', label: 'Event ideas', show: multiEvent && (isAdmin() || myHostIds().length > 0), exact: true },
 		{ href: '/studio/team', label: 'Team and roles', show: isAdmin(), exact: true },
-		{ href: '/studio/enquiries', label: 'Partner enquiries', show: isAdmin(), exact: true }
+		{ href: '/studio/enquiries', label: 'Partner enquiries', show: multiEvent && isAdmin(), exact: true }
 	].filter((l) => l.show));
 
 	const here = (href: string, exact: boolean) => {
@@ -49,8 +50,8 @@
 {:else if !hasStudio()}
 	<main id="main" class="wrap band" style="max-width:640px">
 		<h1 class="h2">You don’t have access to Studio yet</h1>
-		<p class="lead">Studio is where staff and society organisers run events. Ask the events team to add <b>{auth.user.email}</b> as an organiser, then sign in again.</p>
-		<p style="margin-top:20px"><a class="btn pri" href="/">Back to events</a></p>
+		<p class="lead">{multiEvent ? 'Studio is where staff and society organisers run events. Ask the events team' : 'Studio is where the organisers, judges and volunteers run the hackathon. Ask an organiser'} to add <b>{auth.user.email}</b>, then sign in again.</p>
+		<p style="margin-top:20px"><a class="btn pri" href="/">Back to {multiEvent ? 'events' : platformName}</a></p>
 	</main>
 {:else}
 	{#if navOpen}<button class="scrim" type="button" aria-label="Close Studio navigation" onclick={() => (navOpen = false)}></button>{/if}
@@ -79,7 +80,7 @@
 				<button class="icon-btn menu" type="button" aria-label="Menu" aria-expanded={navOpen} onclick={() => (navOpen = !navOpen)}>☰</button>
 				<span class="pname" aria-hidden="true">{pageName}</span>
 				<span class="grow"></span>
-				{#if canCreateEvents() && page.url.pathname !== '/studio/events/new'}<a class="btn sm pri" href="/studio/events/new">Create an event</a>{/if}
+				{#if multiEvent && canCreateEvents() && page.url.pathname !== '/studio/events/new'}<a class="btn sm pri" href="/studio/events/new">Create an event</a>{/if}
 			</header>
 			<main id="main" class="content">
 				{@render children()}

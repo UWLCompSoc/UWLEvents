@@ -1,8 +1,8 @@
 {
 	"id": "/",
-	"name": "Events at UWL",
-	"short_name": "Events",
-	"description": "Discover and manage events across UWL communities.",
+	"name": "HackUWL",
+	"short_name": "HackUWL",
+	"description": "HackUWL, the University of West London student hackathon.",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
