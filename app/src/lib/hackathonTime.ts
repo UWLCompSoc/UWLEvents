@@ -46,3 +46,14 @@ export function remainingText(r: Remaining): string {
 	if (r.minutes > 0) return `${plural(r.minutes, 'minute')} to go`;
 	return 'Less than a minute to go';
 }
+
+/** A mailto link to every organiser at once. */
+export function organiserMailto(subject = '') {
+	const to = HACKATHON.organisers.map((o) => o.email).join(',');
+	return `mailto:${to}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+}
+
+/** "2027-03-16" → "Tuesday 16 March". */
+export function dayLabel(date: string) {
+	return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/London' }).format(new Date(`${date}T12:00:00Z`));
+}

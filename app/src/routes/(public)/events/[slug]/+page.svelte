@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import * as api from '$lib/api';
 	import { auth, canPublishFor, displayName, refreshProfile } from '$lib/auth.svelte';
 	import { MODES, REG_STATUS, STATUS, isCompetition } from '$lib/eventTypes';
@@ -96,6 +97,13 @@
 		}
 		reg = await api.myRegistration(e.id, auth.user.id).catch(() => null);
 		ticket = reg && reg.status !== 'cancelled' ? await api.myTicket(e.id).catch(() => null) : null;
+		// "Get your free ticket" on the home page lands here with ?register=1: open the form straight away.
+		if (page.url.searchParams.get('register') === '1') {
+			const url = new URL(page.url);
+			url.searchParams.delete('register');
+			replaceState(url, page.state);
+			if ((!reg || reg.status === 'cancelled') && e.status === 'published' && !isPast(e)) regOpen = true;
+		}
 		peopleChoice = await api.peopleChoiceTallies(e.id).catch(() => peopleChoice);
 	}
 
@@ -431,7 +439,7 @@
 				{:else if !auth.ready}
 					<span class="spinner"></span>
 				{:else if !auth.user}
-					<a class="btn pri block" href="/signin?next={encodeURIComponent(page.url.pathname)}">Sign in to register</a>
+					<a class="btn pri block" href="/signin?next={encodeURIComponent(page.url.pathname + '?register=1')}">Sign in to register</a>
 					<p class="small muted">{isUniversityMode ? 'Use your university account, or a personal one if you’re a guest.' : microsoft ? 'Use a personal account or your University Microsoft account to get a free ticket.' : 'Sign in with a personal account to get your free ticket.'}</p>
 				{:else}
 					<button class="btn pri block" type="button" onclick={() => (regOpen = true)}>
