@@ -90,7 +90,8 @@
 
 		{#if sent}
 			<div class="notice ok" role="status">
-				<div>{#if codeMode && !email}<b>Type the code from your sign-in email.</b> Enter the address it was sent to and the code in the email.{:else}<b>Check your inbox.</b> We’ve sent an email to {email} from <span class="from">{authEmailFrom}</span>. Open the link in it, or type the code from it below. It usually arrives within a minute.{/if}</div>
+				<div>{#if codeMode && !email}<b>Type the code from your sign-in email.</b> Enter the address it was sent to and the code in the email.{:else}<b>Check your inbox.</b> We’ve sent an email to {email} from <span class="from">{authEmailFrom}</span>. Open the link in it, or type the 6-digit code from it below. It usually arrives within a minute.
+					<p class="tips">Not in your inbox? Check <b>Junk</b>. The 6-digit code works on any device, so you can read the email on your phone and type the code here.</p>{/if}</div>
 			</div>
 			<form class="stack" onsubmit={verifyCode}>
 				{#if codeMode}
@@ -137,7 +138,7 @@
 						<input id="email" type="email" required autocomplete="email" placeholder="you@example.com" bind:value={email} />
 					</div>
 					<button class="btn block" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
-					<p class="small muted">We’ll email you a link and a 6-digit code from {authEmailFrom}. Open the link, or type the code here. Either signs you in, and no password is needed.</p>
+					<p class="small muted">We’ll email you a link and a 6-digit code from {authEmailFrom}. Open the link in this browser, or type the code here. Either signs you in, and no password is needed. If it doesn’t arrive, check Junk.</p>
 				</form>
 			{/if}
 			{#if providers.includes('azure')}<p class="small muted">UWL students and staff can sign in with their University Microsoft account.</p>{/if}
@@ -147,6 +148,7 @@
 </div>
 
 <style>
+	.tips { margin: 8px 0 0; }
 	.box { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding: 32px; }
 	.from { overflow-wrap: anywhere; }
 	.help { display: flex; flex-direction: column; gap: 8px; color: var(--mute); }

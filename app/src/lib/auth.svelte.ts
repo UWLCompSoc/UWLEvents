@@ -58,12 +58,14 @@ async function load(user: User | null) {
 	}
 }
 
-export async function initAuth() {
+/** `beforeReady` runs before the session is read and before `auth.ready`, so page guards wait for it. */
+export async function initAuth(beforeReady?: () => Promise<void>) {
 	if (started || !configured) {
 		auth.ready = true;
 		return;
 	}
 	started = true;
+	if (beforeReady) await beforeReady().catch(() => {});
 	const { data } = await supabase.auth.getSession();
 	await load(data.session?.user ?? null);
 	auth.ready = true;

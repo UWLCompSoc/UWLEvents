@@ -3,8 +3,9 @@
 	import '../app.css';
 	import { onMount, type Snippet } from 'svelte';
 	import { initAuth } from '$lib/auth.svelte';
+	import { goto } from '$app/navigation';
 	import { initTheme } from '$lib/theme.svelte';
-	import { configured } from '$lib/supabase';
+	import { configured, supabase } from '$lib/supabase';
 	import Toast from '$lib/components/Toast.svelte';
 	import Setup from '$lib/components/Setup.svelte';
 	import BadgeUnlock from '$lib/components/BadgeUnlock.svelte';
@@ -24,9 +25,33 @@
 		}
 	}
 
+	// If Supabase can't use the redirect address it was given, it falls back to the Site URL, so a sign-in can
+	// land on any page with ?code=. Finish the sign-in here, then take the code out of the address bar.
+	// Failures go to /auth/callback, which explains what happened and how to try again.
+	// It runs inside initAuth, before auth is ready, so a page's "sign in first" redirect can't jump in first.
+	async function exchangeStrayCode() {
+		const url = new URL(location.href);
+		const code = url.searchParams.get('code');
+		if (!configured || !code || url.pathname === '/auth/callback' || !/^[0-9a-f-]{20,}$/i.test(code)) return;
+		url.searchParams.delete('code');
+		const clean = url.pathname + url.search + url.hash;
+		let message = '';
+		try {
+			const { error } = await supabase.auth.exchangeCodeForSession(code);
+			if (error) message = error.message || 'No reason was given.';
+		} catch (x) {
+			message = x instanceof Error ? x.message : String(x);
+		}
+		if (message) {
+			await goto(`/auth/callback?error_description=${encodeURIComponent(message)}&next=${encodeURIComponent(clean)}`, { replaceState: true });
+			return;
+		}
+		await goto(clean, { replaceState: true, noScroll: true, keepFocus: true });
+	}
+
 	onMount(() => {
 		initTheme();
-		initAuth();
+		initAuth(exchangeStrayCode);
 		registerServiceWorker();
 	});
 </script>
