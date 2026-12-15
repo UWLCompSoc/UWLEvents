@@ -1,11 +1,18 @@
 import { env } from '$env/dynamic/public';
+import { HACKATHON } from './hackathon';
 
 export type OrganisationMode = 'society' | 'university';
 
 export const organisationMode: OrganisationMode = env.PUBLIC_ORGANISATION_MODE === 'university' ? 'university' : 'society';
 export const organisationName = env.PUBLIC_ORGANISATION_NAME || (organisationMode === 'university' ? 'University of West London' : 'Computing Society');
 export const eventScopeName = env.PUBLIC_EVENT_SCOPE_NAME || 'University of West London';
-export const platformName = env.PUBLIC_PLATFORM_NAME || (organisationMode === 'university' ? 'UWL Events' : 'Events at UWL');
+export const platformName = env.PUBLIC_PLATFORM_NAME || HACKATHON.name;
+/**
+ * Off (the default): the site is one hackathon's site (lib/hackathon.ts). Explore, Propose, Partners and the
+ * leaderboard redirect home, and Studio hides "Create an event", Event ideas and Partner enquiries.
+ * PUBLIC_MULTI_EVENT=true brings the multi-event platform back (also remove the redirects in vercel.json).
+ */
+export const multiEvent = env.PUBLIC_MULTI_EVENT === 'true';
 /** Where people send privacy requests and questions. Set PUBLIC_CONTACT_EMAIL before launch. */
 export const contactEmail = (env.PUBLIC_CONTACT_EMAIL || '').trim();
 /** Optional public page for the organisers, e.g. the society's Students' Union page. */

@@ -34,6 +34,20 @@ Opening `index.html` directly from disk mostly works too, but a local server is 
 
 In the prototype, sign-in is simulated. The sign-in page lets you try each role: participant, staff organiser, student organiser and judge. The **Demo time** menu in Studio moves the clock to before, during or after an event, so you can see check-in, live and results states.
 
+## Reusing this for next year
+
+The live site is a single-event site for **HackUWL**. Everything the home page, header, footer, schedule, page titles and link previews say comes from one file, [`app/src/lib/hackathon.ts`](app/src/lib/hackathon.ts), plus the event's row in the database.
+
+To run next year's hackathon:
+
+1. In Studio, create the new hackathon event (or duplicate last year's) and note its slug, the end of its `/events/...` address.
+2. Edit `app/src/lib/hackathon.ts`: the `slug`, dates and `times` (UK time, written as `2028-03-14T09:00`), tracks, agenda, prizes, partners, organisers and FAQ. Keep it plain data with no imports.
+3. Check the page with `npm run dev` in `app/`, then push to `main`. The build writes the new title, description and preview tags from the same file.
+
+The countdown counts to `times.checkIn`, shows "HackUWL is live" until `times.close`, then "That's a wrap" with a link to the recap.
+
+The multi-event features (Explore, Propose, Partners, the season leaderboard, "Create an event", Event ideas and Partner enquiries) are hidden, not deleted. To bring them back, set `PUBLIC_MULTI_EVENT=true` and remove the `redirects` block from `vercel.json`.
+
 ## Planned production stack (£0)
 
 | Part | Service | Notes |
