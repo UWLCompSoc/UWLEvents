@@ -50,13 +50,13 @@
 
 <svg class="skyline {variant}" viewBox="0 {top} {W} {H - top}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
 	{#if variant === 'hero'}
-		<g fill="#73A8C8" opacity=".18">{#each art.back as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} />{/each}</g>
-		<g fill="#03203c" opacity=".85">{#each art.mid as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} />{/each}</g>
+		<g class="hb">{#each art.back as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} />{/each}</g>
+		<g class="hm">{#each art.mid as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} />{/each}</g>
 	{:else}
-		<g class="g" opacity=".35">{#each art.back as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} />{/each}</g>
+		<g class="g fb">{#each art.back as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} />{/each}</g>
 		<g class="g">{#each art.mid as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} />{/each}</g>
 	{/if}
-	<g fill="#cfe4f3">{#each art.win as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width="6" height="8" opacity={b.o?.toFixed(2)} />{/each}</g>
+	<g class="w">{#each art.win as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width="6" height="8" opacity={b.o?.toFixed(2)} />{/each}</g>
 	{#if art.front.length}<g class="front">{#each art.front as b, i (i)}<rect x={n(b.x)} y={n(b.y)} width={n(b.w)} height={n(b.h)} rx="2" />{/each}</g>{/if}
 </svg>
 
@@ -68,4 +68,9 @@
 	/* The front row stands on the hero's ground (same colour, no seam); the page colour elsewhere. */
 	.front { fill: var(--hero-ground, var(--bg)); }
 	.g { fill: var(--foot-ground, #00264d); }
+	.fb { opacity: var(--foot-back-o, 0.35); }
+	/* Hero colours come from the page per theme (--sky-*); the fallbacks are the night look. */
+	.hb { fill: var(--sky-back, #73a8c8); opacity: var(--sky-back-o, 0.18); }
+	.hm { fill: var(--sky-mid, #03203c); opacity: var(--sky-mid-o, 0.85); }
+	.w { fill: var(--sky-win, #cfe4f3); }
 </style>

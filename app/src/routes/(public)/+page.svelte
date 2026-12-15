@@ -90,7 +90,7 @@
 			{:else if error}
 				<p class="notice bad" role="alert">{error}</p>
 			{:else}
-				<TermLine {events} tone="dark" />
+				<TermLine {events} tone="hero" />
 			{/if}
 		</div>
 	</div>
@@ -181,23 +181,49 @@
 
 <style>
 	.eyebrow { color: var(--link); font-weight: 600; font-size: 14.5px; margin-bottom: 14px; }
-	/* Hero: navy-to-blue band with the prototype's skyline. Nothing here animates. */
-	/* --hero-ground is shared with SkylineArt's front row so the buildings stand on it with no seam. */
-	.hero { --hero-ground: #06223f; color: #fff; }
-	:global([data-theme='dark']) .hero { --hero-ground: #04172b; }
-	.hero-top { position: relative; overflow: hidden; background: linear-gradient(180deg, #00264d 0%, #0055a3 100%); }
-	:global([data-theme='dark']) .hero-top { background: linear-gradient(180deg, #061a30 0%, #0a3a6e 100%); }
+	/* Hero: a day sky in light mode, the navy night sky in dark mode, with the prototype's skyline.
+	   Colours are variables so switching theme recolours it instantly; nothing here animates.
+	   --hero-ground is shared with SkylineArt's front row so the buildings stand on it with no seam.
+	   Text is 5.8:1 or better on the lightest and darkest parts of each sky and on each ground. */
+	.hero {
+		--hero-ground: #e3edf6;
+		--sky-back: #73a8c8; --sky-back-o: 0.35; --sky-mid: #3d6e99; --sky-mid-o: 1; --sky-win: #bfd8ec;
+		--hero-sky: linear-gradient(180deg, #f3f6f9 0%, #d6e6f3 100%);
+		--hero-ink: #00264d; --hero-lead: #2a3f57;
+		--kick-bg: rgb(255 255 255 / 0.7); --kick-line: rgb(0 85 163 / 0.2); --kick-ink: #0055a3;
+		--sf-border: 1px solid #c4cdd5; --sf-shadow: 0 1px 2px #00264d26, 0 14px 34px -12px #00264d40; --sf-ring: #0055a3;
+		--tl-head: #2a3f57; --tl-key: #3a4f66; --tl-more: #0055a3; --tl-line: #9fb3c6; --tl-today: #0055a3;
+		--tl-next-label: #0055a3; --tl-next-title: #00264d; --tl-next-date: #3a4f66; --tl-rule: #b8c7d6; --tl-axis-label: #3a4f66;
+		--tl-past: #9fb3c6; --tl-tip-bg: #00264d; --tl-tip-fg: #fff; --tl-dot-mix: 100%; --tl-dot-filter: none;
+		--ground-ink: #2a3f57;
+		color: var(--hero-ink);
+	}
+	:global([data-theme='dark']) .hero {
+		--hero-ground: #04172b;
+		--sky-back: #73a8c8; --sky-back-o: 0.18; --sky-mid: #03203c; --sky-mid-o: 0.85; --sky-win: #cfe4f3;
+		--hero-sky: linear-gradient(180deg, #061a30 0%, #0a3a6e 100%);
+		--hero-ink: #fff; --hero-lead: #d8e6f4;
+		--kick-bg: #ffffff1a; --kick-line: #ffffff33; --kick-ink: #fff;
+		--sf-border: 0; --sf-shadow: 0 1px 2px #00264d26, 0 14px 34px -12px #00132a80; --sf-ring: #fff;
+		--tl-head: #a9cde2; --tl-key: #c4cdd5; --tl-more: #a9cde2; --tl-line: rgb(255 255 255 / 0.25); --tl-today: #73a8c8;
+		--tl-next-label: #73a8c8; --tl-next-title: #fff; --tl-next-date: #c4cdd5; --tl-rule: rgb(255 255 255 / 0.15); --tl-axis-label: #a9cde2;
+		--tl-past: rgb(255 255 255 / 0.45); --tl-tip-bg: #fff; --tl-tip-fg: #121b26; --tl-dot-mix: 55%; --tl-dot-filter: brightness(1.6);
+		--ground-ink: #d8e6f4;
+	}
+	.hero-top { position: relative; overflow: hidden; background: var(--hero-sky); }
 	.hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: clamp(32px, 4vw, 56px); padding-bottom: calc(clamp(96px, 10vw, 140px) + 12px); }
-	.hero-ground { position: relative; background: var(--hero-ground); color: #fff; padding: 4px 0 24px; --link: #a9cde2; }
-	.hero-ground .loading { color: #d8e6f4; padding: 24px 0; }
-	.hero-ground .notice { margin: 16px 0 0; background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.2); color: #fff; }
-	.kicker { display: inline-flex; align-items: center; gap: 8px; background: #ffffff1a; border: 1px solid #ffffff33; border-radius: 99px; padding: 6px 14px; font-size: 14px; font-weight: 500; margin: 0 0 22px; color: #fff; }
-	.hero h1 { color: #fff; }
+	.hero-ground { position: relative; background: var(--hero-ground); color: var(--hero-ink); padding: 4px 0 24px; }
+	:global([data-theme='dark']) .hero-ground { --link: #a9cde2; }
+	.hero-ground .loading { color: var(--ground-ink); padding: 24px 0; }
+	:global([data-theme='dark']) .hero-ground .notice { margin: 16px 0 0; background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.2); color: #fff; }
+	.hero-ground .notice { margin: 16px 0 0; }
+	.kicker { display: inline-flex; align-items: center; gap: 8px; background: var(--kick-bg); border: 1px solid var(--kick-line); border-radius: 99px; padding: 6px 14px; font-size: 14px; font-weight: 500; margin: 0 0 22px; color: var(--kick-ink); }
+	.hero h1 { color: var(--hero-ink); }
 	.hero h1 span { display: block; }
-	.hero .lead { color: #d8e6f4; font-size: clamp(17px, 1.6vw, 20px); max-width: 34em; margin-top: 20px; }
+	.hero .lead { color: var(--hero-lead); font-size: clamp(17px, 1.6vw, 20px); max-width: 34em; margin-top: 20px; }
 	.search { width: 100%; max-width: 560px; }
-	.sfield { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 6px 0 16px; background: #fff; color: #121b26; border-radius: 12px; box-shadow: 0 1px 2px #00264d26, 0 14px 34px -12px #00132a80; }
-	.sfield:focus-within { outline: 3px solid #fff; outline-offset: 3px; }
+	.sfield { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 6px 0 16px; background: #fff; color: #121b26; border: var(--sf-border); border-radius: 12px; box-shadow: var(--sf-shadow); }
+	.sfield:focus-within { outline: 3px solid var(--sf-ring); outline-offset: 3px; }
 	.mag { flex: none; color: #5a6573; }
 	.sfield input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: #121b26; font-size: 16px; padding: 0 8px; box-shadow: none; outline: none; }
 	.sfield input::placeholder { color: #5a6573; opacity: 1; }

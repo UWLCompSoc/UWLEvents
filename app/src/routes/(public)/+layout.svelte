@@ -182,8 +182,9 @@
 	.menu a.narrow { display: none; }
 	main { min-height: 70svh; }
 	/* Footer: a short skyline standing on a navy ground. Every text colour is 5.9:1 or better on it. */
-	.foot { --foot-ground: #00264d; margin-top: 24px; }
-	:global([data-theme='dark']) .foot { --foot-ground: #061a30; }
+	/* Navy in both themes on purpose; the back row of buildings is lighter on the white page. */
+	.foot { --foot-ground: #00264d; --foot-back-o: 0.2; margin-top: 24px; }
+	:global([data-theme='dark']) .foot { --foot-ground: #061a30; --foot-back-o: 0.35; }
 	.ground { background: var(--foot-ground); color: #fff; padding: 8px 0 24px; --link: #a9cde2; }
 	.ground :is(a, button):focus-visible { outline-color: #a9cde2; }
 	.foot h2 { color: #fff; }
