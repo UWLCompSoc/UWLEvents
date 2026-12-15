@@ -194,6 +194,13 @@ Separate from Open Badges (`17_open_badges.sql`, unchanged).
   - `TermLine` has `tone="dark"` for the hero. The default `light` tone is unchanged.
   - Short screens, `(min-width: 761px) and (max-height: 820px)`: tighter top padding, H1 capped at 48px, 18px intro, 72–80px skyline, tighter timeline. The month axis ends at about 634px at 1366×650 and 1440×780, and 631px at 1280×800.
 
+### Public footer (15 Dec)
+
+- A short skyline (`<SkylineArt variant="footer" />`: shorter buildings, no front row) sits directly on a navy ground (`--foot-ground`: #00264D light, #061a30 dark).
+- Contents: an idea call-to-action (Propose an event, Partner with us), a wordmark and blurb, and a "Next up" card from `api.nextPublicEvent()`, hidden when there's no upcoming event.
+- Link columns are `<nav aria-label>` landmarks: Students, Organisers, About.
+- A bottom bar has "Back to top", which scrolls to the header and focuses the brand link.
+
 ### Next steps the owner asked for ("make the UI/UX the best")
 
 1. Done (11 Dec): chip tap target, phone screenshot review, empty states, Explore cover variety, My tickets suggestions. The Studio event tabs already have scroll-edge shadows, so no change.

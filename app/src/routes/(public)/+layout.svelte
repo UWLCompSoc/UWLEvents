@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { auth, displayName, hasStudio, signOut } from '$lib/auth.svelte';
@@ -8,6 +8,10 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { organisationName, eventScopeName, platformName, isUniversityMode, contactLink } from '$lib/siteConfig';
 	import { badgeWorkerBase } from '$lib/supabase';
+	import SkylineArt from '$lib/components/SkylineArt.svelte';
+	import * as api from '$lib/api';
+	import { fWhen } from '$lib/format';
+	import type { UwlEvent } from '$lib/types';
 
 	let { children }: { children: Snippet } = $props();
 	let menu = $state(false);
@@ -20,6 +24,21 @@
 		{ href: '/my', label: 'My tickets' }
 	];
 	const here = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href));
+
+	// Footer "Next up" card: the next public event that hasn't ended. Hidden if there isn't one.
+	let nextUp = $state<UwlEvent | null>(null);
+	onMount(() => {
+		api.nextPublicEvent().then((e) => (nextUp = e)).catch(() => {});
+	});
+	const year = new Date().getFullYear();
+
+	function toTop(e: MouseEvent) {
+		e.preventDefault();
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+		// Focus lands on the first link at the top, so keyboard users continue from there.
+		document.querySelector<HTMLElement>('#top .brand')?.focus({ preventScroll: true });
+	}
 
 	async function out() {
 		menu = false;
@@ -35,7 +54,7 @@
 	 onkeydown={(e) => { if (e.key === 'Escape' && menu) { menu = false; accountButton?.focus(); } }}
 />
 
-<header class="nav">
+<header class="nav" id="top">
 	<div class="wrap in">
 		<a href="/" class="brand" aria-label="{platformName} home">
 			<Logo height={34} />
@@ -92,18 +111,53 @@
 </main>
 
 <footer class="foot">
-	<div class="wrap in">
-		<div>
-			<Logo height={30} />
-			<p class="muted small" style="margin-top:12px">Events across {eventScopeName}. Every ticket is free.{' '}{#if !isUniversityMode}This is an independent student-run platform operated by {organisationName}, not an official University service.{/if}</p>
-		</div>
-		<div class="cols">
-			<div><b>Students</b><a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/propose">Propose an event</a><a href="/leaderboard">Leaderboard</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}</div>
-			<div><b>Organisers</b><a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a><a href="/partners">Partner with us</a></div>
-			<div><b>About</b><a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a><a href={contactLink.href} rel={contactLink.external ? 'noopener' : undefined}>{contactLink.label}</a></div>
+	<SkylineArt variant="footer" />
+	<div class="ground">
+		<div class="wrap">
+			<div class="cta">
+				<div>
+					<h2>Got an idea for an event?</h2>
+					<p>Societies, schools and services can run it here. Every ticket is free.</p>
+				</div>
+				<div class="cta-b">
+					<a class="fbtn solid" href="/propose">Propose an event</a>
+					<a class="fbtn line" href="/partners">Partner with us</a>
+				</div>
+			</div>
+			<div class="grid">
+				<div class="brandcol">
+					<p class="mark"><span>Events</span><span class="at">{' '}at UWL</span></p>
+					<p class="blurb">Workshops, talks, careers events and hackathons across {eventScopeName}.{#if !isUniversityMode}{' '}An independent, student-run platform, not an official University service.{/if}</p>
+					{#if nextUp}
+						<a class="next" href="/events/{nextUp.slug}">
+							<span class="nl">Next up</span>
+							<b>{nextUp.title}</b>
+							<span class="nd">{fWhen(nextUp.starts_at, nextUp.ends_at)}</span>
+						</a>
+					{/if}
+				</div>
+				<nav class="col" aria-label="Students">
+					<h2>Students</h2>
+					<a href="/explore">Explore events</a><a href="/my">My tickets</a><a href="/leaderboard">Leaderboard</a><a href="/profile">Profile</a>{#if badgeWorkerBase}<a href="/badges/verify">Verify a badge</a>{/if}
+				</nav>
+				<nav class="col" aria-label="Organisers">
+					<h2>Organisers</h2>
+					<a href="/studio">Studio</a><a href="/studio/events/new">Create an event</a>
+				</nav>
+				<nav class="col" aria-label="About">
+					<h2>About</h2>
+					<a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a><a href={contactLink.href} rel={contactLink.external ? 'noopener' : undefined}>{contactLink.label}</a>
+				</nav>
+			</div>
+			<div class="fbar">
+				<div class="fbar-l">
+					<span>© {year} {platformName} · Built by students, for students</span>
+					{#if isUniversityMode}<span>University of West London, St Mary’s Road, Ealing, London W5 5RF</span>{/if}
+				</div>
+				<a href="#top" onclick={toTop}>Back to top <span aria-hidden="true">↑</span></a>
+			</div>
 		</div>
 	</div>
-	{#if isUniversityMode}<div class="wrap small muted legal">University of West London, St Mary’s Road, Ealing, London W5 5RF</div>{/if}
 </footer>
 
 <style>
@@ -127,15 +181,49 @@
 	.mob { display: none; }
 	.menu a.narrow { display: none; }
 	main { min-height: 70svh; }
-	.foot { border-top: 1px solid var(--line); margin-top: 48px; padding: 40px 0 28px; }
-	.foot .in { height: auto; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
-	.foot .in > div:first-child { max-width: 340px; }
-	.cols { display: flex; flex-wrap: wrap; gap: 24px 56px; }
-	.cols div { display: flex; flex-direction: column; gap: 6px; font-size: 15px; flex: 1 1 120px; }
-	.cols b { font-weight: 600; margin-bottom: 4px; }
-	.cols a { color: var(--mute); text-decoration: none; }
-	.cols a:hover { color: var(--ink); text-decoration: underline; }
-	.legal { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+	/* Footer: a short skyline standing on a navy ground. Every text colour is 5.9:1 or better on it. */
+	.foot { --foot-ground: #00264d; margin-top: 24px; }
+	:global([data-theme='dark']) .foot { --foot-ground: #061a30; }
+	.ground { background: var(--foot-ground); color: #fff; padding: 8px 0 24px; --link: #a9cde2; }
+	.ground :is(a, button):focus-visible { outline-color: #a9cde2; }
+	.foot h2 { color: #fff; }
+	.cta { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; padding: 28px 0; border-bottom: 1px solid rgb(255 255 255 / 0.12); }
+	.cta h2 { font-size: clamp(22px, 2.4vw, 28px); }
+	.cta p { color: #a9cde2; margin-top: 6px; }
+	.cta-b { display: flex; gap: 10px; flex-wrap: wrap; }
+	.fbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+	.fbtn.solid { background: #fff; color: #00264d; }
+	.fbtn.solid:hover { background: #e6eff8; }
+	.fbtn.line { color: #fff; border: 1px solid rgb(255 255 255 / 0.3); }
+	.fbtn.line:hover { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.5); }
+	.grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 32px; padding: 36px 0 32px; }
+	.mark { font-family: var(--font); font-size: 24px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+	.mark .at { color: #73a8c8; }
+	.blurb { color: #c4cdd5; font-size: 15px; margin: 12px 0 0; max-width: 36ch; }
+	.next { display: flex; flex-direction: column; gap: 2px; margin-top: 18px; padding: 12px 14px; max-width: 320px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 12px; background: rgb(255 255 255 / 0.06); color: #fff; text-decoration: none; }
+	.next:hover { background: rgb(255 255 255 / 0.1); }
+	.next:hover b { text-decoration: underline; }
+	.nl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #a9cde2; }
+	.next b { font-weight: 600; line-height: 1.3; }
+	.nd { font-size: 13.5px; color: #c4cdd5; }
+	.col { display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+	.col h2 { font-size: 12px; font-weight: 600; font-stretch: 100%; text-transform: uppercase; letter-spacing: 0.08em; color: #a9cde2; margin-bottom: 4px; }
+	.col a { color: rgb(255 255 255 / 0.88); text-decoration: none; padding: 2px 0; align-self: flex-start; }
+	.col a:hover { color: #fff; text-decoration: underline; background: none; }
+	.fbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 24px; padding-top: 18px; border-top: 1px solid rgb(255 255 255 / 0.12); font-size: 13px; color: #a9cde2; }
+	.fbar-l { display: flex; flex-direction: column; gap: 4px; }
+	.fbar a { color: #a9cde2; text-decoration: none; white-space: nowrap; }
+	.fbar a:hover { color: #fff; text-decoration: underline; }
+	@media (max-width: 860px) {
+		.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
+		.brandcol { grid-column: 1 / -1; }
+	}
+	@media (max-width: 560px) {
+		.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.cta-b { width: 100%; }
+		.cta-b .fbtn { flex: 1 1 0; padding: 0 12px; }
+		.fbar { flex-direction: column; }
+	}
 	/* Tablets and phones: the main links move to their own row under the bar, spread evenly. */
 	@media (max-width: 900px) {
 		.in > nav { display: none; }
@@ -158,9 +246,5 @@
 			linear-gradient(270deg, var(--bg) 30%, transparent) right / 24px 100% no-repeat local,
 			linear-gradient(90deg, color-mix(in srgb, var(--ink) 14%, transparent), transparent) left / 12px 100% no-repeat scroll,
 			linear-gradient(270deg, color-mix(in srgb, var(--ink) 14%, transparent), transparent) right / 12px 100% no-repeat scroll; }
-	}
-	@media (max-width: 420px) {
-		.foot .in { gap: 24px; }
-		.cols { gap: 20px; }
 	}
 </style>

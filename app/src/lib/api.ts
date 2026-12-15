@@ -44,6 +44,11 @@ export async function publishedEvents(opts: { from?: string; to?: string; past?:
 	return must(await q) as UwlEvent[];
 }
 
+/** The next public event that hasn't ended (as TermLine's "Next up"), for the footer card. */
+export async function nextPublicEvent(): Promise<UwlEvent | null> {
+	const rows = must(await supabase.from('events').select(EVENT_COLS).eq('status', 'published').gte('ends_at', new Date().toISOString()).order('starts_at', { ascending: true }).limit(1)) as UwlEvent[];
+	return rows[0] ?? null;
+}
 export async function eventBySlug(slug: string): Promise<UwlEvent | null> {
 	return (must(await supabase.from('events').select(EVENT_COLS).eq('slug', slug).maybeSingle()) as UwlEvent) ?? null;
 }
