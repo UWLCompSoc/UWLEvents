@@ -1,6 +1,6 @@
 # Handoff: UWL Events
 
-Read this after `CLAUDE.md` at the start of a new session. It records what is true now, so nobody has to guess. Last updated 11 December 2026.
+Read this after `CLAUDE.md` at the start of a new session. It records what is true now, so nobody has to guess. Last updated 15 December 2026.
 
 If something here disagrees with the code, trust the code and fix this file.
 
@@ -17,7 +17,8 @@ If something here disagrees with the code, trust the code and fix this file.
 ## What the product is today
 
 - **App:** SvelteKit 2 with Svelte 5 runes, a static SPA (`adapter-static`, fallback `index.html`) in `app/`.
-- **Hosting:** Vercel at https://uwl-events-app.vercel.app/.
+- **Hosting:** Vercel at https://hackuwl.vercel.app/ (earlier https://uwl-events-app.vercel.app/).
+- **Mode:** since 15 Dec the site is the single-event **HackUWL** site by default. See "HackUWL single-event site" below.
 - **Data and auth:** Supabase project `dvjbkoddiilpqpwwsoyj`.
 - **Brand:** runs as the Computing Society platform (`PUBLIC_ORGANISATION_MODE=society`) until the university approves it. After that the logo and wording switch to the university's.
 - **Email:** a Cloudflare Worker in `workers/email` drains the `email_outbox` table.
@@ -203,12 +204,28 @@ Separate from Open Badges (`17_open_badges.sql`, unchanged).
 - A bottom bar has "Back to top", which scrolls to the header and focuses the brand link.
 - The footer stays navy in both themes on purpose. Its back row of buildings is at 20% in light mode and 35% in dark.
 
+### HackUWL single-event site (15 Dec)
+
+- **One config file:** `app/src/lib/hackathon.ts`: slug `hackuwl-b4335`, name, tagline, venue, dates, UK-time `times` (check-in, hacking starts and ends, close), tracks, agenda, prizes, partners, organisers and FAQ. Plain data, no imports, because `scripts/copy-404.mjs` loads it at build time (Vite's `transformWithOxc`) to write the title, description and Open Graph tags. Time maths is in `lib/hackathonTime.ts`. README has "Reusing this for next year".
+- **Flag:** `multiEvent` in `lib/siteConfig.ts` (`PUBLIC_MULTI_EVENT=true` turns it on; off by default). Off means:
+  - `/explore`, `/propose`, `/partners` and `/leaderboard` redirect home: `+page.ts` load functions (`lib/singleEvent.ts`) plus 302 `redirects` in `app/vercel.json`. Remove those redirects if the flag goes back on.
+  - Studio shows only for people with a role (`hasStudio`). This includes judges and check-in volunteers, who need it. Only admins can create events (`canCreateEvents`), and the "Create an event" button, Event ideas and Partner enquiries are hidden. `/studio` opens straight into the HackUWL event for anyone who can manage it.
+  - The multi-event footer, Follows on the profile and the passport's leaderboard link are hidden. Their code is kept.
+- **Home** (`routes/(public)/+page.svelte`) is the landing page. The hero keeps the skyline and day/night variables. Below the skyline, `lib/components/Countdown.svelte` shows the countdown on the ground. Then come #about, #tracks, #schedule, #prizes, #partners, #faq and a final call to action. The home page no longer uses TermLine, search, "Happening now" or the Explore sections.
+  - The call to action follows the ticket state: "Get your free ticket" goes to `/events/<slug>?register=1`, which opens the form (and keeps `?register=1` through sign-in). An approved ticket shows "Go to your hackathon home", a pending one "See your ticket request", and after the event "See the recap".
+  - Countdown: `role="timer"`, tiles `aria-hidden`, and screen-reader text that changes once a minute. With reduced motion it updates once a minute, without the seconds tile or animation. From check-in until close it shows "HackUWL is live" with links to the hackathon home and the live screen. After close it shows "That's a wrap" with a link to the recap.
+- **Header:** a "HackUWL" text wordmark with Schedule, FAQ and My ticket. **Footer:** "Want to mentor, judge or sponsor?" emails both organisers, with columns Hackathon, Organisers and About.
+- **Sign-in:** `/auth/callback` always shows the real error, a Try again button and a link to type the 6-digit code. A stray `?code=` on any page (Supabase falling back to the Site URL) is exchanged inside `initAuth` before `auth.ready`, then removed from the address. Failures go to the callback page.
+- **Icons:** the new H favicon, PNG icons and `og-default.png` were rendered with the harness script `hack-icons.mjs`.
+
 ### Next steps the owner asked for ("make the UI/UX the best")
 
 1. Done (11 Dec): chip tap target, phone screenshot review, empty states, Explore cover variety, My tickets suggestions. The Studio event tabs already have scroll-edge shadows, so no change.
 2. Run the full suite, the type check and `npm run build`, then tell the owner what to commit.
 
 ## What the owner still has to do (confirm before assuming)
+
+- **HackUWL (new):** in Vercel, set `PUBLIC_PLATFORM_NAME=HackUWL` (or delete it) and leave `PUBLIC_MULTI_EVENT` unset. The event with slug `hackuwl-b4335` must exist and be published. In Supabase Auth → URL configuration, set the Site URL to `https://hackuwl.vercel.app` and add `https://hackuwl.vercel.app/auth/callback` to the redirect URLs.
 
 - **SQL:** run `27` to `37` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume. `36` adds achievement badges and backfills them.
 - **Badges:** decide the Founding member cut-off (default 1 Feb 2027) and change it in `private.achievement_settings` if needed.
@@ -228,7 +245,10 @@ The end-to-end harness is **not in the repo**. It lives in a temporary scratchpa
 ### What's in it
 
 - **Server setup:**
-  - Playwright runs on Chrome against the Vite dev server on port 5199.
+  - Playwright runs on Chrome against two Vite dev servers (`--bypass-lock`, because Vite 8 allows one per project by default):
+    - project `multi`: port 5199 with `PUBLIC_MULTI_EVENT=true`, running specs `01`–`11`, `98` and `99`;
+    - project `single`: port 5198 with the flag off, running `12-hackuwl`.
+  - Probes (`probe.config.mjs`, `probe/*.spec.mjs`) use 5198.
   - `fake-supabase.mjs` runs PGlite and loads every `supabase/NN_*.sql` file.
 - **Fixtures:**
   - `loginAs`, `makeAdmin`, `uniq`.
@@ -236,6 +256,7 @@ The end-to-end harness is **not in the repo**. It lives in a temporary scratchpa
   - Run RPCs as a user with `fake.db.transaction` plus `set_config('request.jwt.claims', …)` and `set local role authenticated`.
 - **Specs:**
   - `01` to `11`: feature specs (`11` is achievement badges).
+  - `12-hackuwl.spec.mjs`: the landing page, countdown phases (`page.clock`), reduced motion, the ticket flow, redirects, Studio, the `?code=` fallback (`fake.issueAuthCode` plus a PKCE grant in the fake) and the callback error page.
   - `98-showcase-shots.spec.mjs`: seeds realistic demo events and writes screenshots to `shots-new/`.
   - `99-responsive-audit.spec.mjs`: checks overflow plus axe at 320, 375, 768, 1024 and 1440 px, and writes `audit/report.json` and screenshots.
 - **Scripts:**
@@ -257,7 +278,7 @@ The end-to-end harness is **not in the repo**. It lives in a temporary scratchpa
 ### Watch out for
 
 - Each Playwright run starts with a **fresh** fake database. A spec can't rely on data from another run, only from earlier specs in the same run.
-- Vite allows one dev server per project. Stop the local preview before running Playwright, or the suite can't start its own server.
+- Vite allows one dev server per project unless you pass `--bypass-lock` (the harness does). Stop leftover servers on 5198 and 5199 before a full run.
 - Don't run `npm run build` while the tests are running. It rewrites `.svelte-kit/` under the dev server and breaks the run (this was mistaken for a CSP bug once).
 
 ### If the harness is gone
