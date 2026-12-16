@@ -22,7 +22,7 @@ let site = '';
 try { site = raw ? new URL(raw).origin : ''; } catch { site = ''; }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const name = process.env.PUBLIC_PLATFORM_NAME || H.name;
+const name = process.env.PUBLIC_MULTI_EVENT === 'true' ? process.env.PUBLIC_PLATFORM_NAME || H.name : H.name;
 const title = `${H.name}: ${H.tagline}`;
 const set = (html, re, tag) => {
 	if (!re.test(html)) throw new Error(`copy-404: couldn't find ${re} in index.html`);
