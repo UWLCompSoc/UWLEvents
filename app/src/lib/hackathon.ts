@@ -114,12 +114,13 @@ export const HACKATHON = {
 		]
 	},
 
-	/** Shown as placeholders until confirmed: set `confirmed: true` and fill in the prize. */
+	/** Shown as placeholders until confirmed: set `confirmed: true` and fill in the prize. `judgedBy` is optional. */
 	prizes: [
 		{ title: 'Overall winner', prize: 'To be announced', confirmed: false },
 		{ title: 'Best in each track', prize: 'To be announced', confirmed: false },
+		{ title: 'Best Security Hack', prize: 'To be announced', confirmed: false, judgedBy: 'the SECURE Centre' },
 		{ title: 'People’s choice', prize: 'To be announced', confirmed: false }
-	],
+	] as { title: string; prize: string; confirmed: boolean; judgedBy?: string }[],
 
 	/** Names as text for now. Add `url` to link one. */
 	partners: [{ name: 'whimsi.fun' }, { name: 'Lovable' }, { name: 'RS' }] as { name: string; url?: string }[],

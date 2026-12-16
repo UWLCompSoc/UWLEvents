@@ -99,9 +99,9 @@
 
 	<section id="prizes" class="sect" aria-labelledby="prizes-h">
 		<div class="sec-h"><div><h2 id="prizes-h">Prizes</h2><p>We’ll confirm the prizes nearer the time.</p></div></div>
-		<ul class="cards three">
+		<ul class="cards four">
 			{#each H.prizes as p}
-				<li class="card-l"><h3>{p.title}</h3><p class:tba={!p.confirmed}>{p.prize}</p></li>
+				<li class="card-l"><h3>{p.title}</h3>{#if p.judgedBy}<p class="by">Judged by {p.judgedBy}</p>{/if}<p class:tba={!p.confirmed}>{p.prize}</p></li>
 			{/each}
 		</ul>
 	</section>
@@ -198,11 +198,13 @@
 	.about li::before { content: ''; position: absolute; left: 18px; top: 25px; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
 	.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 	.cards.three { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+	.cards.four { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 	.card-l { padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
 	.card-l h3 { font-size: 20px; }
 	.card-l p { margin: 8px 0 0; color: var(--mute); }
 	.card-l .with { color: var(--link); font-weight: 600; font-size: 14.5px; }
 	.card-l .tba { font-style: italic; }
+	.card-l .by { color: var(--link); font-weight: 600; font-size: 14.5px; }
 	.note-l { margin: 16px 0 0; color: var(--mute); }
 
 	/* Schedule: one vertical timeline per day, side by side on wide screens. */
