@@ -167,33 +167,25 @@
 						<a class="fbtn solid" href={organiserMailto(`${H.name}: mentoring, judging or sponsoring`)}>Email the organisers</a>
 					</div>
 				</div>
-				<div class="grid">
+				<!-- Studio stays in the header for organisers; the footer keeps only what everyone needs. -->
+				<div class="slim">
 					<div class="brandcol">
 						<p class="mark"><span>{H.wordmark.lead}</span><span class="at">{H.wordmark.tail}</span></p>
-						<p class="blurb">A two-day hackathon run by students, for students at UWL.{' '}An independent, student-run event, not an official University service.</p>
+						<p class="blurb">A student-run hackathon at UWL, not an official University service.</p>
 						<a class="next" href="/#schedule">
 							<span class="nl">Save the date</span>
 							<b>{H.datesLabel}</b>
 							<span class="nd">{H.venue}</span>
 						</a>
 					</div>
-					<nav class="col" aria-label="Hackathon">
-						<h2>Hackathon</h2>
-						<a href="/#schedule">Schedule</a><a href="/#faq">FAQ</a><a href="/my">My ticket</a><a href="/events/{H.slug}/home">Hackathon home</a>
-					</nav>
-					<nav class="col" aria-label="Organisers">
-						<h2>Organisers</h2>
-						<a href="/studio">Studio</a>
-					</nav>
-					<nav class="col" aria-label="About">
-						<h2>About</h2>
-						<a href="/privacy">Privacy notice</a><a href="/code-of-conduct">Code of conduct</a><a href={organiserMailto(H.name)}>Contact us</a>
+					<nav class="links" aria-label="Footer">
+						<a href="/#schedule">Schedule</a><a href="/#faq">FAQ</a><a href="/my">My ticket</a><a href={organiserMailto(H.name)}>Contact</a><a href="/privacy">Privacy</a><a href="/code-of-conduct">Code of conduct</a>
 					</nav>
 				</div>
 			{/if}
 			<div class="fbar">
 				<div class="fbar-l">
-					<span>© {year} {multiEvent ? platformName : H.name} · Built by students, for students</span>
+					<span>{#if multiEvent}© {year} {platformName} · Built by students, for students{:else}© {year} {H.name} · Comp Society{/if}</span>
 					{#if isUniversityMode}<span>University of West London, St Mary’s Road, Ealing, London W5 5RF</span>{/if}
 				</div>
 				<a href="#top" onclick={toTop}>Back to top <span aria-hidden="true">↑</span></a>
@@ -249,7 +241,7 @@
 	.next { display: flex; flex-direction: column; gap: 2px; margin-top: 18px; padding: 12px 14px; max-width: 320px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 12px; background: rgb(255 255 255 / 0.06); color: #fff; text-decoration: none; }
 	.next:hover { background: rgb(255 255 255 / 0.1); }
 	.next:hover b { text-decoration: underline; }
-	.nl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #a9cde2; }
+	.nl { font-size: 13px; font-weight: 600; color: #a9cde2; }
 	.next b { font-weight: 600; line-height: 1.3; }
 	.nd { font-size: 13.5px; color: #c4cdd5; }
 	.col { display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
@@ -260,6 +252,16 @@
 	.fbar-l { display: flex; flex-direction: column; gap: 4px; }
 	.fbar a { color: #a9cde2; text-decoration: none; white-space: nowrap; }
 	.fbar a:hover { color: #fff; text-decoration: underline; }
+	/* Single-event footer: brand on the left, one row of links on the right. */
+	.slim { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px 48px; flex-wrap: wrap; padding: 32px 0 28px; }
+	.links { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; max-width: 560px; justify-content: flex-end; }
+	.links a { color: rgb(255 255 255 / 0.88); text-decoration: none; padding: 6px 0; background: none; }
+	.links a:hover { color: #fff; text-decoration: underline; background: none; }
+	@media (max-width: 760px) {
+		.slim { flex-direction: column; }
+		.links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; justify-content: stretch; max-width: none; width: 100%; }
+		.links a { padding: 10px 0; }
+	}
 	@media (max-width: 860px) {
 		.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
 		.brandcol { grid-column: 1 / -1; }
