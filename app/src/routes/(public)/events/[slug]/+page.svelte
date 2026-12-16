@@ -23,7 +23,7 @@
 	import EventNetworking from '$lib/components/EventNetworking.svelte';
 	import CareerFairBookings from '$lib/components/CareerFairBookings.svelte';
 	import EventFeedbackForm from '$lib/components/EventFeedbackForm.svelte';
-	import { multiEvent, platformName, isUniversityMode } from '$lib/siteConfig';
+	import { multiEvent, platformName, isUniversityMode, tabTitle } from '$lib/siteConfig';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -212,7 +212,7 @@
 	}
 </script>
 
-<svelte:head><title>{e ? `${e.title} · ${platformName}` : `Event · ${platformName}`}</title></svelte:head>
+<svelte:head><title>{tabTitle(e ? e.title : 'Event')}</title></svelte:head>
 
 {#if loading}
 	<div class="wrap band"><div class="loading"><span class="spinner"></span> Loading event</div></div>

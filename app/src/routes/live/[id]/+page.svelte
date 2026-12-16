@@ -9,7 +9,7 @@
 	import TypeTag from '$lib/components/TypeTag.svelte';
 	import { page } from '$app/state';
 	import Logo from '$lib/components/Logo.svelte';
-	import { organisationName, platformName } from '$lib/siteConfig';
+	import { organisationName, platformName, tabTitle } from '$lib/siteConfig';
 
 	let event = $state<UwlEvent | null>(null);
 	let questions = $state<LiveQuestion[]>([]);
@@ -73,7 +73,7 @@
 	}
 </script>
 
-<svelte:head><title>{event ? `${event.title} · Live screen · ${platformName}` : `Live screen · ${platformName}`}</title><meta name="theme-color" content="#101b2a" /></svelte:head>
+<svelte:head><title>{event ? tabTitle(event.title, 'Live screen') : tabTitle('Live screen')}</title><meta name="theme-color" content="#101b2a" /></svelte:head>
 
 {#if loading}
 	<div class="screen-state"><span class="spinner"></span> Loading the live screen…</div>

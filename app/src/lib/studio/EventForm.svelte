@@ -29,6 +29,9 @@
 	let cohost_id = $state(i?.cohost_id ?? '');
 	let starts = $state(isoToLondonInput(i?.starts_at));
 	let ends = $state(isoToLondonInput(i?.ends_at));
+	// Saved with the dates in one update, so moving the end earlier and the deadline with it passes the database check.
+	let deadline = $state(isoToLondonInput(i?.submission_deadline));
+	const showDeadline = $derived(isCompetition(type) || !!deadline);
 	let venue = $state(i?.venue ?? '');
 	let evMode = $state<EventMode>(i?.mode ?? 'in_person');
 	let capacity = $state(i?.capacity ?? 50);
@@ -55,6 +58,9 @@
 	let hostList = $state<Host[]>([]);
 	let busy = $state(false);
 	let error = $state('');
+	let errorEl = $state<HTMLElement | null>(null);
+	// Bring the message into view: the save bar sticks to the bottom, so it can sit off screen.
+	$effect(() => { if (error && errorEl) errorEl.scrollIntoView({ block: 'center' }); });
 
 	$effect(() => {
 		if (i?.id) api.eventPartners(i.id).then((p) => (partners = p)).catch(() => {});
@@ -84,6 +90,8 @@
 		if (!host_id) { error = 'Choose who is hosting the event.'; return null; }
 		if (!s || !e) { error = 'Set a start and end time.'; return null; }
 		if (Date.parse(e) <= Date.parse(s)) { error = 'The end time must be after the start time.'; return null; }
+		const d = deadline ? londonInputToISO(deadline) : null;
+		if (d && Date.parse(d) > Date.parse(e)) { error = 'Submissions close after the event ends. Move the submission deadline to the end time or earlier.'; return null; }
 		if (evMode !== 'online' && !venue.trim()) { error = 'Add a venue, or set the format to online.'; return null; }
 		if (!(capacity >= 1 && capacity <= 20000)) { error = 'Capacity must be between 1 and 20,000.'; return null; }
 		const ce = contact_email.trim(), di = discord_invite.trim();
@@ -101,6 +109,7 @@
 			cohost_id: cohost_id && cohost_id !== host_id ? cohost_id : null,
 			starts_at: s,
 			ends_at: e,
+			...(showDeadline || i?.submission_deadline ? { submission_deadline: d } : {}),
 			venue: evMode === 'online' ? venue.trim() || 'Online' : venue.trim(),
 			mode: evMode,
 			capacity: Math.round(capacity),
@@ -204,6 +213,11 @@
 			<div class="field"><label for="s">Starts <span class="hint">UK time</span></label><input id="s" type="datetime-local" required bind:value={starts} onchange={onStart} /></div>
 			<div class="field"><label for="e">Ends <span class="hint">UK time</span></label><input id="e" type="datetime-local" required bind:value={ends} /></div>
 		</div>
+		{#if showDeadline}
+			<div class="grid g2">
+				<div class="field"><label for="sdl">Submissions close <span class="hint">UK time. Optional. Must be no later than the end</span></label><input id="sdl" type="datetime-local" bind:value={deadline} /></div>
+			</div>
+		{/if}
 		<div class="field">
 			<span class="lbl">Format</span>
 			<div class="seg" role="group" aria-label="Format">
@@ -323,7 +337,7 @@
 		</div>
 	</section>
 
-	{#if error}<p class="notice bad" role="alert">{error}</p>{/if}
+	{#if error}<p class="notice bad" role="alert" bind:this={errorEl}>{error}</p>{/if}
 
 	<div class="actions savebar">
 		{#if mode === 'create'}

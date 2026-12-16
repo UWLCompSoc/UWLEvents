@@ -154,7 +154,7 @@
 		--hero-ink: #00264d; --hero-lead: #2a3f57; --ground-ink: #2a3f57;
 		--kick-bg: rgb(255 255 255 / 0.7); --kick-line: rgb(0 85 163 / 0.2); --kick-ink: #0055a3;
 		--cta-bg: #0055a3; --cta-ink: #fff; --cta-bg-h: #00264d; --line-btn: #00264d; --line-btn-h: rgb(0 38 77 / 0.06);
-		--cd-tile: #fff; --cd-line: #c4cdd5;
+		--cd-tile: #fff; --cd-line: #c4cdd5; --cd-flap: #eef4fa; --cd-hinge: #fff;
 		color: var(--hero-ink);
 	}
 	:global([data-theme='dark']) .hero {
@@ -164,7 +164,7 @@
 		--hero-ink: #fff; --hero-lead: #d8e6f4; --ground-ink: #d8e6f4;
 		--kick-bg: #ffffff1a; --kick-line: #ffffff33; --kick-ink: #fff;
 		--cta-bg: #fff; --cta-ink: #00264d; --cta-bg-h: #d8e6f4; --line-btn: rgb(255 255 255 / 0.7); --line-btn-h: rgb(255 255 255 / 0.1);
-		--cd-tile: rgb(255 255 255 / 0.06); --cd-line: rgb(255 255 255 / 0.2);
+		--cd-tile: rgb(255 255 255 / 0.06); --cd-line: rgb(255 255 255 / 0.2); --cd-flap: #12304f; --cd-hinge: #04172b;
 	}
 	.hero-top { position: relative; overflow: hidden; background: var(--hero-sky); }
 	.hero-in { position: relative; z-index: 1; padding-top: clamp(32px, 4.5vw, 64px); padding-bottom: calc(clamp(96px, 10vw, 140px) + 16px); }

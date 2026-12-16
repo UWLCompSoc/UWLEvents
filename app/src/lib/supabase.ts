@@ -33,6 +33,7 @@ export function errText(e: unknown): string {
 	const m = (e as { message?: string })?.message ?? String(e);
 	if (/Failed to fetch|NetworkError/i.test(m)) return 'No connection. Check your internet and try again.';
 	if (/JWT|not authenticated/i.test(m)) return 'Your session has ended. Sign in again.';
+	if (/events_deadline_in_event/.test(m)) return 'Submissions can’t close after the event ends. Move the submission deadline to the end time or earlier, then save again.';
 	return m;
 }
 

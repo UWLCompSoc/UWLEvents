@@ -2,7 +2,7 @@
 	import { HACKATHON } from '$lib/hackathon';
 	import { hackPhase, hackTimes, remaining, remainingText } from '$lib/hackathonTime';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { cubicOut } from 'svelte/easing';
+	import FlipDigit from './FlipDigit.svelte';
 
 	let { eventId = '' }: { eventId?: string } = $props();
 
@@ -19,16 +19,6 @@
 		tick();
 		return () => clearTimeout(timer);
 	});
-
-	// The new digit slides down into place (280ms, no fade, so every tile keeps the same colour). Only a digit whose value changes is re-created, so only it
-	// moves, and Svelte doesn't play it on the first render. With reduced motion the number just swaps.
-	function slide(_node: Element) {
-		return {
-			duration: reduce.current ? 0 : 280,
-			easing: cubicOut,
-			css: (t: number) => `transform: translateY(${(t - 1) * 100}%)`
-		};
-	}
 
 	const phase = $derived(hackPhase(now));
 	const left = $derived(remaining(hackTimes.checkIn, now));
@@ -53,7 +43,7 @@
 		<div class="tiles" aria-hidden="true">
 			{#each tiles as t (t.label.replace(/s$/, ''))}
 				<div class="tile">
-					<b class="num">{#each t.value.split('') as d, i (`${t.value.length}-${i}`)}<span class="dig">{#key d}<span class="d" in:slide>{d}</span>{/key}</span>{/each}</b>
+					<b class="num">{#each t.value.split('') as d, i (`${t.value.length}-${i}`)}<FlipDigit value={d} still={reduce.current} />{/each}</b>
 					<span>{t.label}</span>
 				</div>
 			{/each}
@@ -90,10 +80,8 @@
 		display: block; font-weight: 600; font-stretch: 88%; letter-spacing: -0.03em; line-height: 1;
 		font-size: clamp(34px, 6vw, 60px); font-variant-numeric: tabular-nums;
 	}
-	/* Each digit clips its own slide, so the tile and its neighbours never move. */
-	.dig { display: inline-block; overflow: hidden; vertical-align: top; padding-block: 0.06em; margin-block: -0.06em; }
-	.d { display: inline-block; }
-	.tile span { font-size: clamp(12.5px, 1.3vw, 14px); color: var(--ground-ink, inherit); }
+	/* Only the label: the digits are spans too, inside .num. */
+	.tile > span { font-size: clamp(12.5px, 1.3vw, 14px); color: var(--ground-ink, inherit); }
 
 	.done { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; padding: 26px 0 12px; }
 	.state { margin: 0; display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.025em; font-size: clamp(26px, 3.4vw, 40px); color: var(--hero-ink, inherit); }

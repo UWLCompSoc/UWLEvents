@@ -14,6 +14,8 @@ export const eventScopeName = env.PUBLIC_EVENT_SCOPE_NAME || 'University of West
 export const multiEvent = env.PUBLIC_MULTI_EVENT === 'true';
 /** The site's name in titles and copy: the hackathon's own name unless the multi-event platform is on. */
 export const platformName = multiEvent ? env.PUBLIC_PLATFORM_NAME || 'Events at UWL' : HACKATHON.name;
+/** A tab title ending in the site name, without repeating it when the page is already named after the site ("HackUWL", not "HackUWL · HackUWL"). */
+export const tabTitle = (...parts: string[]) => [...parts.filter((p) => p && p !== platformName), platformName].join(' · ');
 /** Where people send privacy requests and questions. Set PUBLIC_CONTACT_EMAIL before launch. */
 export const contactEmail = (env.PUBLIC_CONTACT_EMAIL || '').trim();
 /** Optional public page for the organisers, e.g. the society's Students' Union page. */
