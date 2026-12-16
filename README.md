@@ -42,9 +42,12 @@ To run next year's hackathon:
 
 1. As an admin, create the new hackathon event at `/studio/events/new` and note its slug, the end of its `/events/...` address. (The "Create an event" button is hidden in single-event mode, but the page works for admins.)
 2. Edit `app/src/lib/hackathon.ts`: the `slug`, dates and `times` (UK time, written as `2028-03-14T09:00`), tracks, agenda, prizes, partners, organisers and FAQ. Keep it plain data with no imports.
-3. Check the page with `npm run dev` in `app/`, then push to `main`. The build writes the new title, description and preview tags from the same file.
+3. Set up judging: Studio → Competition setup → "Use the HackUWL criteria" (or adapt `supabase/43_hackuwl_event_setup.sql` to the new slug and run it). Invite judges and lecturers from Studio → Team and roles.
+4. Check the page with `npm run dev` in `app/`, then push to `main`. The build writes the new title, description and preview tags from the same file.
 
 The countdown counts to `times.checkIn`, shows "HackUWL is live" until `times.close`, then "That's a wrap" with a link to the recap.
+
+`/leaderboard` shows the hackathon ranking once results are published.
 
 The multi-event features (Explore, Propose, Partners, the season leaderboard, "Create an event", Event ideas and Partner enquiries) are hidden, not deleted. To bring them back, set `PUBLIC_MULTI_EVENT=true` and remove the `redirects` block from `vercel.json`.
 
