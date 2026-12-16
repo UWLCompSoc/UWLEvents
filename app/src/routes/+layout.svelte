@@ -1,5 +1,4 @@
 <script lang="ts">
-	import '@fontsource-variable/instrument-sans/standard.css';
 	import '../app.css';
 	import { onMount, type Snippet } from 'svelte';
 	import { initAuth } from '$lib/auth.svelte';
