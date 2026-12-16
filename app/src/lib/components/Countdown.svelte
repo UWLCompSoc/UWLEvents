@@ -2,6 +2,7 @@
 	import { HACKATHON } from '$lib/hackathon';
 	import { hackPhase, hackTimes, remaining, remainingText } from '$lib/hackathonTime';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { cubicOut } from 'svelte/easing';
 
 	let { eventId = '' }: { eventId?: string } = $props();
 
@@ -10,16 +11,24 @@
 	let now = $state(Date.now());
 
 	$effect(() => {
-		// Every second normally; with reduced motion, once a minute (and no seconds tile).
-		const step = reduce.current ? 60_000 : 1000;
 		let timer: ReturnType<typeof setTimeout>;
 		const tick = () => {
 			now = Date.now();
-			timer = setTimeout(tick, step - (now % step) + 20);
+			timer = setTimeout(tick, 1000 - (now % 1000) + 20);
 		};
 		tick();
 		return () => clearTimeout(timer);
 	});
+
+	// The new digit slides down into place (280ms, no fade, so every tile keeps the same colour). Only a digit whose value changes is re-created, so only it
+	// moves, and Svelte doesn't play it on the first render. With reduced motion the number just swaps.
+	function slide(_node: Element) {
+		return {
+			duration: reduce.current ? 0 : 280,
+			easing: cubicOut,
+			css: (t: number) => `transform: translateY(${(t - 1) * 100}%)`
+		};
+	}
 
 	const phase = $derived(hackPhase(now));
 	const left = $derived(remaining(hackTimes.checkIn, now));
@@ -34,17 +43,17 @@
 		{ label: left.days === 1 ? 'Day' : 'Days', value: String(left.days) },
 		{ label: left.hours === 1 ? 'Hour' : 'Hours', value: pad(left.hours) },
 		{ label: left.minutes === 1 ? 'Minute' : 'Minutes', value: pad(left.minutes) },
-		...(reduce.current ? [] : [{ label: left.seconds === 1 ? 'Second' : 'Seconds', value: pad(left.seconds) }])
+		{ label: left.seconds === 1 ? 'Second' : 'Seconds', value: pad(left.seconds) }
 	]);
 </script>
 
 {#if phase === 'before'}
 	<div class="cd" role="timer" aria-labelledby="cd-h">
 		<p class="cd-h" id="cd-h">Until {HACKATHON.name} begins</p>
-		<div class="tiles" aria-hidden="true" style="--n:{tiles.length}">
+		<div class="tiles" aria-hidden="true">
 			{#each tiles as t (t.label.replace(/s$/, ''))}
 				<div class="tile">
-					{#key t.value}<b class="num">{t.value}</b>{/key}
+					<b class="num">{#each t.value.split('') as d, i (`${t.value.length}-${i}`)}<span class="dig">{#key d}<span class="d" in:slide>{d}</span>{/key}</span>{/each}</b>
 					<span>{t.label}</span>
 				</div>
 			{/each}
@@ -71,7 +80,7 @@
 <style>
 	.cd { padding: 22px 0 8px; }
 	.cd-h { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--ground-ink, inherit); }
-	.tiles { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 16px); max-width: 720px; }
+	.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 16px); max-width: 720px; }
 	.tile {
 		display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
 		padding: clamp(12px, 2vw, 20px) 6px; border-radius: 14px;
@@ -80,11 +89,11 @@
 	.num {
 		display: block; font-weight: 600; font-stretch: 88%; letter-spacing: -0.03em; line-height: 1;
 		font-size: clamp(34px, 6vw, 60px); font-variant-numeric: tabular-nums;
-		animation: tick 0.35s ease-out;
 	}
+	/* Each digit clips its own slide, so the tile and its neighbours never move. */
+	.dig { display: inline-block; overflow: hidden; vertical-align: top; padding-block: 0.06em; margin-block: -0.06em; }
+	.d { display: inline-block; }
 	.tile span { font-size: clamp(12.5px, 1.3vw, 14px); color: var(--ground-ink, inherit); }
-	@keyframes tick { from { opacity: 0.25; transform: translateY(-0.12em); } to { opacity: 1; transform: none; } }
-	@media (prefers-reduced-motion: reduce) { .num { animation: none; } }
 
 	.done { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; padding: 26px 0 12px; }
 	.state { margin: 0; display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-stretch: 88%; letter-spacing: -0.025em; font-size: clamp(26px, 3.4vw, 40px); color: var(--hero-ink, inherit); }
