@@ -30,7 +30,9 @@
 	async function load() {
 		const [assigned, scored, notes, rubric, trs, prog, tms] = await Promise.all([
 			readOnly ? Promise.resolve([] as JudgeAssignment[]) : api.eventJudges(e.id), api.judgingResults(e.id, trackSel || null),
-			api.eventJudgeFeedback(e.id), api.criteria(e.id), api.tracks(e.id), api.judgingProgress(e.id), api.eventTeams(e.id)
+			api.eventJudgeFeedback(e.id), api.criteria(e.id), api.tracks(e.id),
+			// Progress needs 42_studio_roles.sql; until it runs, the rest of the tab still works.
+			api.judgingProgress(e.id).catch(() => [] as JudgeProgress[]), api.eventTeams(e.id)
 		]);
 		judges = assigned;
 		progress = prog;

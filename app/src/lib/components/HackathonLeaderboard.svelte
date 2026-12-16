@@ -94,7 +94,7 @@
 						{#each [...ranked, ...unscored] as r (r.team_id)}
 							<tr class:me={r.is_mine}>
 								<td class="rkc"><b>{r.rank ?? '–'}</b></td>
-								<td class="grow"><span class="tm"><Avatar name={r.team_name} size="sm" square src={photoUrl('team-logos', r.logo_path)} /><span><b>{r.team_name}</b>{#if r.is_mine} <span class="tag">Your team</span>{/if}{#if r.rank && r.rank <= 3} <span class="tag wine">Finalist</span>{/if}<small>{r.title}</small></span></span></td>
+								<td class="grow"><span class="tm"><Avatar name={r.team_name} size="sm" square src={photoUrl('team-logos', r.logo_path)} /><span><span class="nm"><b>{r.team_name}</b>{#if r.is_mine}<span class="tag">Your team</span>{/if}{#if r.rank && r.rank <= 3}<span class="tag wine">Finalist</span>{/if}</span><small>{r.title}</small></span></span></td>
 								<td class="n" data-label="Secure by design">{fmt(r.secure_score)}</td>
 								<td class="n" data-label="Score"><b>{fmt(r.score)}</b></td>
 							</tr>
@@ -130,7 +130,9 @@
 	.sc small { color: var(--mute); }
 	.lb .rkc { width: 1%; white-space: nowrap; }
 	.tm { display: flex; gap: 10px; align-items: center; }
-	.tm > span { display: grid; }
+	.tm > span { display: grid; gap: 2px; }
+	.nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+	.podium .tag { white-space: normal; max-width: 100%; line-height: 1.3; }
 	tr.me td { background: color-mix(in srgb, var(--blue) 6%, transparent); }
 	@media (max-width: 1000px) { .podium { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 	@media (max-width: 640px) {

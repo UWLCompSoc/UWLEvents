@@ -82,7 +82,7 @@
 	.inv { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 	.inv .grow { flex: 1 1 240px; }
 	.roles { border: 0; padding: 0; margin: 0; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; min-height: 44px; }
-	.roles legend { margin-bottom: 6px; }
+	.roles legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
 	.roles label { display: flex; gap: 6px; align-items: center; font-weight: 500; }
 	.people { list-style: none; margin: 0; padding: 0; }
 	.people li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
