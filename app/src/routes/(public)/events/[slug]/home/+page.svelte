@@ -23,6 +23,7 @@
 	import TrackList from '$lib/components/TrackList.svelte';
 	import PartnerTiers from '$lib/components/PartnerTiers.svelte';
 	import OrganiserContact from '$lib/components/OrganiserContact.svelte';
+	import { configTracks, isHackathon, organiserContacts, tracksChoosable, withConfig } from '$lib/hackathonEvent';
 	import QuestsAndMentors from '$lib/components/QuestsAndMentors.svelte';
 
 	let e = $state<UwlEvent | null>(null);
@@ -53,7 +54,7 @@
 		loading = true;
 		error = '';
 		try {
-			const ev = await api.eventBySlug(slug);
+			const ev = withConfig(await api.eventBySlug(slug));
 			if (!ev || !isCompetition(ev.type)) { goto(ev ? `/events/${slug}` : '/', { replaceState: true }); return; }
 			const r = await api.myRegistration(ev.id, uid).catch(() => null);
 			const eventRole = auth.roles.find((m) => m.event_id === ev.id);
@@ -91,7 +92,7 @@
 			team = teams.find((x) => x.members.some((m) => m.user_id === uid)) ?? null;
 			project = sub;
 			teamState = st;
-			tracks = trs;
+			tracks = isHackathon(ev) ? configTracks(trs, ev.id) : trs;
 			partners = ps;
 			result = res;
 		} catch (x) {
@@ -129,13 +130,15 @@
 		const first = Date.parse(londonDay(e.starts_at));
 		const days = Array.from({ length: n }, (_, k) => ({ n: k + 1, date: fDate(first + k * 864e5 + 12 * 3600e3, { weekday: 'long', day: 'numeric', month: 'long' }), slots: [] as Slot[] }));
 		let last = -1;
+		const hack = isHackathon(e);
 		for (const a of e.agenda ?? []) {
 			const d = days[Math.min(Math.max((a.day ?? 1) - 1, 0), n - 1)];
 			const k = minutes(a.time);
 			last = k ?? last;
-			d.slots.push({ time: a.time, title: a.title, key: k ?? last });
+			d.slots.push({ time: a.time, title: a.title, key: k ?? last, checkpoint: hack && 'kind' in a && a.kind === 'checkpoint' });
 		}
-		for (const c of cps) {
+		// HackUWL's agenda (from lib/hackathon.ts) already lists its checkpoints, so they aren't added twice.
+		for (const c of hack ? [] : cps) {
 			const k = Math.round((Date.parse(londonDay(c.due_at)) - first) / 864e5);
 			if (k < 0 || k >= n) continue;
 			const t = fTime(c.due_at);
@@ -345,7 +348,7 @@
 						{#if role === 'attendee' && teamState}
 							<p class="small muted">{isCaptain ? 'As team leader, choose your team’s main track and any partner challenges.' : 'Your team leader chooses which tracks your team enters.'}</p>
 						{/if}
-						<TrackList {tracks} {partners} teamId={teamState?.team_id ?? ''} chosen={teamState?.tracks ?? []} canChoose={isCaptain} locked={tracksLocked} onchange={refreshTeam} />
+						<TrackList {tracks} {partners} teamId={teamState?.team_id ?? ''} chosen={teamState?.tracks ?? []} canChoose={isCaptain && tracksChoosable(tracks)} locked={tracksLocked} onchange={refreshTeam} />
 					</section>
 				{/if}
 
@@ -442,7 +445,7 @@
 					</section>
 				{/if}
 
-				<OrganiserContact {e} next={page.url.pathname} />
+				<OrganiserContact {e} next={page.url.pathname} people={isHackathon(e) ? organiserContacts() : undefined} />
 			</div>
 		</div>
 	</div>

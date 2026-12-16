@@ -12,6 +12,7 @@
 	import TrackList from '$lib/components/TrackList.svelte';
 	import PartnerTiers from '$lib/components/PartnerTiers.svelte';
 	import OrganiserContact from '$lib/components/OrganiserContact.svelte';
+	import { configTracks, isHackathon, organiserContacts, withConfig } from '$lib/hackathonEvent';
 	import ResultsBoard from '$lib/components/ResultsBoard.svelte';
 	import Cover from '$lib/components/Cover.svelte';
 	import TypeTag from '$lib/components/TypeTag.svelte';
@@ -56,7 +57,7 @@
 		error = '';
 		recapAvailable = false;
 		try {
-			e = await api.eventBySlug(slug);
+			e = withConfig(await api.eventBySlug(slug));
 			if (!e) return;
 		recapAvailable = Date.parse(e.ends_at) < Date.now() && !!(await api.publicEventRecap(e.slug).catch(() => null));
 			const id = e.id;
@@ -72,7 +73,7 @@
 				api.eventPartners(id).catch(() => []),
 				comp && e.results_published_at ? api.publicEventResults(id).catch(() => []) : Promise.resolve([])
 			]);
-			tracks = trs;
+			tracks = isHackathon(e) ? configTracks(trs, id) : trs;
 			partners = ps;
 			results = res;
 			taken = g[id] ?? 0;
@@ -143,6 +144,7 @@
 	const totalWeight = $derived(mainCrit.reduce((s, c) => s + Number(c.weight), 0));
 	const creditsRemaining = $derived(peopleChoice[0]?.credits_remaining ?? null);
 	const logo = $derived(mediaUrl(e?.logo_path));
+	const agendaDays = $derived(Math.max(1, ...(e?.agenda ?? []).map((a) => a.day ?? 1)));
 	const paragraphs = $derived((e?.about ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean));
 
 	async function doRegister(ev: SubmitEvent) {
@@ -310,7 +312,8 @@
 				<section class="sec">
 					<h2 class="h3">Agenda</h2>
 					<ol class="agenda">
-						{#each e.agenda as a}
+						{#each e.agenda as a, i}
+							{#if agendaDays > 1 && (i === 0 || (e.agenda[i - 1].day ?? 1) !== (a.day ?? 1))}<li class="dayh"><h3 class="h4">Day {a.day ?? 1} · {fDate(Date.parse(e.starts_at) + ((a.day ?? 1) - 1) * 864e5, { weekday: 'long', day: 'numeric', month: 'long' })}</h3></li>{/if}
 							{@const who = [a.speaker, partners.find((p) => p.partner_id === a.partner_id)?.partner.name].filter(Boolean).join(' · ')}
 							<li><span class="t">{a.time}</span><span class="what"><span>{a.title}</span>{#if who}<small>{who}</small>{/if}{#if safeUrl(a.replay_url)}<a class="small" href={safeUrl(a.replay_url)} target="_blank" rel="noopener noreferrer">Watch the replay<span class="sr"> of {a.title} (opens in a new tab)</span></a>{/if}</span></li>
 						{/each}
@@ -409,7 +412,7 @@
 
 			<PartnerTiers {partners} />
 
-			{#if e.status === 'published'}<OrganiserContact {e} heading="Questions? Ask the organiser" next={page.url.pathname} />{/if}
+			{#if e.status === 'published'}<OrganiserContact {e} heading={isHackathon(e) ? 'Questions? Ask the organisers' : 'Questions? Ask the organiser'} next={page.url.pathname} people={isHackathon(e) ? organiserContacts() : undefined} />{/if}
 		</div>
 
 		<aside class="side">
@@ -515,6 +518,7 @@
 	.facts.compact { margin: 0; }
 	.agenda, .cps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 	.agenda li, .cps li { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+	.agenda li.dayh { display: block; padding: 18px 0 8px; }
 	.agenda .t, .cps .t { color: var(--mute); font-variant-numeric: tabular-nums; }
 	.cps li span:last-child, .agenda .what { display: flex; flex-direction: column; align-items: flex-start; }
 	.agenda small { color: var(--mute); }

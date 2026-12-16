@@ -10,7 +10,9 @@
 	import type { EventQuestion, UwlEvent } from '$lib/types';
 	import Avatar from './Avatar.svelte';
 
-	let { e, heading = 'Your organiser', id = 'contact', next = '' }: { e: UwlEvent; heading?: string; id?: string; next?: string } = $props();
+	type Person = { name: string; role: string; email: string };
+	// `people` (HackUWL's organisers from lib/hackathon.ts) replaces the event's single contact.
+	let { e, heading = 'Your organiser', id = 'contact', next = '', people }: { e: UwlEvent; heading?: string; id?: string; next?: string; people?: Person[] } = $props();
 
 	let mine = $state<EventQuestion[]>([]);
 	let text = $state('');
@@ -46,6 +48,20 @@
 <section class="sec" {id} aria-labelledby="{id}-h">
 	<h2 class="h3" id="{id}-h">{heading}</h2>
 	<div class="card contact">
+		{#if people?.length}
+			<ul class="people">
+				{#each people as p (p.email)}
+					<li class="who">
+						<Avatar name={p.name} />
+						<div>
+							<b>{p.name}</b>
+							<span class="note">{p.role}</span>
+							<a href="mailto:{p.email}?subject={encodeURIComponent(e.title)}">{p.email}</a>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{:else}
 		<div class="who">
 			<Avatar name={name} />
 			<div>
@@ -58,11 +74,12 @@
 			{#if e.discord_handle}<li><span class="k">Discord</span><span>@{e.discord_handle.replace(/^@/, '')}</span></li>{/if}
 			{#if discord}<li><span class="k">Community</span><a href={discord} target="_blank" rel="noopener noreferrer">Join the Discord server<span class="sr"> (opens in a new tab)</span></a></li>{/if}
 		</ul>
+		{/if}
 
 		{#if canAsk}
 			{#if auth.user}
 				<form class="ask" onsubmit={ask}>
-					<label for="{id}-q">Ask {e.contact_name ? e.contact_name.split(' ')[0] : 'the organiser'} a question <span class="hint">Only the organisers see it. The answer comes back here and by email.</span></label>
+					<label for="{id}-q">Ask {people?.length ? 'the organisers' : e.contact_name ? e.contact_name.split(' ')[0] : 'the organiser'} a question <span class="hint">Only the organisers see it. The answer comes back here and by email.</span></label>
 					<textarea id="{id}-q" rows="3" maxlength="1000" bind:value={text} placeholder="Is there step-free access to the venue?"></textarea>
 					<div><button class="btn sm pri" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send question'}</button></div>
 				</form>
@@ -91,7 +108,9 @@
 <style>
 	.contact { display: flex; flex-direction: column; gap: 14px; }
 	.who { display: flex; gap: 12px; align-items: center; }
-	.who div { display: flex; flex-direction: column; line-height: 1.3; }
+	.who div { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+	.who a { overflow-wrap: anywhere; font-size: 14.5px; }
+	.people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 	.ways { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 	.ways li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; font-size: 15px; }
 	.ways .k { color: var(--mute); font-size: 14px; }
