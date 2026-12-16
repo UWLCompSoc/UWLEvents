@@ -7,7 +7,8 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { clearTeamLogo, photoUrl } from '$lib/photos';
 
-	let { e }: { e: UwlEvent } = $props();
+	// readOnly: lecturers see the teams, without matching, channels or picture removal.
+	let { e, readOnly = false }: { e: UwlEvent; readOnly?: boolean } = $props();
 	let optedIn = $state(0);
 	let preview = $state<TeamMatchPreview | null>(null);
 	let loading = $state(true);
@@ -22,7 +23,7 @@
 	let teams = $state<EventTeam[]>([]);
 	let channels = $state<Record<string, string>>({});
 	async function loadTeams() {
-		const [t, c] = await Promise.all([api.eventTeams(e.id), api.eventTeamChannels(e.id)]);
+		const [t, c] = await Promise.all([api.eventTeams(e.id), readOnly ? Promise.resolve({} as Record<string, string | null>) : api.eventTeamChannels(e.id)]);
 		teams = t;
 		channels = Object.fromEntries(t.map((x) => [x.id, c[x.id] ?? '']));
 	}
@@ -42,7 +43,7 @@
 	}
 
 	onMount(async () => {
-		try { await Promise.all([refreshCount(), loadTeams()]); }
+		try { await Promise.all([readOnly ? Promise.resolve() : refreshCount(), loadTeams()]); }
 		catch (x) { error = errText(x); }
 		finally { loading = false; }
 	});
@@ -75,6 +76,7 @@
 </script>
 
 <div class="stack">
+	{#if !readOnly}
 	<div class="card stack">
 		<div>
 			<h2 class="h3">Auto-match teams</h2>
@@ -111,10 +113,11 @@
 			<p class="empty">There aren’t enough opted-in attendees to create a team yet. Ask more attendees to opt in, then generate another preview.</p>
 		{/if}
 	{/if}
+	{/if}
 
 	<section class="card stack" aria-labelledby="teams-h">
 		<div class="row">
-			<div class="grow"><h2 class="h3" id="teams-h">Teams</h2><p class="muted small">Every team at this event. Add a link to each team’s own Discord channel and it appears on their hackathon home.</p></div>
+			<div class="grow"><h2 class="h3" id="teams-h">Teams</h2><p class="muted small">Every team at this event.{#if !readOnly} Add a link to each team’s own Discord channel and it appears on their hackathon home.{/if}</p></div>
 			<span class="tag">{teams.length} {teams.length === 1 ? 'team' : 'teams'}</span>
 		</div>
 		{#if !teams.length}<p class="empty">{loading ? 'Loading teams…' : 'No teams yet.'}</p>
@@ -125,12 +128,14 @@
 						<div class="tm">
 							<Avatar name={t.name} size="sm" square src={photoUrl('team-logos', t.logo_path)} />
 							<div class="who"><b>{t.name}</b><span class="note">{t.members.length} {t.members.length === 1 ? 'member' : 'members'}: {t.members.map((m) => m.full_name || 'Attendee').join(', ')}</span>
-								{#if t.logo_path}<button class="linkbtn small" type="button" onclick={() => removeLogo(t)}>Remove team picture</button>{/if}</div>
+								{#if t.logo_path && !readOnly}<button class="linkbtn small" type="button" onclick={() => removeLogo(t)}>Remove team picture</button>{/if}</div>
 						</div>
-						<form class="chan" onsubmit={(ev) => { ev.preventDefault(); saveChannel(t); }}>
-							<input type="url" aria-label="Channel link for {t.name}" placeholder="https://discord.com/channels/…" bind:value={channels[t.id]} />
-							<button class="btn sm" type="submit">Save</button>
-						</form>
+						{#if !readOnly}
+							<form class="chan" onsubmit={(ev) => { ev.preventDefault(); saveChannel(t); }}>
+								<input type="url" aria-label="Channel link for {t.name}" placeholder="https://discord.com/channels/…" bind:value={channels[t.id]} />
+								<button class="btn sm" type="submit">Save</button>
+							</form>
+						{/if}
 					</li>
 				{/each}
 			</ul>

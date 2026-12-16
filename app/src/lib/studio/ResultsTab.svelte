@@ -10,7 +10,10 @@
 	import { bradleyTerry, zScores } from '$lib/bradleyTerry';
 	import { isHackathon } from '$lib/hackathonEvent';
 
-	let { e, onchange }: { e: UwlEvent; onchange: (ev: UwlEvent) => void } = $props();
+	// readOnly: lecturers see the ranking and outcomes but can't change or publish them.
+	let { e, onchange, readOnly = false }: { e: UwlEvent; onchange: (ev: UwlEvent) => void; readOnly?: boolean } = $props();
+	const outcomeText = (o: TeamResultRow | undefined) =>
+		!o ? 'Not decided' : o.outcome === 'winner' ? (o.placement ? `Winner, ${ordinal(o.placement)}` : 'Winner') : (OUTCOMES.find((x) => x.key === o.outcome)?.label ?? o.outcome);
 
 	type Ranked = JudgingResult & { team_id: string };
 	let main = $state<Ranked[]>([]);
@@ -101,10 +104,12 @@
 		<div class="row">
 			<span class="tag">{decided} of {main.length} decided</span>
 			{#if winners}<span class="tag wine">{winners} winner{winners === 1 ? '' : 's'}</span>{/if}
-			{#if published}
-				<button class="btn sm" type="button" disabled={busy} onclick={() => publish(false)}>Unpublish</button>
-			{:else}
-				<button class="btn sm pri" type="button" disabled={busy || !main.length} onclick={() => publish(true)}>Publish results</button>
+			{#if !readOnly}
+				{#if published}
+					<button class="btn sm" type="button" disabled={busy} onclick={() => publish(false)}>Unpublish</button>
+				{:else}
+					<button class="btn sm pri" type="button" disabled={busy || !main.length} onclick={() => publish(true)}>Publish results</button>
+				{/if}
 			{/if}
 		</div>
 	</section>
@@ -128,13 +133,15 @@
 								{#if method !== 'rubric'}<span class="sc">{r.wins + r.losses ? `Won ${r.wins} of ${r.wins + r.losses}` : 'Not compared'}</span>{/if}
 							</td>
 							<td data-label="Outcome">
+								{#if readOnly}{outcomeText(o)}{:else}
 								<select aria-label="Outcome for {r.team_name}" value={o?.outcome ?? ''} disabled={busy} onchange={(ev) => setOutcome(r.team_id, null, ev.currentTarget.value)}>
 									<option value="">Not decided</option>
 									{#each OUTCOMES as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
-								</select>
+								</select>{/if}
 							</td>
 							<td data-label="Place">
-								{#if o?.outcome === 'winner'}
+								{#if readOnly}<span class="muted">{o?.placement ? ordinal(o.placement) : '–'}</span>
+								{:else if o?.outcome === 'winner'}
 									<select aria-label="Place for {r.team_name}" value={String(o.placement ?? '')} disabled={busy} onchange={(ev) => setOutcome(r.team_id, null, 'winner', ev.currentTarget.value ? Number(ev.currentTarget.value) : null)}>
 										<option value="">No place</option>
 										{#each [1, 2, 3, 4, 5] as p}<option value={String(p)}>{ordinal(p)}</option>{/each}
@@ -163,11 +170,12 @@
 									<td data-label="Team and project"><b>{r.team_name}</b><span class="note">{r.title || 'Untitled project'}</span></td>
 									<td class="n" data-label="Score">{r.raw_score === null ? 'Not scored' : `${Number(r.raw_score).toFixed(2)} / ${e.score_max ?? 10}`}</td>
 									<td data-label="Outcome">
+										{#if readOnly}{o ? outcomeText(o) : 'No award'}{:else}
 										<select aria-label="{t.name} outcome for {r.team_name}" value={o?.outcome ?? ''} disabled={busy} onchange={(ev) => setOutcome(r.team_id, t.id, ev.currentTarget.value)}>
 											<option value="">No award</option>
 											<option value="winner">Winner</option>
 											<option value="shortlisted">Shortlisted</option>
-										</select>
+										</select>{/if}
 									</td>
 								</tr>
 							{/each}

@@ -15,6 +15,7 @@
 		{ "source": "/badges/:path*", "destination": "/index.html" },
 		{ "source": "/auth/callback", "destination": "/index.html" },
 		{ "source": "/live/:id", "destination": "/index.html" },
+		{ "source": "/invite/:token", "destination": "/index.html" },
 		{ "source": "/studio", "destination": "/index.html" },
 		{ "source": "/studio/:path*", "destination": "/index.html" }
 	],

@@ -43,6 +43,18 @@ function message(item: MailItem, env: Env) {
 	const name = p.recipient_name || 'there';
 	const event = p.event_title || 'your event';
 	const eventUrl = `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/events/${encodeURIComponent(p.event_slug || '')}`;
+	if (item.message_type === 'judge_invitation' && p.invite_token) {
+		// 42_studio_roles.sql: judges and lecturers get a one-click link (once, within 14 days).
+		const lecturer = p.role === 'lecturer';
+		const acceptUrl = `${site}/invite/${encodeURIComponent(p.invite_token)}`;
+		const when = p.event_starts_at ? new Date(p.event_starts_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' }) : '';
+		const what = lecturer ? `view ${event} in Studio (read-only: teams, submissions, judging progress and results)` : `judge ${event}`;
+		return {
+			subject: lecturer ? `Studio access: ${event}` : `Judge invitation: ${event}`,
+			text: `Hello,\n\nYou have been invited to ${what}.${when ? `\n${when}${p.event_venue ? `\n${p.event_venue}` : ''}` : ''}\n\nAccept with one click (you'll be asked to sign in first): ${acceptUrl}\n\nThe link works once, for 14 days. Event details: ${eventUrl}\n\n${organisation}`,
+			html: `<p>Hello,</p><p>You have been invited to ${escapeHtml(what)}.</p>${when ? `<p>${escapeHtml(when)}${p.event_venue ? `<br>${escapeHtml(p.event_venue)}` : ''}</p>` : ''}<p><a href="${escapeHtml(acceptUrl)}">Accept the invitation</a></p><p>You'll be asked to sign in first. The link works once, for 14 days.</p><p><a href="${escapeHtml(eventUrl)}">View event details</a></p><p>${escapeHtml(organisation)}</p>`
+		};
+	}
 	if (item.message_type === 'judge_invitation') {
 		const workspace = p.event_id ? `/studio/judging/${encodeURIComponent(p.event_id)}` : '/studio/judging';
 		const judgingUrl = `${env.PUBLIC_SITE_URL.replace(/\/$/, '')}/signin?next=${encodeURIComponent(workspace)}`;

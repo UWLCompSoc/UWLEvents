@@ -26,6 +26,9 @@
 	import QuestionsTab from '$lib/studio/QuestionsTab.svelte';
 	import PartnersTab from '$lib/studio/PartnersTab.svelte';
 	import QuestsMentorsTab from '$lib/studio/QuestsMentorsTab.svelte';
+	import { auth } from '$lib/auth.svelte';
+	import { configAgenda, isHackathon } from '$lib/hackathonEvent';
+	import { HACKATHON } from '$lib/hackathon';
 
 	type Tab = 'overview' | 'details' | 'images' | 'partners' | 'registrations' | 'checkin' | 'announcements' | 'questions' | 'live' | 'teams' | 'quests' | 'submissions' | 'judging' | 'results' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
 
@@ -62,8 +65,16 @@
 	$effect(() => { load(page.params.id!); });
 
 	const canManage = $derived(stats?.can_manage ?? false);
+	// Lecturers: a read-only view (enforced in the database too: 42_studio_roles.sql).
+	const lecturer = $derived(!canManage && !!e && auth.roles.some((r) => r.role === 'lecturer' && r.event_id === e!.id));
 	const tabs = $derived.by(() => {
 		if (!e) return [] as { k: Tab; label: string }[];
+		if (lecturer) {
+			const t: { k: Tab; label: string }[] = [{ k: 'overview', label: 'Overview' }];
+			if (isCompetition(e.type)) t.push({ k: 'teams', label: 'Teams' }, { k: 'submissions', label: 'Submissions' }, { k: 'judging', label: 'Judging' },
+				{ k: 'results', label: e.results_published_at ? 'Results' : 'Results (draft)' });
+			return t;
+		}
 		if (!canManage) return [{ k: 'checkin' as Tab, label: 'Check-in' }];
 		const t: { k: Tab; label: string }[] = [
 			{ k: 'overview', label: 'Overview' },
@@ -92,6 +103,8 @@
 		const want = page.url.searchParams.get('tab') as Tab | null;
 		return tabs.find((t) => t.k === want)?.k ?? tabs[0]?.k ?? 'overview';
 	});
+
+	const agendaDays = $derived(e && isHackathon(e) ? HACKATHON.agenda.map((d, i) => ({ label: d.label, items: configAgenda().filter((a) => a.day === i + 1) })) : []);
 
 	function go(k: Tab) {
 		const u = new URL(page.url);
@@ -160,6 +173,10 @@
 				<div class="card kpi"><span>Waitlist</span><b>{stats.waitlist}</b></div>
 				<div class="card kpi"><span>Checked in</span><b>{stats.checked_in}</b></div>
 			</div>
+			{#if lecturer}
+				<p class="notice">You have read-only access as a lecturer: teams, submissions, judging progress and results. Nothing here can be changed from your account.</p>
+			{/if}
+			{#if !lecturer}
 			<div class="dash">
 				<div class="card c7">
 					<h2 class="h3" style="margin-bottom:10px">To do</h2>
@@ -177,6 +194,17 @@
 					<button class="btn block" type="button" onclick={() => go('live')}>Open live tools</button>
 				</div>
 			</div>
+			{/if}
+			{#if agendaDays.length}
+				<section class="card stack sched" aria-labelledby="sched-h">
+					<h2 class="h3" id="sched-h">Schedule</h2>
+					<div class="days">
+						{#each agendaDays as d (d.label)}
+							<div><h3 class="h4">{d.label}</h3><ul class="list">{#each d.items as a (a.time + a.title)}<li class="row"><span class="t">{a.time}</span><span class="grow">{a.title}</span></li>{/each}</ul></div>
+						{/each}
+					</div>
+				</section>
+			{/if}
 		{:else if tab === 'details'}
 			<div class="stack" style="max-width:820px">
 				{#key formKey}
@@ -197,15 +225,15 @@
 		{:else if tab === 'live'}
 			<LiveManagementTab {e} />
 		{:else if tab === 'teams'}
-			<TeamMatchingTab {e} />
+			<TeamMatchingTab {e} readOnly={lecturer} />
 		{:else if tab === 'quests'}
 			<QuestsMentorsTab {e} />
 		{:else if tab === 'submissions'}
 			<SubmissionsTab {e} />
 		{:else if tab === 'judging'}
-			<JudgingManagementTab {e} />
+			<JudgingManagementTab {e} readOnly={lecturer} />
 		{:else if tab === 'results'}
-			<ResultsTab {e} onchange={updated} />
+			<ResultsTab {e} onchange={updated} readOnly={lecturer} />
 		{:else if tab === 'questions'}
 			<QuestionsTab {e} />
 		{:else if tab === 'partners'}
@@ -232,4 +260,7 @@
 	.kpis { margin-bottom: 16px; }
 	.kpi small { font-size: 16px; color: var(--mute); letter-spacing: 0; }
 	.kpi .bar { margin-top: 10px; }
+	.sched { margin-top: 16px; }
+	.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+	.days .t { min-width: 96px; color: var(--mute); font-variant-numeric: tabular-nums; }
 </style>

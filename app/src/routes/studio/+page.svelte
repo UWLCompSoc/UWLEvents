@@ -19,8 +19,9 @@
 		void auth.user?.id;
 		Promise.all([api.managedEvents(), isAdmin() ? api.pendingReview() : Promise.resolve([])])
 			.then(([m, r]) => {
-				// Single-event mode: Studio opens straight into the hackathon for anyone who can manage it.
-				const hack = !multiEvent && m.find((e) => e.slug === HACKATHON.slug && e.can_manage);
+				// Single-event mode: Studio opens straight into the hackathon for anyone with a role there
+				// (organisers, lecturers, check-in volunteers; judges go to Judging from the layout).
+				const hack = !multiEvent && m.find((e) => e.slug === HACKATHON.slug);
 				if (hack) { goto(`/studio/events/${hack.id}`, { replaceState: true }); return; }
 				evs = m; toReview = r.length;
 				loading = false;

@@ -1,6 +1,9 @@
 <script lang="ts">
 	import * as api from '$lib/api';
-	import { auth, isAdmin } from '$lib/auth.svelte';
+	import { auth, isAdmin, isOrganiser } from '$lib/auth.svelte';
+	import StudioPeople from '$lib/studio/StudioPeople.svelte';
+	import { HACKATHON } from '$lib/hackathon';
+	import { multiEvent } from '$lib/siteConfig';
 	import { ROLES } from '$lib/eventTypes';
 	import { ago } from '$lib/format';
 	import { errText } from '$lib/supabase';
@@ -21,7 +24,7 @@
 	let busy = $state(false);
 
 	const needsHost = $derived(role === 'organiser' || role === 'student_organiser');
-	const needsEvent = $derived(role === 'checkin' || role === 'judge');
+	const needsEvent = $derived(role === 'checkin' || role === 'judge' || role === 'lecturer');
 	const hostChoices = $derived(hostList.filter((h) => (role === 'student_organiser' ? h.kind === 'society' : h.kind !== 'society')));
 
 	const load = () =>
@@ -30,6 +33,16 @@
 			.catch((x) => (error = errText(x)))
 			.finally(() => (loading = false));
 	$effect(() => { if (isAdmin()) load(); else loading = false; });
+
+	// Single-event mode: organisers invite judges and lecturers for the hackathon here.
+	let hack = $state<{ id: string; title: string } | null>(null);
+	$effect(() => {
+		if (multiEvent || !isOrganiser()) return;
+		api.managedEvents().then((m) => {
+			const h = m.find((x) => x.slug === HACKATHON.slug && x.can_manage);
+			hack = h ? { id: h.id, title: h.title } : null;
+		}).catch(() => {});
+	});
 
 	async function invite(ev: SubmitEvent) {
 		ev.preventDefault();
@@ -67,8 +80,12 @@
 	<p>Who can run events, and where. Roles come from this list, never from email addresses.</p>
 </div>
 
+{#if hack}
+	<div class="people-sec"><StudioPeople eventId={hack.id} eventTitle={hack.title} /></div>
+{/if}
+
 {#if !isAdmin()}
-	<p class="notice">Only admins can manage the team.</p>
+	{#if !hack}<p class="notice">Only admins can manage the team.</p>{/if}
 {:else if loading}
 	<div class="loading"><span class="spinner"></span> Loading</div>
 {:else if error}
@@ -120,6 +137,7 @@
 {/if}
 
 <style>
+	.people-sec { margin-bottom: 24px; max-width: 900px; }
 	/* Below 1100px the form sits above the table at full width, so the table never needs to scroll. */
 	@media (max-width: 1100px) { .team > :global(*) { grid-column: 1 / -1; } }
 	/* Names and emails never break mid-word: they're cut with an ellipsis and the full text is in the tooltip. */

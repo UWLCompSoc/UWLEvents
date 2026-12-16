@@ -4,7 +4,7 @@ export type EventType = 'hackathon' | 'workshop' | 'bootcamp' | 'talk' | 'career
 export type EventMode = 'in_person' | 'online' | 'hybrid';
 export type EventStatus = 'draft' | 'pending_review' | 'published' | 'cancelled';
 export type RegStatus = 'pending' | 'approved' | 'waitlist' | 'declined' | 'cancelled';
-export type MemberRole = 'admin' | 'organiser' | 'student_organiser' | 'checkin' | 'judge';
+export type MemberRole = 'admin' | 'organiser' | 'student_organiser' | 'checkin' | 'judge' | 'lecturer';
 export type Audience = 'everyone' | 'confirmed' | 'waitlist';
 
 export interface Host {
@@ -523,4 +523,24 @@ export interface LeaderboardRow {
 	is_mine: boolean;
 	draft: boolean;
 	breakdown: { criterion: string; weight: number; average: number }[] | null;
+}
+
+/** Judging progress per judge, without email addresses (42_studio_roles.sql). */
+export interface JudgeProgress {
+	judge_id: string;
+	full_name: string;
+	/** Empty: the judge sees every team. */
+	assigned_teams: string[];
+	to_score: number;
+	scored: number;
+}
+/** A judge or lecturer for one event, or a pending invitation. */
+export interface StudioPerson {
+	id: string;
+	kind: 'member' | 'invite';
+	role: 'judge' | 'lecturer';
+	user_id: string | null;
+	full_name: string;
+	email: string;
+	created_at: string;
 }

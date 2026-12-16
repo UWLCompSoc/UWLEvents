@@ -536,7 +536,7 @@ await as(stu, () => tryq('students cannot run the purge (should fail)', q(`selec
 }
 }
 
-// ---------- HackUWL (38 onwards) ----------
+// ---------- HackUWL (38 onwards; 43 sets up the event) ----------
 // The event with slug hackuwl-b4335, its teams, and a user per role. Later blocks reuse these.
 const must = (cond, msg) => { if (!cond) throw new Error(msg); };
 const refused = async (label, uid, sql, params) => {
@@ -551,8 +551,8 @@ const hk = {};
   [hk.ev] = await q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status, max_team_size, submission_deadline, created_by)
     values ('HackUWL test', 'hackathon', $1, now() - interval '1 day', now() + interval '1 day', 'Ealing', 100, 'published', 4, now() + interval '20 hours', $2) returning id`, [h.id, hk.org]);
   await q(`update public.events set slug = 'hackuwl-b4335' where id = $1`, [hk.ev.id]);
-  // Re-running 38 now that the event exists adds the criteria, scale and tracks; running it twice changes nothing.
-  for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(`${dir}/38_hackuwl_judging.sql`, 'utf8'));
+  // Re-running 43 now that the event exists adds the criteria, scale and tracks; running it twice changes nothing.
+  for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(`${dir}/43_hackuwl_event_setup.sql`, 'utf8'));
   const crit = await q(`select name, weight::float as w from public.judging_criteria where event_id = $1 and track_id is null order by position`, [hk.ev.id]);
   must(crit.length === 6 && crit.reduce((s, c) => s + c.w, 0) === 100 && crit[2].name === 'Secure by design' && crit[2].w === 25, `HackUWL criteria wrong: ${JSON.stringify(crit)}`);
   const [{ score_max }] = await q(`select score_max from public.events where id = $1`, [hk.ev.id]);
@@ -675,4 +675,95 @@ const hk = {};
   must(anonRows.length === 5 && anonRows.every((r) => r.breakdown === null && !r.is_mine), 'the public sees the ranking, no breakdowns');
   must(!JSON.stringify(pub).includes(hk.judge) && !JSON.stringify(pub).includes('Nice work'), 'no judge ids or comments in the leaderboard');
   console.log('  ok   leaderboard: weighted score, Secure by design tie-break, hidden until published, own breakdown only');
+}
+
+// ---------- Lecturers, judges and invitation links (41, 42) ----------
+{
+  const ev = hk.ev.id;
+  const invite = (uid, email, role) => as(uid, () => q(`select public.invite_event_member($1, $2, $3) as r`, [ev, email, role]));
+  const tokenFor = async (email) => (await q(`select payload->>'invite_token' as t, payload->>'role' as role from public.email_outbox where recipient_email = $1 order by created_at desc limit 1`, [email]))[0];
+
+  // Invitations: organisers only, judge or lecturer only.
+  await refused('an attendee inviting a lecturer', hk.students[0], `select public.invite_event_member($1, 'x@uwl.ac.uk', 'lecturer')`, [ev]);
+  await refused('inviting someone as an organiser', hk.org, `select public.invite_event_member($1, 'x@uwl.ac.uk', 'organiser')`, [ev]);
+  const [{ r: r1 }] = await invite(hk.org, 'lena.lecturer@uwl.ac.uk', 'lecturer');
+  must(r1 === 'invited', 'a new address is invited');
+  const t1 = await tokenFor('lena.lecturer@uwl.ac.uk');
+  must(t1.t && t1.role === 'lecturer', 'the invitation email carries a token and the role');
+  // One click: whoever signs in and opens the link gets the role, once.
+  const lec = await mk('lena.personal@gmail.com', 'Lena Lecturer');
+  const [{ accept_member_invite: acc }] = await as(lec, () => q(`select public.accept_member_invite($1)`, [t1.t]));
+  must(acc.role === 'lecturer' && acc.event_id === ev, 'the link adds the lecturer role for the event');
+  await as(lec, () => q(`select public.accept_member_invite($1)`, [t1.t])); // opening it again is fine
+  await refused('a second person using the same link', hk.students[2], `select public.accept_member_invite($1)`, [t1.t]);
+  await refused('a made-up token', hk.students[2], `select public.accept_member_invite(gen_random_uuid())`);
+  await invite(hk.org, 'old.invite@uwl.ac.uk', 'judge');
+  const old = await tokenFor('old.invite@uwl.ac.uk');
+  await q(`update public.member_invites set created_at = now() - interval '15 days' where token = $1`, [old.t]);
+  await refused('an expired link', hk.students[2], `select public.accept_member_invite($1)`, [old.t]);
+  // An existing verified account gets access straight away.
+  const lec2 = await mk('lee.lecturer@uwl.ac.uk', 'Lee Lecturer');
+  const [{ r: r2 }] = await invite(hk.org, 'lee.lecturer@uwl.ac.uk', 'lecturer');
+  must(r2 === 'added', 'an existing account is added straight away');
+  const people = await as(hk.org, () => q(`select role, kind, email from public.event_studio_people($1)`, [ev]));
+  must(people.some((p) => p.role === 'lecturer' && p.kind === 'member') && people.some((p) => p.role === 'judge' && p.kind === 'invite'), 'organisers see judges, lecturers and pending invitations');
+  await refused('a lecturer listing judges and lecturers (emails)', lec, `select * from public.event_studio_people($1)`, [ev]);
+
+  // Lecturers: read-only views, no personal data, no edits.
+  const seen = await as(lec, () => q(`select id, can_manage from public.managed_events() where id = $1`, [ev]));
+  must(seen.length === 1 && seen[0].can_manage === false, 'the lecturer sees the event in Studio, without manage rights');
+  must((await as(lec, () => q(`select * from public.event_submissions($1)`, [ev]))).length === 5, 'lecturer sees submissions');
+  must((await as(lec, () => q(`select * from public.event_teams($1)`, [ev]))).length === 5, 'lecturer sees teams');
+  must((await as(lec, () => q(`select * from public.judging_results($1)`, [ev]))).length === 5, 'lecturer sees judging results');
+  must((await as(lec, () => q(`select * from public.judging_progress($1)`, [ev]))).length >= 2, 'lecturer sees judging progress');
+  await as(lec, () => q(`select * from public.event_team_results($1)`, [ev]));
+  const [{ d }] = await as(lec, () => q(`select public.can_see_draft_results($1) as d`, [ev]));
+  must(d === true, 'lecturers can see the draft ranking');
+  const prog = await as(lec, () => q(`select * from public.judging_progress($1)`, [ev]));
+  must(!JSON.stringify(prog).includes('@'), 'judging progress has no email addresses');
+  await refused('a lecturer reading registrations (attendee list and emails)', lec, `select * from public.event_registrations($1)`, [ev]);
+  await refused('a lecturer reading the judge list (emails)', lec, `select * from public.event_judges($1)`, [ev]);
+  await refused('a lecturer setting a result', lec, `select public.set_team_result($1, $2, null, 'winner', 1)`, [ev, hk.teams[0]]);
+  await refused('a lecturer publishing results', lec, `select public.publish_results($1, false)`, [ev]);
+  await refused('a lecturer inviting people', lec, `select public.invite_event_member($1, 'y@uwl.ac.uk', 'judge')`, [ev]);
+  await refused('a lecturer assigning judges', lec, `select public.set_judge_assignments($1, $2, '{}')`, [ev, hk.judge]);
+  await refused('a lecturer scoring', lec, `select public.submit_judge_score($1, $2, '')`, [hk.subs[0], hk.score([3, 3, 3, 3, 3, 3])]);
+  await refused('a lecturer uploading event media', lec, `insert into storage.objects (bucket_id, name) values ('event-media', $1) returning name`, [`events/${ev}/x.webp`]);
+  const upd = await as(lec, () => q(`update public.events set title = 'Hacked' where id = $1 returning id`, [ev]));
+  must(upd.length === 0, 'a lecturer cannot edit the event');
+  const crit = await as(lec, () => q(`update public.judging_criteria set weight = 50 where event_id = $1 returning id`, [ev]));
+  must(crit.length === 0, 'a lecturer cannot change the criteria');
+  await refused('a lecturer removing a photo', lec, `select public.remove_person_avatar($1)`, [hk.students[0]]);
+  const lecOther = await as(lec2, () => q(`select * from public.event_submissions($1)`, [ev]));
+  must(lecOther.length === 5, 'the second lecturer also has access');
+
+  // Judges: no attendee lists, emails or other judges' scores.
+  await refused('a judge reading registrations', hk.judge, `select * from public.event_registrations($1)`, [ev]);
+  await refused('a judge reading the judge list', hk.judge, `select * from public.event_judges($1)`, [ev]);
+  await refused('a judge reading combined results', hk.judge, `select * from public.judging_results($1)`, [ev]);
+  await refused('a judge reading other judges\' feedback', hk.judge, `select * from public.event_judge_feedback($1)`, [ev]);
+  await refused('a judge reading judging progress', hk.judge, `select * from public.judging_progress($1)`, [ev]);
+  await refused('a judge reading submissions as an organiser', hk.judge, `select * from public.event_submissions($1)`, [ev]);
+  const own = await as(hk.judge, () => q(`select scores from public.judge_event_submissions($1) where scores is not null`, [ev]));
+  must(own.length === 4, `a judge sees only their own scores (${own.length})`);
+
+  // Assignments: a judge with assignments sees and scores only those teams.
+  must((await as(hk.judge, () => q(`select * from public.judge_event_submissions($1)`, [ev]))).length === 5, 'no assignments: every team');
+  await refused('an attendee assigning judges', hk.students[0], `select public.set_judge_assignments($1, $2, $3)`, [ev, hk.judge, [hk.teams[0]]]);
+  await as(hk.org, () => q(`select public.set_judge_assignments($1, $2, $3)`, [ev, hk.judge, [hk.teams[0], hk.teams[1]]]));
+  const mine = await as(hk.judge, () => q(`select team_id from public.judge_event_submissions($1)`, [ev]));
+  must(mine.length === 2 && mine.every((m) => [hk.teams[0], hk.teams[1]].includes(m.team_id)), 'the judge sees only assigned teams');
+  await refused('a judge scoring an unassigned team', hk.judge, `select public.submit_judge_score($1, $2, '')`, [hk.subs[3], hk.score([3, 3, 3, 3, 3, 3])]);
+  await as(hk.judge, () => q(`select public.submit_judge_score($1, $2, '')`, [hk.subs[1], hk.score([4, 4, 4, 4, 4, 4])]));
+  const [mj] = await as(hk.judge, () => q(`select submissions from public.my_judging_events() where event_id = $1`, [ev]));
+  must(mj.submissions === 2, 'my_judging_events counts only assigned teams');
+  const prog2 = await as(hk.org, () => q(`select to_score, assigned_teams from public.judging_progress($1) where judge_id = $2`, [ev, hk.judge]));
+  must(prog2[0].to_score === 2 && prog2[0].assigned_teams.length === 2, 'progress shows the assignment');
+  await as(hk.org, () => q(`select public.set_judge_assignments($1, $2, '{}')`, [ev, hk.judge]));
+  must((await as(hk.judge, () => q(`select * from public.judge_event_submissions($1)`, [ev]))).length === 5, 'clearing assignments shows every team again');
+  // Removing a lecturer ends their access.
+  const [lm] = await q(`select id from public.members where user_id = $1 and role = 'lecturer'`, [lec2]);
+  await as(hk.org, () => q(`select public.remove_event_member($1, 'member', $2)`, [ev, lm.id]));
+  await refused('a removed lecturer', lec2, `select * from public.event_submissions($1)`, [ev]);
+  console.log('  ok   studio roles: lecturer read-only, judge assignments and privacy, one-click invitation links');
 }

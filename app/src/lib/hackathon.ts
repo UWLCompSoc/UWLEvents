@@ -100,7 +100,7 @@ export const HACKATHON = {
 
 	/**
 	 * Judging: every criterion is scored from 1 to `scale`. Weights are percentages. Studio's "Use the HackUWL
-	 * criteria" button adds these (supabase/38_hackuwl_judging.sql did the same for the 2027 event).
+	 * criteria" button adds these (supabase/43_hackuwl_event_setup.sql did the same for the 2027 event).
 	 */
 	judging: {
 		scale: 5,

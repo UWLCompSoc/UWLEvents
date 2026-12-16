@@ -2,10 +2,15 @@
 	import { onMount } from 'svelte';
 	import * as api from '$lib/api';
 	import { errText } from '$lib/supabase';
-	import type { Criterion, JudgeAssignment, JudgeFeedback, JudgingResult, Track, UwlEvent } from '$lib/types';
+	import type { Criterion, EventTeam, JudgeAssignment, JudgeFeedback, JudgeProgress, JudgingResult, Track, UwlEvent } from '$lib/types';
 
-	let { e }: { e: UwlEvent } = $props();
+	// readOnly: lecturers see progress and scores, without judges' emails, invitations or assignments.
+	let { e, readOnly = false }: { e: UwlEvent; readOnly?: boolean } = $props();
 	let judges = $state<JudgeAssignment[]>([]);
+	let progress = $state<JudgeProgress[]>([]);
+	let teams = $state<EventTeam[]>([]);
+	let editing = $state<string | null>(null);
+	let picked = $state<string[]>([]);
 	let results = $state<JudgingResult[]>([]);
 	let feedback = $state<JudgeFeedback[]>([]);
 	let criteria = $state<Criterion[]>([]);
@@ -23,10 +28,13 @@
 		finally { loading = false; }
 	});
 	async function load() {
-		const [assigned, scored, notes, rubric, trs] = await Promise.all([
-			api.eventJudges(e.id), api.judgingResults(e.id, trackSel || null), api.eventJudgeFeedback(e.id), api.criteria(e.id), api.tracks(e.id)
+		const [assigned, scored, notes, rubric, trs, prog, tms] = await Promise.all([
+			readOnly ? Promise.resolve([] as JudgeAssignment[]) : api.eventJudges(e.id), api.judgingResults(e.id, trackSel || null),
+			api.eventJudgeFeedback(e.id), api.criteria(e.id), api.tracks(e.id), api.judgingProgress(e.id), api.eventTeams(e.id)
 		]);
 		judges = assigned;
+		progress = prog;
+		teams = tms;
 		results = scored;
 		feedback = notes;
 		criteria = rubric;
@@ -47,7 +55,7 @@
 			const response = await api.inviteEventJudge(e.id, email.trim().toLowerCase());
 			message = response === 'added'
 				? 'Judge access added and an invitation email queued. Delivery requires the email Worker to be configured and deployed.'
-				: 'Invitation saved and email queued. Delivery requires the email Worker to be configured and deployed. Judge access starts when they sign in with this email.';
+				: 'Invitation saved and email queued with a one-click link (valid for 14 days). Delivery requires the email Worker to be configured and deployed.';
 			email = '';
 			await load();
 		} catch (x) { error = errText(x); }
@@ -67,10 +75,57 @@
 		finally { busy = false; }
 	}
 
-	const assignedCount = $derived(judges.filter((judge) => judge.kind === 'member').length);
+	const assignedCount = $derived(progress.length);
+	const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? 'Team';
+
+	function startAssign(j: JudgeProgress) {
+		editing = j.judge_id;
+		picked = [...j.assigned_teams];
+	}
+	async function saveAssign(j: JudgeProgress) {
+		busy = true; error = ''; message = '';
+		try {
+			await api.setJudgeAssignments(e.id, j.judge_id, picked);
+			editing = null;
+			await load();
+			message = picked.length ? `${j.full_name} now judges ${picked.length} ${picked.length === 1 ? 'team' : 'teams'}.` : `${j.full_name} now judges every team.`;
+		} catch (x) { error = errText(x); }
+		finally { busy = false; }
+	}
 </script>
 
 <div class="stack">
+	<section class="card stack" aria-labelledby="progress-h">
+		<div><h2 class="h3" id="progress-h">Judging progress</h2><p class="small muted">{readOnly ? 'How far each judge has got.' : 'How far each judge has got. Assign teams to a judge to share the work; a judge with no assigned teams sees every team.'}</p></div>
+		{#if !progress.length}<p class="empty">{loading ? 'Loading…' : 'No judges have accepted yet.'}</p>
+		{:else}
+			<ul class="judge-list">
+				{#each progress as j (j.judge_id)}
+					<li>
+						<div class="row">
+							<div class="grow"><b>{j.full_name}</b><span class="tag {j.to_score && j.scored >= j.to_score ? 'ok' : 'grey'}">{j.scored} of {j.to_score} scored</span>
+								<p class="note">{j.assigned_teams.length ? `Assigned: ${j.assigned_teams.map(teamName).join(', ')}` : 'Every team'}</p></div>
+							{#if !readOnly && editing !== j.judge_id}<button class="btn xs" type="button" disabled={busy || !teams.length} onclick={() => startAssign(j)}>Assign teams</button>{/if}
+						</div>
+						{#if editing === j.judge_id}
+							<fieldset class="assign">
+								<legend class="small">Teams for {j.full_name}</legend>
+								{#each teams as t (t.id)}
+									<label class="check"><input type="checkbox" value={t.id} bind:group={picked} /> {t.name}</label>
+								{/each}
+								<div class="row">
+									<button class="btn xs pri" type="button" disabled={busy} onclick={() => saveAssign(j)}>{picked.length ? 'Save' : 'Save: every team'}</button>
+									<button class="btn xs ghost" type="button" onclick={() => (editing = null)}>Cancel</button>
+								</div>
+							</fieldset>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
+	{#if !readOnly}
 	<section class="card stack">
 		<div><h2 class="h3">Judges</h2><p class="small muted">Invite judges to this event. Their scorecards are private; organisers see the combined results and private comments.</p></div>
 		<form class="row" onsubmit={invite}>
@@ -85,9 +140,10 @@
 			</ul>
 		{:else}<p class="empty">No judges assigned yet.</p>{/if}
 	</section>
+	{/if}
 
 	<section class="card stack">
-		<div><h2 class="h3">Scores</h2><p class="small muted">Judges score each submitted project against the weighted criteria. The normalised score adjusts for judges who tend to score more strictly or generously. Only organisers see this. Decide and publish outcomes in the Results tab.</p></div>
+		<div><h2 class="h3">Scores</h2><p class="small muted">Judges score each submitted project against the weighted criteria. The normalised score adjusts for judges who tend to score more strictly or generously. Only organisers and lecturers see this. Decide and publish outcomes in the Results tab.</p></div>
 		{#if partnerTracks.length}
 			<div class="seg" role="group" aria-label="Choose a ranking">
 				<button type="button" aria-pressed={trackSel === ''} onclick={() => pickTrack('')}>Main competition</button>
@@ -106,7 +162,7 @@
 						<tr><td colspan="6"><details><summary>Judge feedback ({feedback.filter((item) => item.submission_id === result.submission_id).length})</summary>
 							<div class="feedback-list">
 								{#each feedback.filter((item) => item.submission_id === result.submission_id) as item (`${item.submission_id}-${item.judge_name}`)}
-									<div><b>{item.judge_name}</b><div class="tags">{#each shownCriteria as criterion (criterion.id)}<span class="tag grey">{criterion.name}: {item.scores[criterion.id] ?? '—'}/10</span>{/each}</div>{#if item.comment}<p class="small">{item.comment}</p>{/if}</div>
+									<div><b>{item.judge_name}</b><div class="tags">{#each shownCriteria as criterion (criterion.id)}<span class="tag grey">{criterion.name}: {item.scores[criterion.id] ?? '—'}/{e.score_max ?? 10}</span>{/each}</div>{#if item.comment}<p class="small">{item.comment}</p>{/if}</div>
 								{/each}
 								{#if !feedback.some((item) => item.submission_id === result.submission_id)}<p class="small muted">No scores yet.</p>{/if}
 							</div>
@@ -128,5 +184,9 @@
 	.judge-list .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 	.judge-list .note { width: 100%; }
 	.feedback-list { display: grid; gap: 10px; padding: 12px 0; }
+	.assign { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 10px 0 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+	.assign legend { padding: 0 4px; }
+	.assign .row { grid-column: 1 / -1; gap: 6px; margin-top: 6px; }
+	.check { display: flex; gap: 8px; align-items: center; }
 	.feedback-list > div { display: grid; gap: 6px; }
 </style>

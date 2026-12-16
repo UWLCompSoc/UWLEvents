@@ -2,7 +2,7 @@ import { badgeWorkerBase, supabase } from './supabase';
 import type {
 	Achievement, AchievementAward, AwardCandidate,
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
-	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview, LeaderboardRow,
+	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview, LeaderboardRow, JudgeProgress, StudioPerson,
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
 	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
 	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
@@ -436,6 +436,27 @@ export async function inviteEventJudge(eventId: string, email: string): Promise<
 }
 export async function eventJudges(eventId: string): Promise<JudgeAssignment[]> {
 	return must(await supabase.rpc('event_judges', { p_event: eventId })) as JudgeAssignment[];
+}
+export async function judgingProgress(eventId: string): Promise<JudgeProgress[]> {
+	return must(await supabase.rpc('judging_progress', { p_event: eventId })) as JudgeProgress[];
+}
+/** Organisers: limit a judge to these teams. An empty list means every team. */
+export async function setJudgeAssignments(eventId: string, judgeId: string, teamIds: string[]) {
+	must(await supabase.rpc('set_judge_assignments', { p_event: eventId, p_judge: judgeId, p_teams: teamIds }));
+}
+/** Organisers: invite someone by email to judge or to view the event read-only (lecturer). */
+export async function inviteEventMember(eventId: string, email: string, role: 'judge' | 'lecturer'): Promise<'added' | 'invited'> {
+	return must(await supabase.rpc('invite_event_member', { p_event: eventId, p_email: email, p_role: role })) as 'added' | 'invited';
+}
+export async function eventStudioPeople(eventId: string): Promise<StudioPerson[]> {
+	return must(await supabase.rpc('event_studio_people', { p_event: eventId })) as StudioPerson[];
+}
+export async function removeEventMember(eventId: string, kind: StudioPerson['kind'], id: string) {
+	must(await supabase.rpc('remove_event_member', { p_event: eventId, p_kind: kind, p_id: id }));
+}
+/** The one-click invitation link. */
+export async function acceptMemberInvite(token: string): Promise<{ role: 'judge' | 'lecturer'; event_id: string }> {
+	return must(await supabase.rpc('accept_member_invite', { p_token: token })) as { role: 'judge' | 'lecturer'; event_id: string };
 }
 export async function removeEventJudge(eventId: string, kind: JudgeAssignment['kind'], id: string) {
 	must(await supabase.rpc('remove_event_judge', { p_event: eventId, p_kind: kind, p_id: id }));

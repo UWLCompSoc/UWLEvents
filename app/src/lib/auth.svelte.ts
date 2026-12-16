@@ -93,6 +93,10 @@ export const isAdmin = () => auth.roles.some((r) => r.role === 'admin');
 // Single-event mode (the default): Studio is for people with a role (admins, organisers, judges, check-in
 // volunteers), and only admins can create events. See multiEvent in siteConfig.ts.
 export const hasStudio = () => (multiEvent ? !!auth.user || auth.roles.length > 0 : auth.roles.length > 0);
+/** Organisers (or admins): can invite judges and lecturers from Team and roles. */
+export const isOrganiser = () => auth.roles.some((r) => r.role === 'admin' || r.role === 'organiser' || r.role === 'student_organiser');
+/** Judges with no other role see only Studio → Judging. */
+export const isJudgeOnly = () => auth.roles.length > 0 && auth.roles.every((r) => r.role === 'judge');
 export const canCreateEvents = () => (multiEvent ? !!auth.user : isAdmin());
 /** Hosts the person can create events for. Admins can use any host. */
 export const myHostIds = () =>
@@ -106,5 +110,5 @@ export function roleSummary(): string {
 	const r = auth.roles[0];
 	if (!r) return 'Independent event creator';
 	const where = r.host?.name ?? 'one event';
-	return { organiser: 'Organiser', student_organiser: 'Student organiser', checkin: 'Check-in', judge: 'Judge', admin: 'Admin' }[r.role] + ' · ' + where;
+	return { organiser: 'Organiser', student_organiser: 'Student organiser', checkin: 'Check-in', judge: 'Judge', lecturer: 'Lecturer (view only)', admin: 'Admin' }[r.role] + ' · ' + where;
 }

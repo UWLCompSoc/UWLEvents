@@ -33,7 +33,8 @@ export const ROLES: Record<MemberRole, { name: string; blurb: string }> = {
 	organiser: { name: 'Staff organiser', blurb: 'Create and publish events for their school or service' },
 	student_organiser: { name: 'Student organiser', blurb: 'Run society events. The events team approves them before they go live' },
 	checkin: { name: 'Check-in volunteer', blurb: 'Check guests in at one event' },
-	judge: { name: 'Judge', blurb: 'Score submissions for one event' }
+	judge: { name: 'Judge', blurb: 'Score submissions for one event' },
+	lecturer: { name: 'Lecturer', blurb: 'View one event in Studio, read-only: teams, submissions, judging progress and results' }
 };
 
 /** Competitions get team size, checkpoints and judging criteria, set by the organiser. */
