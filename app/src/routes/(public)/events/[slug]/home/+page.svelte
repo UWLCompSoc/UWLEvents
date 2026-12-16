@@ -25,6 +25,7 @@
 	import OrganiserContact from '$lib/components/OrganiserContact.svelte';
 	import { configTracks, isHackathon, organiserContacts, tracksChoosable, withConfig } from '$lib/hackathonEvent';
 	import QuestsAndMentors from '$lib/components/QuestsAndMentors.svelte';
+	import { photoUrl } from '$lib/photos';
 
 	let e = $state<UwlEvent | null>(null);
 	let loading = $state(true);
@@ -401,12 +402,12 @@
 						<h2 class="h3" id="team-h">Your project and team</h2>
 						{#if team}
 							<div class="card summary">
-								<div class="row"><b class="grow">{team.name}</b>{#if team.invite_code && isCaptain}<span class="note">Invite code <code>{team.invite_code}</code></span>{/if}</div>
+								<div class="row"><Avatar name={team.name} size="sm" square src={photoUrl('team-logos', team.logo_path)} /><b class="grow">{team.name}</b>{#if team.invite_code && isCaptain}<span class="note">Invite code <code>{team.invite_code}</code></span>{/if}</div>
 								{#if project?.title}<p><b>{project.title}</b>{#if project.tagline} · {project.tagline}{/if}</p>{/if}
 								<ul class="members">
 									{#each team.members as m (m.user_id)}
 										{@const ok = teamState?.members.find((x) => x.user_id === m.user_id)?.confirmed}
-										<li><Avatar name={m.full_name} /><span>{m.full_name}{#if m.user_id === team.captain_id} <span class="tag">Leader</span>{/if}{#if m.user_id === auth.user?.id} <span class="note">(you)</span>{/if}{#if teamState}<span class="conf" class:ok>{ok ? 'Confirmed' : 'Not confirmed'}</span>{/if}</span></li>
+										<li><Avatar name={m.full_name} size="sm" src={photoUrl('avatars', m.avatar_path)} /><span>{m.full_name}{#if m.user_id === team.captain_id} <span class="tag">Leader</span>{/if}{#if m.user_id === auth.user?.id} <span class="note">(you)</span>{/if}{#if teamState}<span class="conf" class:ok>{ok ? 'Confirmed' : 'Not confirmed'}</span>{/if}</span></li>
 									{/each}
 								</ul>
 								{#if teamState}

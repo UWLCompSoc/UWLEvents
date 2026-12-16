@@ -7,6 +7,7 @@
 	import { toast } from '$lib/toast.svelte';
 	import type { Host, Registration, UwlEvent, PassportEvent } from '$lib/types';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import { PHOTO_TYPES, clearMyAvatar, photoProblem, photoUrl, setMyAvatar } from '$lib/photos';
 	import OpenBadgesList from '$lib/components/OpenBadgesList.svelte';
 	import BadgesPanel from '$lib/components/BadgesPanel.svelte';
 	import { multiEvent, platformName } from '$lib/siteConfig';
@@ -34,6 +35,32 @@
 	let passportError = $state(false);
 	let publicPassportToken = $state<string | null>(null);
 	let sharingBusy = $state(false);
+	let photoBusy = $state(false);
+
+	async function pickPhoto(ev: Event) {
+		const input = ev.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file || !auth.user) return;
+		const problem = photoProblem(file);
+		if (problem) { toast(problem, true); return; }
+		photoBusy = true;
+		try {
+			await setMyAvatar(auth.user.id, file);
+			await refreshProfile();
+			toast('Profile picture updated');
+		} catch (x) { toast(errText(x), true); }
+		finally { photoBusy = false; }
+	}
+	async function removePhoto() {
+		photoBusy = true;
+		try {
+			await clearMyAvatar();
+			await refreshProfile();
+			toast('Profile picture removed');
+		} catch (x) { toast(errText(x), true); }
+		finally { photoBusy = false; }
+	}
 
 	$effect(() => {
 		if (!auth.ready) return;
@@ -183,7 +210,13 @@
 		<div class="loading"><span class="spinner"></span> Loading your profile</div>
 	{:else}
 		<div class="me">
-			<Avatar name={full_name || auth.profile.email || '?'} size="lg" />
+			<div class="photo">
+				<Avatar name={full_name || auth.profile.email || '?'} size="xl" src={photoUrl('avatars', auth.profile.avatar_path)} />
+				<div class="photoacts">
+					<label class="btn sm upload" class:disabled={photoBusy}>{photoBusy ? 'Saving…' : auth.profile.avatar_path ? 'Change photo' : 'Add a photo'}<input type="file" accept={PHOTO_TYPES} disabled={photoBusy} onchange={pickPhoto} /></label>
+					{#if auth.profile.avatar_path}<button class="btn sm ghost" type="button" disabled={photoBusy} onclick={removePhoto}>Remove</button>{/if}
+				</div>
+			</div>
 			<div>
 				<h1 class="h2">{auth.profile.full_name || 'Your profile'}</h1>
 				<p class="muted">{auth.profile.email}
@@ -279,7 +312,9 @@
 </div>
 
 <style>
-	.me { display: flex; gap: 18px; align-items: center; margin-bottom: 28px; }
+	.me { display: flex; gap: 18px; align-items: center; margin-bottom: 28px; flex-wrap: wrap; }
+	.photo { display: grid; justify-items: center; gap: 8px; }
+	.photoacts { display: flex; gap: 6px; }
 	.me p { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 	.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
 	.card h2 { margin-bottom: 6px; }

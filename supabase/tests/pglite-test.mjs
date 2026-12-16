@@ -580,3 +580,56 @@ const hk = {};
   await as(hk.judge, () => q(`select public.submit_judge_score($1, $2, '')`, [hk.subs[0], hk.score([5, 5, 5, 5, 5, 5])]));
   console.log('  ok   HackUWL judging: six criteria, 1–5 scale, three tracks, idempotent migration');
 }
+
+// ---------- Photos (39) ----------
+{
+  const [me, other] = hk.students; const captain = hk.students[0]; const member = hk.students[5];
+  const team = hk.teams[0];
+  const outsider = await mk('hk.out@example.com', 'Olly Outsider');
+  const ins = (bucket, name) => `insert into storage.objects (bucket_id, name) values ('${bucket}', '${name}') returning name`;
+  const buckets = await q(`select id, file_size_limit::int as lim, allowed_mime_types as types from storage.buckets where id in ('avatars', 'team-logos') order by id`);
+  must(buckets.length === 2 && buckets.every((b) => b.lim === 2097152 && b.types.join() === 'image/jpeg,image/png,image/webp'), `photo buckets wrong: ${JSON.stringify(buckets)}`);
+
+  // Avatars: your own folder only.
+  await as(me, () => q(ins('avatars', `${me}/a1.webp`)));
+  await refused('uploading into someone else\'s avatar folder', me, ins('avatars', `${other}/a1.webp`));
+  await refused('uploading an avatar into a nested folder', me, ins('avatars', `${me}/x/a1.webp`));
+  const old = await as(me, () => q(`select public.set_my_avatar($1) as old`, [`${me}/a1.webp`]));
+  must(old[0].old === null, 'first avatar has no old path');
+  await refused('pointing your avatar at someone else\'s file', me, `select public.set_my_avatar($1)`, [`${other}/a1.webp`]);
+  await refused('pointing your avatar at a non-image', me, `select public.set_my_avatar($1)`, [`${me}/a1.svg`]);
+  await refused('setting avatar_path directly', me, `update public.profiles set avatar_path = 'x' where id = $1 returning id`, [me]);
+  const [{ avatar_path }] = await q(`select avatar_path from public.profiles where id = $1`, [me]);
+  must(avatar_path === `${me}/a1.webp`, 'avatar path saved');
+  // The team list shows the avatar.
+  const teams = await as(other, () => q(`select members, logo_path from public.event_teams($1)`, [hk.ev.id]));
+  must(teams.some((t) => t.members.some((m) => m.avatar_path === `${me}/a1.webp`)), 'event_teams includes avatar_path');
+  // Another attendee can't delete it; the organiser can, and can clear it.
+  const del = (bucket, name) => `delete from storage.objects where bucket_id = '${bucket}' and name = '${name}' returning name`;
+  const delOther = await as(other, () => q(del('avatars', `${me}/a1.webp`)));
+  must(delOther.length === 0, 'another attendee cannot delete an avatar');
+  const delOut = await as(outsider, () => q(del('avatars', `${me}/a1.webp`)));
+  must(delOut.length === 0, 'an outsider cannot delete an avatar');
+  await refused('an attendee removing someone else\'s avatar', other, `select public.remove_person_avatar($1)`, [me]);
+  const [{ remove_person_avatar: removed }] = await as(hk.org, () => q(`select public.remove_person_avatar($1)`, [me]));
+  must(removed === `${me}/a1.webp`, 'remove returns the old path');
+  const delOrg = await as(hk.org, () => q(del('avatars', `${me}/a1.webp`)));
+  must(delOrg.length === 1, 'the organiser can delete the avatar file');
+  const regs = await as(hk.org, () => q(`select user_id, avatar_path from public.event_registrations($1)`, [hk.ev.id]));
+  must(regs.find((r) => r.user_id === me).avatar_path === null, 'event_registrations shows the cleared avatar');
+
+  // Team pictures: the captain only.
+  await as(captain, () => q(ins('team-logos', `${team}/t1.png`)));
+  await refused('a team member uploading the team picture', other, ins('team-logos', `${team}/t2.png`));
+  await refused('an outsider uploading a team picture', outsider, ins('team-logos', `${team}/t3.png`));
+  await as(captain, () => q(`select public.set_team_logo($1, $2)`, [team, `${team}/t1.png`]));
+  await refused('a member setting the team picture', member, `select public.set_team_logo($1, $2)`, [team, `${team}/t1.png`]);
+  await refused('the captain pointing at another team\'s folder', captain, `select public.set_team_logo($1, $2)`, [team, `${hk.teams[1]}/t1.png`]);
+  const [t1] = await as(other, () => q(`select logo_path from public.event_teams($1) where id = $2`, [hk.ev.id, team]));
+  must(t1.logo_path === `${team}/t1.png`, 'event_teams includes logo_path');
+  await refused('an outsider clearing a team picture', outsider, `select public.set_team_logo($1, null)`, [team]);
+  await as(hk.org, () => q(`select public.set_team_logo($1, null)`, [team]));
+  const delT = await as(hk.org, () => q(del('team-logos', `${team}/t1.png`)));
+  must(delT.length === 1, 'the organiser can delete a team picture');
+  console.log('  ok   photos: own avatar folder, captain-only team pictures, organiser removal');
+}

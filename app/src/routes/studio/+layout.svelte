@@ -6,6 +6,7 @@
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import { photoUrl } from '$lib/photos';
 	import { multiEvent, platformName } from '$lib/siteConfig';
 
 	let { children }: { children: Snippet } = $props();
@@ -66,7 +67,7 @@
 			<div class="foot">
 				<a href="/" class="pub">View the public site ↗</a>
 				<div class="who">
-					<Avatar name={displayName()} size="sm" />
+					<Avatar name={displayName()} size="sm" src={photoUrl('avatars', auth.profile?.avatar_path)} />
 					<span><b>{displayName()}</b><small>{roleSummary()}</small></span>
 				</div>
 				<div class="acts">

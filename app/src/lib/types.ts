@@ -27,6 +27,7 @@ export interface Profile {
 	leaderboard_opt_in: boolean;
 	passport_public_opt_in: boolean;
 	calendar_feed_token: string | null;
+	avatar_path?: string | null;
 }
 
 export interface AgendaItem {
@@ -163,6 +164,7 @@ export interface EventRegistrationRow {
 	course: string;
 	skills: string[];
 	is_uwl: boolean;
+	avatar_path?: string | null;
 }
 
 export interface Checkpoint {
@@ -320,6 +322,7 @@ export interface TeamPerson {
 	year_of_study: string;
 	skills: string[];
 	is_captain: boolean;
+	avatar_path?: string | null;
 }
 export interface TeamJoinRequest {
 	id: string;
@@ -340,6 +343,7 @@ export interface EventTeam {
 	my_request_id: string | null;
 	my_request_status: TeamRequestStatus | null;
 	join_requests: TeamJoinRequest[];
+	logo_path?: string | null;
 }
 export interface TeamMatchPerson {
 	user_id: string;

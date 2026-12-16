@@ -12,6 +12,7 @@
 	import { badgeWorkerBase } from '$lib/supabase';
 	import SkylineArt from '$lib/components/SkylineArt.svelte';
 	import * as api from '$lib/api';
+	import { photoUrl } from '$lib/photos';
 	import { fWhen } from '$lib/format';
 	import type { UwlEvent } from '$lib/types';
 
@@ -87,7 +88,7 @@
 				{#if hasStudio()}<a class="btn sm" href="/studio">Studio</a>{/if}
 				<div class="me">
 					<button bind:this={accountButton} class="mebtn" type="button" aria-expanded={menu} aria-controls={menu ? 'account-menu' : undefined} onclick={() => (menu = !menu)}>
-						<Avatar name={displayName()} size="sm" />
+						<Avatar name={displayName()} size="sm" src={photoUrl('avatars', auth.profile?.avatar_path)} />
 						<span class="sr">Account menu</span>
 					</button>
 					{#if menu}

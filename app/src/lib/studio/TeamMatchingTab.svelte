@@ -4,6 +4,8 @@
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
 	import type { EventTeam, TeamMatchPreview, UwlEvent } from '$lib/types';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import { clearTeamLogo, photoUrl } from '$lib/photos';
 
 	let { e }: { e: UwlEvent } = $props();
 	let optedIn = $state(0);
@@ -23,6 +25,14 @@
 		const [t, c] = await Promise.all([api.eventTeams(e.id), api.eventTeamChannels(e.id)]);
 		teams = t;
 		channels = Object.fromEntries(t.map((x) => [x.id, c[x.id] ?? '']));
+	}
+	async function removeLogo(team: EventTeam) {
+		if (!confirm(`Remove ${team.name}’s team picture?`)) return;
+		try {
+			await clearTeamLogo(team.id);
+			await loadTeams();
+			toast(`Team picture removed for ${team.name}`);
+		} catch (x) { toast(errText(x), true); }
 	}
 	async function saveChannel(team: EventTeam) {
 		try {
@@ -112,7 +122,11 @@
 			<ul class="team-list">
 				{#each teams as t (t.id)}
 					<li>
-						<div class="who"><b>{t.name}</b><span class="note">{t.members.length} {t.members.length === 1 ? 'member' : 'members'}: {t.members.map((m) => m.full_name || 'Attendee').join(', ')}</span></div>
+						<div class="tm">
+							<Avatar name={t.name} size="sm" square src={photoUrl('team-logos', t.logo_path)} />
+							<div class="who"><b>{t.name}</b><span class="note">{t.members.length} {t.members.length === 1 ? 'member' : 'members'}: {t.members.map((m) => m.full_name || 'Attendee').join(', ')}</span>
+								{#if t.logo_path}<button class="linkbtn small" type="button" onclick={() => removeLogo(t)}>Remove team picture</button>{/if}</div>
+						</div>
 						<form class="chan" onsubmit={(ev) => { ev.preventDefault(); saveChannel(t); }}>
 							<input type="url" aria-label="Channel link for {t.name}" placeholder="https://discord.com/channels/…" bind:value={channels[t.id]} />
 							<button class="btn sm" type="submit">Save</button>
@@ -130,7 +144,8 @@
 <style>
 	.team-list { list-style: none; margin: 0; padding: 0; }
 	.team-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px 20px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
-	.who { display: grid; gap: 2px; }
+	.who { display: grid; gap: 2px; justify-items: start; }
+	.tm { display: flex; gap: 10px; align-items: flex-start; }
 	.chan { display: flex; gap: 8px; }
 	.chan input { flex: 1; }
 	@media (max-width: 720px) { .team-list li { grid-template-columns: 1fr; } }

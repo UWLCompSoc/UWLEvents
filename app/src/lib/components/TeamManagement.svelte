@@ -6,6 +6,8 @@
 	import { errText } from '$lib/supabase';
 	import type { EventTeam, UwlEvent } from '$lib/types';
 	import TeamProjectSubmission from '$lib/components/TeamProjectSubmission.svelte';
+	import Avatar from '$lib/components/Avatar.svelte';
+	import { PHOTO_TYPES, clearTeamLogo, photoProblem, photoUrl, setTeamLogo } from '$lib/photos';
 
 	let { e, onchange }: { e: UwlEvent; onchange?: () => void } = $props();
 	let teams = $state<EventTeam[]>([]);
@@ -60,6 +62,17 @@
 		finally { busy = false; }
 	}
 
+	async function pickLogo(ev: Event) {
+		const input = ev.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file || !mine) return;
+		const problem = photoProblem(file);
+		if (problem) { error = problem; message = ''; return; }
+		const id = mine.id;
+		await run(() => setTeamLogo(id, file), 'Team picture updated.');
+	}
+
 	function create(ev: SubmitEvent) {
 		ev.preventDefault();
 		return run(() => api.createTeam(e.id, teamName, idea, skillList()), 'Team created. Share its invite code with another confirmed attendee.');
@@ -96,7 +109,18 @@
 	<div class="stack">
 		<div class="card stack">
 			<div class="row">
-				<div class="grow"><h3 class="h3">{mine.name}</h3><p class="small muted">{mine.members.length} of {e.max_team_size} team members</p></div>
+				<div class="teamhead grow">
+					<Avatar name={mine.name} size="xl" square src={photoUrl('team-logos', mine.logo_path)} />
+					<div>
+						<h3 class="h3">{mine.name}</h3><p class="small muted">{mine.members.length} of {e.max_team_size} team members</p>
+						{#if mine.captain_id === auth.user?.id}
+							<div class="row logoacts">
+								<label class="btn xs upload" class:disabled={busy}>{mine.logo_path ? 'Change team picture' : 'Add a team picture or logo'}<input type="file" accept={PHOTO_TYPES} disabled={busy} onchange={pickLogo} /></label>
+								{#if mine.logo_path}<button class="btn xs ghost" type="button" disabled={busy} onclick={() => run(() => clearTeamLogo(mine!.id), 'Team picture removed.')}>Remove</button>{/if}
+							</div>
+						{/if}
+					</div>
+				</div>
 				{#if mine.invite_code}
 					<code class="invite-code">{mine.invite_code}</code>
 					<button class="btn sm" type="button" disabled={busy} onclick={copyCode}>Copy invite code</button>
@@ -113,6 +137,7 @@
 			<ul class="members" aria-label="Team members">
 				{#each mine.members as person (person.user_id)}
 					<li>
+						<Avatar name={person.full_name || 'Attendee'} size="sm" src={photoUrl('avatars', person.avatar_path)} />
 						<b>{person.full_name || 'Attendee'}{#if person.user_id === auth.user?.id} <span class="tag grey">You</span>{/if}</b>
 						{#if person.is_captain}<span class="tag">Captain</span>{/if}
 						{#if person.skills.length}<span class="note">{person.skills.join(', ')}</span>{/if}
@@ -199,7 +224,7 @@
 				<div class="grid g2">
 					{#each teams as team (team.id)}
 						<div class="card stack tcard">
-							<div class="row"><h4 class="h4 grow">{team.name}</h4><span class="tag grey">{team.members.length} of {e.max_team_size}</span></div>
+							<div class="row"><Avatar name={team.name} size="sm" square src={photoUrl('team-logos', team.logo_path)} /><h4 class="h4 grow">{team.name}</h4><span class="tag grey">{team.members.length} of {e.max_team_size}</span></div>
 							{#if team.idea}<p class="idea">{team.idea}</p>{/if}
 							{#if team.looking_for.length}<div class="tags" aria-label="Skills they’re looking for">{#each team.looking_for as s}<span class="tag">{s}</span>{/each}</div>{/if}
 							<p class="small muted"><span class="sr">Members: </span>{team.members.map((m) => m.full_name || 'Attendee').join(', ')}</p>
@@ -228,6 +253,8 @@
 <style>
 	.invite-code { font-size: 15px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; }
 	.members { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+	.teamhead { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+	.logoacts { margin-top: 8px; gap: 6px; }
 	.members li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 	.request { padding-top: 10px; border-top: 1px solid var(--line); }
 	.intro { max-width: 40em; }

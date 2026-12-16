@@ -6,6 +6,7 @@
 	import { toast } from '$lib/toast.svelte';
 	import type { EventRegistrationRow, RegStatus, UwlEvent } from '$lib/types';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import { photoUrl, removePersonAvatar } from '$lib/photos';
 	import Modal from '$lib/components/Modal.svelte';
 	import { parseLumaCsv } from '$lib/lumaCsv';
 	import { isUniversityMode } from '$lib/siteConfig';
@@ -24,6 +25,17 @@
 	let importError = $state('');
 	let importResult = $state<api.GuestImportResult | null>(null);
 	const parsedCsv = $derived(parseLumaCsv(importCsv));
+
+	async function removePhoto(r: EventRegistrationRow) {
+		if (!confirm(`Remove ${r.full_name || 'this person'}’s profile picture?`)) return;
+		busyId = r.id;
+		try {
+			await removePersonAvatar(r.user_id);
+			r.avatar_path = null;
+			toast('Profile picture removed');
+		} catch (x) { toast(errText(x), true); }
+		finally { busyId = ''; }
+	}
 
 	async function load() {
 		try {
@@ -158,7 +170,7 @@
 						<tr>
 							<td>
 								<div class="who">
-									<Avatar name={r.full_name || r.email || '?'} size="sm" />
+									<Avatar name={r.full_name || r.email || '?'} size="sm" src={photoUrl('avatars', r.avatar_path)} />
 									<span><b>{r.full_name || 'No name yet'}</b>{#if isUniversityMode && r.is_uwl}<span class="tag ok xs">University account</span>{/if}<small>{r.email}</small></span>
 								</div>
 							</td>
@@ -174,6 +186,7 @@
 								{#if r.status !== 'approved' && r.status !== 'cancelled'}<button class="btn xs pri" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'approved')}>Confirm</button>{/if}
 								{#if r.status === 'pending' || r.status === 'approved'}<button class="btn xs" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'waitlist')}>Waitlist</button>{/if}
 								{#if r.status !== 'declined' && r.status !== 'cancelled'}<button class="btn xs ghost" type="button" disabled={busyId === r.id} onclick={() => setStatus(r, 'declined')}>Decline</button>{/if}
+								{#if r.avatar_path}<button class="btn xs ghost" type="button" disabled={busyId === r.id} onclick={() => removePhoto(r)}>Remove photo</button>{/if}
 							</td>
 						</tr>
 					{/each}
