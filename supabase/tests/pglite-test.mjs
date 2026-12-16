@@ -535,3 +535,48 @@ await as(stu, () => tryq('students cannot run the purge (should fail)', q(`selec
   console.log('  ok   badge replay card: event link only for published events');
 }
 }
+
+// ---------- HackUWL (38 onwards) ----------
+// The event with slug hackuwl-b4335, its teams, and a user per role. Later blocks reuse these.
+const must = (cond, msg) => { if (!cond) throw new Error(msg); };
+const refused = async (label, uid, sql, params) => {
+  const r = await as(uid, () => tryq(`${label} (should fail)`, q(sql, params)));
+  must(r === null, `${label}: expected a refusal, got ${JSON.stringify(r)}`);
+};
+const hk = {};
+{
+  const [h] = await q(`select id from public.hosts order by name limit 1`);
+  hk.org = await mk('hk.org@uwl.ac.uk', 'Hana Organiser');
+  await q(`insert into public.members (user_id, role, host_id) values ($1, 'organiser', $2)`, [hk.org, h.id]);
+  [hk.ev] = await q(`insert into public.events (title, type, host_id, starts_at, ends_at, venue, capacity, status, max_team_size, submission_deadline, created_by)
+    values ('HackUWL test', 'hackathon', $1, now() - interval '1 day', now() + interval '1 day', 'Ealing', 100, 'published', 4, now() + interval '20 hours', $2) returning id`, [h.id, hk.org]);
+  await q(`update public.events set slug = 'hackuwl-b4335' where id = $1`, [hk.ev.id]);
+  // Re-running 38 now that the event exists adds the criteria, scale and tracks; running it twice changes nothing.
+  for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(`${dir}/38_hackuwl_judging.sql`, 'utf8'));
+  const crit = await q(`select name, weight::float as w from public.judging_criteria where event_id = $1 and track_id is null order by position`, [hk.ev.id]);
+  must(crit.length === 6 && crit.reduce((s, c) => s + c.w, 0) === 100 && crit[2].name === 'Secure by design' && crit[2].w === 25, `HackUWL criteria wrong: ${JSON.stringify(crit)}`);
+  const [{ score_max }] = await q(`select score_max from public.events where id = $1`, [hk.ev.id]);
+  must(score_max === 5, 'HackUWL scores 1 to 5');
+  const trs = await q(`select name from public.event_tracks where event_id = $1 and kind = 'main' order by position`, [hk.ev.id]);
+  must(trs.length === 3 && trs[0].name === 'Build for West London', `HackUWL tracks wrong: ${JSON.stringify(trs)}`);
+
+  // Five teams with submitted projects, one judge.
+  hk.students = []; hk.teams = []; hk.subs = [];
+  for (let i = 1; i <= 6; i++) {
+    const u = await mk(`hk.s${i}@student.uwl.ac.uk`, `Student ${i}`);
+    await q(`insert into public.registrations (event_id, user_id, status) values ($1, $2, 'approved')`, [hk.ev.id, u]);
+    hk.students.push(u);
+  }
+  for (let i = 0; i < 5; i++) {
+    const [t] = await as(hk.students[i], () => q(`select public.create_team($1, $2, 'Idea', '{}') as id`, [hk.ev.id, `Team ${i + 1}`]));
+    const [s] = await q(`insert into public.team_submissions (event_id, team_id, title, tagline, status, submitted_at) values ($1, $2, $3, 'A useful thing', 'submitted', now()) returning id`, [hk.ev.id, t.id, `Project ${i + 1}`]);
+    hk.teams.push(t.id); hk.subs.push(s.id);
+  }
+  hk.judge = await mk('hk.judge@example.com', 'Jo Judge');
+  await q(`insert into public.members (user_id, role, event_id, created_by) values ($1, 'judge', $2, $3)`, [hk.judge, hk.ev.id, hk.org]);
+  hk.crit = await q(`select id, name from public.judging_criteria where event_id = $1 and track_id is null order by position`, [hk.ev.id]);
+  hk.score = (vals) => Object.fromEntries(hk.crit.map((c, i) => [c.id, vals[i]]));
+  await refused('a score of 6 on a 1–5 scale', hk.judge, `select public.submit_judge_score($1, $2, '')`, [hk.subs[0], hk.score([6, 5, 5, 5, 5, 5])]);
+  await as(hk.judge, () => q(`select public.submit_judge_score($1, $2, '')`, [hk.subs[0], hk.score([5, 5, 5, 5, 5, 5])]));
+  console.log('  ok   HackUWL judging: six criteria, 1–5 scale, three tracks, idempotent migration');
+}

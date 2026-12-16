@@ -122,7 +122,7 @@
 							<td data-label="Rank">{r.key === null ? '–' : i + 1}</td>
 							<td data-label="Team and project"><b>{r.team_name}</b><span class="note">{r.title || 'Untitled project'}</span></td>
 							<td class="n" data-label="Score">
-								{#if method !== 'pairwise'}<span class="sc">{r.raw_score === null ? 'Not scored' : `${Number(r.raw_score).toFixed(2)} / 10`}</span>{/if}
+								{#if method !== 'pairwise'}<span class="sc">{r.raw_score === null ? 'Not scored' : `${Number(r.raw_score).toFixed(2)} / ${e.score_max ?? 10}`}</span>{/if}
 								{#if method !== 'rubric'}<span class="sc">{r.wins + r.losses ? `Won ${r.wins} of ${r.wins + r.losses}` : 'Not compared'}</span>{/if}
 							</td>
 							<td data-label="Outcome">
@@ -159,7 +159,7 @@
 								<tr>
 									<td data-label="Rank">{r.normalized_score === null ? '–' : i + 1}</td>
 									<td data-label="Team and project"><b>{r.team_name}</b><span class="note">{r.title || 'Untitled project'}</span></td>
-									<td class="n" data-label="Score">{r.raw_score === null ? 'Not scored' : `${Number(r.raw_score).toFixed(2)} / 10`}</td>
+									<td class="n" data-label="Score">{r.raw_score === null ? 'Not scored' : `${Number(r.raw_score).toFixed(2)} / ${e.score_max ?? 10}`}</td>
 									<td data-label="Outcome">
 										<select aria-label="{t.name} outcome for {r.team_name}" value={o?.outcome ?? ''} disabled={busy} onchange={(ev) => setOutcome(r.team_id, t.id, ev.currentTarget.value)}>
 											<option value="">No award</option>

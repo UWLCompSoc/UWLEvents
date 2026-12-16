@@ -84,6 +84,8 @@ export interface UwlEvent {
 	results_published_at?: string | null;
 	/** How the main competition is judged. Partner challenges always use the rubric. */
 	judging_method?: JudgingMethod;
+	/** Highest score per criterion: 10, or 5 for HackUWL (38_hackuwl_judging.sql). */
+	score_max?: number;
 	skills: string[];
 	max_team_size: number | null;
 	submission_deadline: string | null;

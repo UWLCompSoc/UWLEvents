@@ -16,6 +16,9 @@
 	let error = $state('');
 	let message = $state('');
 	let method = $state<JudgingMethod>('rubric');
+	// Highest score per criterion: 10 by default, 5 for HackUWL.
+	let max = $state(10);
+	const mid = $derived(Math.ceil(max / 2));
 	let view = $state<'compare' | 'score'>('score');
 	let pair = $state<JudgePair | null>(null);
 	let skipped = $state<string[]>([]);
@@ -30,11 +33,13 @@
 	});
 
 	async function load() {
-		const [rubric, projects, trs, ent, m] = await Promise.all([
+		const [rubric, projects, trs, ent, m, ev] = await Promise.all([
 			api.criteria(eventId), api.judgeEventSubmissions(eventId), api.tracks(eventId).catch(() => []),
 			api.judgeSubmissionTracks(eventId).catch(() => ({} as Record<string, string[]>)),
-			api.judgeEventMethod(eventId).catch(() => 'rubric' as JudgingMethod)
+			api.judgeEventMethod(eventId).catch(() => 'rubric' as JudgingMethod),
+			api.eventById(eventId).catch(() => null)
 		]);
+		max = ev?.score_max ?? 10;
 		if (m !== method) view = m === 'rubric' ? 'score' : 'compare';
 		method = m;
 		criteria = rubric;
@@ -42,7 +47,7 @@
 		tracks = trs;
 		entered = ent;
 		scoresBySubmission = Object.fromEntries(projects.map((p) => [p.submission_id,
-			Object.fromEntries(criteriaFor(p.submission_id).map((c) => [c.id, p.scores?.[c.id] ?? 5]))]));
+			Object.fromEntries(criteriaFor(p.submission_id).map((c) => [c.id, p.scores?.[c.id] ?? Math.ceil(max / 2)]))]));
 		comments = Object.fromEntries(projects.map((p) => [p.submission_id, p.comment ?? '']));
 		if (method !== 'rubric') pair = await api.judgeNextPair(eventId, skipped);
 	}
@@ -184,8 +189,8 @@
 					{#each g.items as criterion (criterion.id)}
 						<div class="criterion">
 							<div class="grow"><b>{criterion.name}</b><span class="note">{g.total ? Math.round((Number(criterion.weight) / g.total) * 100) : 0}% of {g.id ? 'this challenge' : 'the score'}</span>{#if criterion.description}<p class="small muted">{criterion.description}</p>{/if}</div>
-							<label class="score-label"><span class="sr">{criterion.name} score</span><input aria-label="{criterion.name} score" type="number" min="1" max="10" step="1" required value={scoresBySubmission[project.submission_id]?.[criterion.id] ?? 5}
-								oninput={(event) => { scoresBySubmission[project.submission_id][criterion.id] = Number((event.currentTarget as HTMLInputElement).value); }} /><span class="note">/ 10</span></label>
+							<label class="score-label"><span class="sr">{criterion.name} score</span><input aria-label="{criterion.name} score" type="number" min="1" {max} step="1" required value={scoresBySubmission[project.submission_id]?.[criterion.id] ?? mid}
+								oninput={(event) => { scoresBySubmission[project.submission_id][criterion.id] = Number((event.currentTarget as HTMLInputElement).value); }} /><span class="note">/ {max}</span></label>
 						</div>
 					{/each}
 					{/each}

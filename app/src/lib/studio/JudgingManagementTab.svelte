@@ -101,7 +101,7 @@
 				<tbody>
 					{#each results as result, index (result.submission_id)}
 						<tr><td data-label="Rank">{result.normalized_score === null ? '—' : index + 1}</td><td data-label="Project"><b>{result.title}</b></td><td data-label="Team">{result.team_name}</td>
-							<td class="n" data-label="Weighted average">{result.raw_score === null ? '—' : `${Number(result.raw_score).toFixed(2)} / 10`}</td>
+							<td class="n" data-label="Weighted average">{result.raw_score === null ? '—' : `${Number(result.raw_score).toFixed(2)} / ${e.score_max ?? 10}`}</td>
 							<td class="n" data-label="Normalised score">{result.normalized_score === null ? '—' : Number(result.normalized_score).toFixed(2)}</td><td class="n" data-label="Scores">{result.judge_count} {result.judge_count === 1 ? 'judge' : 'judges'}</td></tr>
 						<tr><td colspan="6"><details><summary>Judge feedback ({feedback.filter((item) => item.submission_id === result.submission_id).length})</summary>
 							<div class="feedback-list">

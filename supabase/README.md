@@ -50,6 +50,7 @@ Open **SQL editor → New query**. Paste each file below, in order, and click **
 | `35_event_proposals.sql` | "Propose an event": anyone signed in suggests an idea; admins and host organisers accept or decline | Yes |
 | `36_achievements.sql` | Achievement badges (separate from Open Badges): 10 granted automatically, 2 awarded by organisers; `events.published_at` for Early bird; founding-member cut-off in `private.achievement_settings`; backfills existing users once | Yes |
 | `37_achievement_event_link.sql` | `my_achievements()` also returns the badge's event slug (published events only) so the replay card can link to it | Yes |
+| `38_hackuwl_judging.sql` | Per-event score scale (`events.score_max`, 5 or 10). For the `hackuwl-b4335` event: scores 1–5, the six weighted criteria (Secure by design 25%) and the three tracks from `lib/hackathon.ts`. Criteria are only replaced while nobody has scored; safe to run again once the event exists | Yes |
 
 To send partner enquiries from the /partners page to an inbox, run once (with your own address):
 `insert into private.app_secrets (name, value) values ('partner_enquiry_email', 'you@example.com') on conflict (name) do update set value = excluded.value;`

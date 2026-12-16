@@ -6,6 +6,8 @@
 	import { fDate, fTime, isoToLondonInput, londonInputToISO } from '$lib/format';
 	import { errText } from '$lib/supabase';
 	import { toast } from '$lib/toast.svelte';
+	import { HACKATHON } from '$lib/hackathon';
+	import { isHackathon } from '$lib/hackathonEvent';
 	import type { Checkpoint, CheckpointRequirement, Criterion, EventPartner, JudgingMethod, RequirementKey, Track, UwlEvent } from '$lib/types';
 
 	let { e, onchange }: { e: UwlEvent; onchange: (ev: UwlEvent) => void } = $props();
@@ -32,11 +34,11 @@
 	}
 
 	// ---- judging method ----
-	const METHODS: { k: JudgingMethod; name: string; hint: string }[] = [
-		{ k: 'rubric', name: 'Rubric scores', hint: 'Judges score each project from 1 to 10 on every criterion. Scores are normalised per judge, so a harsh judge counts the same as a generous one.' },
+	const METHODS: { k: JudgingMethod; name: string; hint: string }[] = $derived([
+		{ k: 'rubric', name: 'Rubric scores', hint: `Judges score each project from 1 to ${e.score_max ?? 10} on every criterion. Scores are normalised per judge, so a harsh judge counts the same as a generous one.` },
 		{ k: 'pairwise', name: 'Head-to-head', hint: 'Judges see two projects at a time and pick the stronger one. Quick for judges, and good with many teams. Ranked with the Bradley-Terry model.' },
 		{ k: 'both', name: 'Both, combined', hint: 'Judges do both. The two rankings are standardised and averaged.' }
-	];
+	]);
 	let method = $state<JudgingMethod>(untrack(() => e.judging_method ?? 'rubric'));
 	async function saveMethod(m: JudgingMethod) {
 		const before = method;
@@ -149,6 +151,16 @@
 			try { await api.deleteCriterion(c.id); } catch (x) { toast(errText(x), true); return; }
 		}
 		crs.splice(crs.indexOf(c), 1);
+	}
+
+	// HackUWL: the criteria and the 1–5 scale from lib/hackathon.ts.
+	async function useHackathonCriteria() {
+		try {
+			for (const [n, s] of HACKATHON.judging.criteria.entries()) await api.saveCriterion({ event_id: e.id, ...s, position: n });
+			if (e.score_max !== HACKATHON.judging.scale) onchange(await api.updateEvent(e.id, { score_max: HACKATHON.judging.scale }));
+			await load();
+			toast(`Added the ${HACKATHON.name} criteria, each scored 1 to ${HACKATHON.judging.scale}.`);
+		} catch (x) { toast(errText(x), true); }
 	}
 
 	async function useStarter() {
@@ -313,6 +325,7 @@
 				{#if !loading && !list.length && g.id === ''}
 					<div class="empty">
 						No criteria yet.
+						{#if isHackathon(e)}<button class="btn sm pri" type="button" onclick={useHackathonCriteria} style="margin-left:8px">Use the {HACKATHON.name} criteria</button>{/if}
 						<button class="btn sm" type="button" onclick={useStarter} style="margin-left:8px">Start from a common set</button>
 					</div>
 				{:else if !loading && !list.length}

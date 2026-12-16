@@ -98,6 +98,22 @@ export const HACKATHON = {
 		}
 	] as AgendaDay[],
 
+	/**
+	 * Judging: every criterion is scored from 1 to `scale`. Weights are percentages. Studio's "Use the HackUWL
+	 * criteria" button adds these (supabase/38_hackuwl_judging.sql did the same for the 2027 event).
+	 */
+	judging: {
+		scale: 5,
+		criteria: [
+			{ name: 'Idea and impact', description: 'Is it a real problem, for real people? How much would it help?', weight: 20 },
+			{ name: 'Technical execution', description: 'Does it work? How well is it built for two days?', weight: 20 },
+			{ name: 'Secure by design', description: 'Does it protect people’s data and resist misuse? Were security choices made on purpose?', weight: 25 },
+			{ name: 'Design and usability', description: 'Is it clear, accessible and pleasant to use?', weight: 15 },
+			{ name: 'Presentation', description: 'Did the team explain the problem, the solution and the demo clearly?', weight: 10 },
+			{ name: 'Learning and growth', description: 'What did the team learn or try for the first time?', weight: 10 }
+		]
+	},
+
 	/** Shown as placeholders until confirmed: set `confirmed: true` and fill in the prize. */
 	prizes: [
 		{ title: 'Overall winner', prize: 'To be announced', confirmed: false },
