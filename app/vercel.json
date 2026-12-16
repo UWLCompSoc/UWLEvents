@@ -2,7 +2,7 @@
 	"buildCommand": "npm run build",
 	"outputDirectory": "build",
 	"redirects": [
-		{ "source": "/(explore|propose|partners|leaderboard)", "destination": "/", "statusCode": 302 }
+		{ "source": "/(explore|propose|partners)", "destination": "/", "statusCode": 302 }
 	],
 	"rewrites": [
 		{ "source": "/sitemap.xml", "destination": "/api/sitemap" },

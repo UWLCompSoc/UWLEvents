@@ -8,6 +8,7 @@
 	import { toast } from '$lib/toast.svelte';
 	import type { JudgeComparison, JudgingResult, Outcome, TeamResultRow, Track, UwlEvent } from '$lib/types';
 	import { bradleyTerry, zScores } from '$lib/bradleyTerry';
+	import { isHackathon } from '$lib/hackathonEvent';
 
 	let { e, onchange }: { e: UwlEvent; onchange: (ev: UwlEvent) => void } = $props();
 
@@ -94,6 +95,7 @@
 			<p class="small muted">
 				{#if published}Published {fDate(e.results_published_at!)} at {fTime(e.results_published_at!)}. Teams see their outcome and feedback on their hackathon home.
 				{:else}Choose an outcome for each team, then publish. Every submitted team hears back, not just the winners.{/if}
+				{#if isHackathon(e)}{#if published}<a href="/leaderboard">Open the leaderboard</a>.{:else}<a href="/leaderboard">See the draft ranking</a> to pick the top 3 finalists for the demos.{/if}{/if}
 			</p>
 		</div>
 		<div class="row">

@@ -287,7 +287,7 @@
 									<li><span class="note">{o.track_name ?? 'Overall'}</span><span class="tag {o.outcome === 'winner' ? 'wine' : o.outcome === 'shortlisted' ? 'ok' : 'grey'}">{outcomeLabel(o.outcome, o.placement)}</span></li>
 								{/each}
 							</ul>
-							<p class="small muted">{mainResult?.outcome === 'winner' ? 'Congratulations to your whole team.' : mainResult?.outcome === 'shortlisted' ? 'Your project made the shortlist. Well done.' : 'Thank you for building and submitting. Every project was read and scored by the judges.'} Results published {fDate(result.published_at)}.</p>
+							<p class="small muted">{mainResult?.outcome === 'winner' ? 'Congratulations to your whole team.' : mainResult?.outcome === 'shortlisted' ? 'Your project made the shortlist. Well done.' : 'Thank you for building and submitting. Every project was read and scored by the judges.'} Results published {fDate(result.published_at)}.{#if isHackathon(e)} <a href="/leaderboard">See your rank and score breakdown on the leaderboard</a>.{/if}</p>
 							{#if result.feedback.length}
 								<h3 class="h5">Feedback from the judges</h3>
 								<ul class="feedback">{#each result.feedback as f, n (n)}<li>{f}</li>{/each}</ul>

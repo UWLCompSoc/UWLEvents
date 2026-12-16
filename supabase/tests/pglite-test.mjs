@@ -633,3 +633,46 @@ const hk = {};
   must(delT.length === 1, 'the organiser can delete a team picture');
   console.log('  ok   photos: own avatar folder, captain-only team pictures, organiser removal');
 }
+
+// ---------- Leaderboard (40) ----------
+{
+  const lb = (uid) => as(uid, () => q(`select * from public.event_leaderboard($1)`, [hk.ev.id]));
+  // Scores on 1–5, criteria in order: idea, technical, secure, design, presentation, learning.
+  // Team 1 has all 5s (from above); Teams 2 and 3 have two judges each; Team 4 is low; Team 5 is unscored.
+  const j2 = await mk('hk.judge2@example.com', 'Kim Judge');
+  await q(`insert into public.members (user_id, role, event_id, created_by) values ($1, 'judge', $2, $3)`, [j2, hk.ev.id, hk.org]);
+  const sc = (uid, sub, vals) => as(uid, () => q(`select public.submit_judge_score($1, $2, 'Nice work')`, [sub, hk.score(vals)]));
+  await sc(hk.judge, hk.subs[1], [5, 5, 3, 4, 4, 4]);
+  await sc(j2, hk.subs[1], [5, 5, 4, 4, 5, 5]);        // Team 2: 4.375
+  await sc(hk.judge, hk.subs[2], [4, 4, 5, 3, 4, 4]);
+  await sc(j2, hk.subs[2], [5, 4, 5, 4, 4, 4]);        // Team 3: 4.275
+  await sc(hk.judge, hk.subs[3], [2, 2, 2, 2, 2, 2]);  // Team 4: 2
+  // Before publishing: organiser sees a draft; attendees and the public see nothing.
+  const draft = await lb(hk.org);
+  must(draft.length === 5 && draft.every((r) => r.draft), `organiser sees a 5-row draft: ${JSON.stringify(draft.map((r) => [r.rank, r.team_name, r.score]))}`);
+  must(draft[0].team_name === 'Team 1' && Number(draft[0].score) === 5, 'top team has 5.000');
+  must(draft.map((r) => r.team_name).join() === 'Team 1,Team 2,Team 3,Team 4,Team 5', `draft order: ${draft.map((r) => r.team_name)}`);
+  must(draft[4].rank === null && draft[4].score === null, 'an unscored team has no rank');
+  must(draft[0].breakdown.length === 6 && draft[0].breakdown[2].criterion === 'Secure by design', 'organiser sees the breakdown');
+  must((await lb(hk.students[1])).length === 0, 'attendees see nothing before publishing');
+  must((await lb(null)).length === 0, 'the public sees nothing before publishing');
+  must((await lb(hk.judge)).length === 0, 'judges see nothing before publishing');
+
+  // Tie-break: make Team 3's weighted score equal Team 2's but with a higher security average.
+  await sc(j2, hk.subs[2], [5, 5, 5, 5, 4, 4]); // sub2 averages 4.5,4.5,5,4,4,4 → 0.9+0.9+1.25+0.6+0.4+0.4 = 4.45
+  await sc(j2, hk.subs[1], [5, 5, 4, 5, 5, 5]); // sub1 averages 5,5,3.5,4.5,4.5,4.5 → 1+1+0.875+0.675+0.45+0.45 = 4.45
+  const tie = await lb(hk.org);
+  const t2 = tie.find((r) => r.team_name === 'Team 2'), t3 = tie.find((r) => r.team_name === 'Team 3');
+  must(Number(t2.score) === Number(t3.score), `tie set up: ${t2.score} vs ${t3.score}`);
+  must(t3.rank < t2.rank && Number(t3.secure_score) > Number(t2.secure_score), 'ties go to the higher Secure by design score');
+
+  // Publish: everyone sees the ranking; only your own team's breakdown.
+  await as(hk.org, () => q(`select public.publish_results($1, true)`, [hk.ev.id]));
+  const pub = await lb(hk.students[1]);
+  must(pub.length === 5 && pub.every((r) => !r.draft), 'published ranking visible to attendees');
+  must(pub.filter((r) => r.breakdown).length === 1 && pub.find((r) => r.is_mine).team_name === 'Team 2', 'only your own team has a breakdown');
+  const anonRows = await lb(null);
+  must(anonRows.length === 5 && anonRows.every((r) => r.breakdown === null && !r.is_mine), 'the public sees the ranking, no breakdowns');
+  must(!JSON.stringify(pub).includes(hk.judge) && !JSON.stringify(pub).includes('Nice work'), 'no judge ids or comments in the leaderboard');
+  console.log('  ok   leaderboard: weighted score, Secure by design tie-break, hidden until published, own breakdown only');
+}

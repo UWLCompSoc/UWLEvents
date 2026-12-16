@@ -3,7 +3,9 @@
 	import * as api from '$lib/api';
 	import { errText } from '$lib/supabase';
 	import { fDate, fTime } from '$lib/format';
-	import type { LivePoll, LiveQuestion, PublicLiveAnnouncement, UwlEvent } from '$lib/types';
+	import type { LeaderboardRow, LivePoll, LiveQuestion, PublicLiveAnnouncement, UwlEvent } from '$lib/types';
+	import { photoUrl } from '$lib/photos';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import TypeTag from '$lib/components/TypeTag.svelte';
 	import { page } from '$app/state';
 	import Logo from '$lib/components/Logo.svelte';
@@ -13,17 +15,21 @@
 	let questions = $state<LiveQuestion[]>([]);
 	let poll = $state<LivePoll | null>(null);
 	let announcements = $state<PublicLiveAnnouncement[]>([]);
+	// Published results only: an organiser's draft ranking never goes on the big screen.
+	let leaders = $state<LeaderboardRow[]>([]);
 	let loading = $state(true);
 	let error = $state('');
 	let now = $state(new Date());
 
 	async function refresh(eventId: string) {
-		const [q, p, a] = await Promise.all([
-			api.publicLiveQuestions(eventId), api.publicLivePoll(eventId), api.publicLiveAnnouncements(eventId)
+		const [q, p, a, l] = await Promise.all([
+			api.publicLiveQuestions(eventId), api.publicLivePoll(eventId), api.publicLiveAnnouncements(eventId),
+			api.eventLeaderboard(eventId).catch(() => [] as LeaderboardRow[])
 		]);
 		questions = q;
 		poll = p;
 		announcements = a;
+		leaders = l.filter((r) => !r.draft && r.rank !== null);
 	}
 
 	onMount(() => {
@@ -86,6 +92,21 @@
 				<p>{event.summary || event.venue || organisationName}</p>
 				<div class="clock-card"><small>{now.getTime() < Date.parse(event.starts_at) ? 'Starts in' : now.getTime() < Date.parse(event.ends_at) ? 'Event ends in' : 'Thank you for joining us'}</small><b>{timeLabel}</b><span>{fTime(event.starts_at)}–{fTime(event.ends_at)}</span></div>
 			</section>
+			{#if leaders.length}
+				<section class="panel board" aria-labelledby="board-h">
+					<div class="panel-title"><div><span class="eyebrow">Results</span><h2 id="board-h">Leaderboard</h2></div><span class="counter">{leaders.length}</span></div>
+					<ol class="board-list">
+						{#each leaders.slice(0, 5) as r (r.team_id)}
+							<li class:fin={r.rank! <= 3}>
+								<span class="brk">{r.rank}</span>
+								<Avatar name={r.team_name} size="lg" square src={photoUrl('team-logos', r.logo_path)} />
+								<div><b>{r.team_name}</b><small>{r.title}</small>{#if r.rank! <= 3}<span class="fin-tag">Finalist, pitching on stage</span>{/if}</div>
+								<span class="bsc">{r.score?.toFixed(2)}<small> / {event.score_max ?? 10}</small></span>
+							</li>
+						{/each}
+					</ol>
+				</section>
+			{/if}
 			<div class="screen-grid">
 				<section class="panel questions-panel">
 					<div class="panel-title"><div><span class="eyebrow">Join the conversation</span><h2>Audience questions</h2></div><span class="counter">{questions.length}</span></div>
@@ -166,6 +187,18 @@
 	.track { height: 8px; border-radius: 9px; background: #ffffff16; overflow: hidden; }
 	.track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0055a3, #6bb2ed); transition: width .3s; }
 	.panel-note { margin-top: 16px; font-size: 13px; }
+	.board { margin-top: 30px; }
+	.board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+	.board-list li { display: grid; grid-template-columns: 48px 64px 1fr auto; gap: 18px; align-items: center; padding: 12px 0; border-top: 1px solid #ffffff17; }
+	.board-list li > div { display: grid; gap: 2px; }
+	.board-list b { font-size: clamp(20px, 2.2vw, 28px); }
+	.board-list small { color: #a9bdd0; }
+	.brk { font-size: clamp(28px, 3vw, 40px); font-weight: 600; font-stretch: 88%; color: #9fb1c3; font-variant-numeric: tabular-nums; }
+	.fin .brk { color: #f3b6c6; }
+	.fin-tag { justify-self: start; margin-top: 4px; font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #652e43; color: #ffe3ea; }
+	.bsc { font-size: clamp(24px, 2.6vw, 34px); font-weight: 600; font-variant-numeric: tabular-nums; }
+	.bsc small { font-size: 15px; font-weight: 400; color: #9fb1c3; }
+	@media (max-width: 560px) { .board-list li { grid-template-columns: 32px 1fr auto; } .board-list li :global(.av) { display: none; } }
 	.updates-panel li { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-top: 1px solid #ffffff17; }
 	.updates-panel li p { margin: 0; }
 	.updates-panel small { margin: 0; }

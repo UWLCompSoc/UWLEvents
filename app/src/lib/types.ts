@@ -507,3 +507,20 @@ export interface MentorRequest { id: string; requester_name: string; team_name: 
 export type ProposalStatus = 'new' | 'accepted' | 'declined';
 export interface MyProposal { id: string; title: string; type: EventType; host_name: string | null; status: ProposalStatus; reviewer_note: string; event_id: string | null; created_at: string }
 export interface ReviewProposal { id: string; title: string; type: EventType; summary: string; preferred_when: string; will_help: boolean; host_id: string | null; host_name: string | null; proposer_name: string; proposer_email: string; status: ProposalStatus; reviewer_note: string; event_id: string | null; created_at: string }
+
+/** One row of the hackathon leaderboard (40_hackathon_leaderboard.sql). */
+export interface LeaderboardRow {
+	rank: number | null;
+	team_id: string;
+	team_name: string;
+	logo_path: string | null;
+	submission_id: string;
+	title: string;
+	tagline: string;
+	score: number | null;
+	secure_score: number | null;
+	judge_count: number;
+	is_mine: boolean;
+	draft: boolean;
+	breakdown: { criterion: string; weight: number; average: number }[] | null;
+}

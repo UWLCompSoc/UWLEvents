@@ -2,7 +2,7 @@ import { badgeWorkerBase, supabase } from './supabase';
 import type {
 	Achievement, AchievementAward, AwardCandidate,
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
-	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
+	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview, LeaderboardRow,
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
 	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
 	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
@@ -158,6 +158,12 @@ export async function publicEventRecap(slug: string): Promise<EventRecap | null>
 	const rows = must(await supabase.rpc('public_event_recap', { p_slug: slug })) as EventRecap[];
 	return rows[0] ?? null;
 }
+/** The hackathon ranking: empty until results are published, except for organisers (a draft). */
+export async function eventLeaderboard(eventId: string): Promise<LeaderboardRow[]> {
+	const rows = must(await supabase.rpc('event_leaderboard', { p_event: eventId })) as LeaderboardRow[];
+	return rows.map((r) => ({ ...r, score: r.score === null ? null : Number(r.score), secure_score: r.secure_score === null ? null : Number(r.secure_score) }));
+}
+
 export async function seasonLeaderboard(start: string, end: string): Promise<SeasonLeader[]> {
 	return must(await supabase.rpc('season_leaderboard', { p_start: start, p_end: end })) as SeasonLeader[];
 }
