@@ -161,7 +161,7 @@
 				<div class="cta">
 					<div>
 						<h2>Want to mentor, judge or sponsor?</h2>
-						<p>Email {#each H.organisers as o, i}{#if i > 0}{i === H.organisers.length - 1 ? ' or ' : ', '}{/if}<a class="who-l" href="mailto:{o.email}?subject={encodeURIComponent(`${H.name}: mentoring, judging or sponsoring`)}">{o.name}</a>{/each}, or both at once.</p>
+						<p>Email {#each H.organisers as o, i}{#if i > 0}{i === H.organisers.length - 1 ? ' or ' : ', '}{/if}<a class="who-l" href="mailto:{o.email}?subject={encodeURIComponent(`${H.name}: mentoring, judging or sponsoring`)}">{o.name}</a>{/each}, or {H.organisers.length === 2 ? 'both' : 'all'} at once.</p>
 					</div>
 					<div class="cta-b">
 						<a class="fbtn solid" href={organiserMailto(`${H.name}: mentoring, judging or sponsoring`)}>Email the organisers</a>

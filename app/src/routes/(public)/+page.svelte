@@ -123,6 +123,12 @@
 				<details>
 					<summary>{f.q}</summary>
 					<p>{f.a}</p>
+					{#if f.contacts}
+						<ul class="who-list">
+							{#each H.organisers as o (o.email)}<li><b>{o.name}</b>, {o.role}: <a href="mailto:{o.email}?subject={encodeURIComponent(H.name)}">{o.email}</a></li>{/each}
+						</ul>
+						<p><a href={organiserMailto(H.name)}>Email all {H.organisers.length} organisers</a></p>
+					{/if}
 				</details>
 			{/each}
 		</div>
@@ -238,6 +244,8 @@
 	.faq details[open] summary::after { content: '−'; }
 	.faq summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
 	.faq details p { margin: 0; padding: 0 2px 20px; color: var(--mute); max-width: 46em; }
+	.who-list { margin: -8px 0 16px; padding-left: 20px; display: grid; gap: 6px; }
+	.who-list a { overflow-wrap: anywhere; }
 
 	.final { margin-top: clamp(48px, 6vw, 88px); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 32px; padding: clamp(24px, 4vw, 40px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); }
 	.final p { margin: 8px 0 0; color: var(--mute); }

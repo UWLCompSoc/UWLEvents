@@ -125,11 +125,14 @@ export const HACKATHON = {
 	/** Names as text for now. Add `url` to link one. */
 	partners: [{ name: 'whimsi.fun' }, { name: 'Lovable' }, { name: 'RS' }] as { name: string; url?: string }[],
 
+	/** Shown wherever contacts appear: the footer's call to action, the FAQ and the event pages. */
 	organisers: [
-		{ name: 'Umar Muhammad', email: '33146455@student.uwl.ac.uk' },
-		{ name: 'Sodeeq Gbadegesin', email: '33107543@student.uwl.ac.uk' }
-	],
+		{ name: 'Umar Muhammad', role: 'Organiser', email: '33146455@student.uwl.ac.uk' },
+		{ name: 'Sodeeq Gbadegesin', role: 'Organiser', email: '33107543@student.uwl.ac.uk' },
+		{ name: 'Joiada Fernandes', role: 'President, Comp Society', email: '35103775@student.uwl.ac.uk' }
+	] as { name: string; role: string; email: string }[],
 
+	/** `contacts: true` lists the organisers, with their email addresses, under the answer. */
 	faq: [
 		{ q: 'Who can take part?', a: 'Any UWL student, on any course and at any level. Design, business and media students are just as welcome as computing students.' },
 		{ q: 'How much does it cost?', a: 'Nothing. Tickets are free, and breakfast and lunch are provided on both days.' },
@@ -139,8 +142,8 @@ export const HACKATHON = {
 		{ q: 'What should I bring?', a: 'A laptop and charger, your student ID, and any hardware you want to use. Bring a water bottle too.' },
 		{ q: 'When do we submit?', a: 'There’s a checkpoint at 18:00 on Day 1 and the final submission is at 13:00 on Day 2. You submit from your hackathon home page.' },
 		{ q: 'I have access needs or dietary requirements. What should I do?', a: 'Tell us when you get your ticket. There’s a box for it on the registration form, and we’ll be in touch.' },
-		{ q: 'Who do I contact with questions?', a: 'Email the organisers. Their addresses are at the bottom of this page.' }
-	]
+		{ q: 'Who do I contact with questions?', a: 'Email any of the organisers below, or all of them at once.', contacts: true }
+	] as { q: string; a: string; contacts?: boolean }[]
 } as const;
 
 export type Hackathon = typeof HACKATHON;

@@ -52,5 +52,5 @@ export function withConfig<T extends UwlEvent | null>(e: T): T {
 
 /** People to contact: the config's organisers for HackUWL. */
 export function organiserContacts() {
-	return HACKATHON.organisers.map((o) => ({ name: o.name, role: 'role' in o ? (o.role as string) : 'Organiser', email: o.email }));
+	return HACKATHON.organisers.map((o) => ({ name: o.name, role: o.role, email: o.email }));
 }
