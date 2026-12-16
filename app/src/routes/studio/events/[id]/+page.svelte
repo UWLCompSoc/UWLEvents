@@ -62,7 +62,10 @@
 		if (!e) return;
 		stats = (await api.managedEvents().catch(() => [])).find((m) => m.id === e!.id) ?? stats;
 	}
-	$effect(() => { load(page.params.id!); });
+	// Load only when the event changes. Switching tabs changes the query string, which must not reload the
+	// page (that remounted the tab bar and reset its scroll position).
+	const id = $derived(page.params.id!);
+	$effect(() => { load(id); });
 
 	const canManage = $derived(stats?.can_manage ?? false);
 	// Lecturers: a read-only view (enforced in the database too: 42_studio_roles.sql).
@@ -104,6 +107,16 @@
 		return tabs.find((t) => t.k === want)?.k ?? tabs[0]?.k ?? 'overview';
 	});
 
+	// Keep the active tab visible in the scrolling tab bar, without moving the page.
+	let tabbar = $state<HTMLElement | null>(null);
+	$effect(() => {
+		void tab;
+		const b = tabbar?.querySelector<HTMLElement>('[aria-pressed="true"]');
+		if (!tabbar || !b) return;
+		const l = b.offsetLeft - tabbar.offsetLeft, r = l + b.offsetWidth;
+		if (l < tabbar.scrollLeft) tabbar.scrollTo({ left: l - 16 });
+		else if (r > tabbar.scrollLeft + tabbar.clientWidth) tabbar.scrollTo({ left: r - tabbar.clientWidth + 16 });
+	});
 	const agendaDays = $derived(e && isHackathon(e) ? HACKATHON.agenda.map((d, i) => ({ label: d.label, items: configAgenda().filter((a) => a.day === i + 1) })) : []);
 
 	function go(k: Tab) {
@@ -157,7 +170,7 @@
 	</div>
 
 	{#if tabs.length > 1}
-		<div class="tabsbar" role="group" aria-label="Event sections">
+		<div class="tabsbar" role="group" aria-label="Event sections" bind:this={tabbar}>
 			{#each tabs as t}
 				<button type="button" aria-pressed={tab === t.k} onclick={() => go(t.k)}>{t.label}</button>
 			{/each}

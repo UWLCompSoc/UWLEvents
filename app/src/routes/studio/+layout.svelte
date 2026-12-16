@@ -2,7 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { auth, canCreateEvents, displayName, hasStudio, isAdmin, myHostIds, roleSummary, signOut } from '$lib/auth.svelte';
+	import { auth, canCreateEvents, displayName, hasStudio, isAdmin, isJudgeOnly, isOrganiser, myHostIds, roleSummary, signOut } from '$lib/auth.svelte';
+	import * as api from '$lib/api';
+	import { HACKATHON } from '$lib/hackathon';
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
@@ -17,30 +19,41 @@
 	});
 	$effect(() => { void page.url.pathname; navOpen = false; });
 
-	const links = $derived([
-		{ href: '/studio', label: 'Overview', show: true, exact: true },
-		{ href: '/studio/judging', label: 'My judging', show: auth.roles.some((r) => r.role === 'judge'), exact: false },
-		{ href: '/studio/events', label: 'Events', show: true, exact: false },
-		{ href: '/studio/review', label: 'Approvals', show: isAdmin(), exact: true },
-		// Event ideas and Partner enquiries belong to the multi-event platform: admins see them only with the flag on.
-		{ href: '/studio/proposals', label: 'Event ideas', show: multiEvent && (isAdmin() || myHostIds().length > 0), exact: true },
-		{ href: '/studio/team', label: 'Team and roles', show: isAdmin(), exact: true },
-		{ href: '/studio/enquiries', label: 'Partner enquiries', show: multiEvent && isAdmin(), exact: true }
-	].filter((l) => l.show));
+	// Single-event mode: Overview is the hackathon's own page in Studio, so the sidebar points straight at it.
+	let hackId = $state<string | null>(null);
+	$effect(() => {
+		if (multiEvent || !auth.user) return;
+		api.eventBySlug(HACKATHON.slug).then((ev) => (hackId = ev?.id ?? null)).catch(() => {});
+	});
+	const hackPage = $derived(hackId ? `/studio/events/${hackId}` : null);
 
-	const here = (href: string, exact: boolean) => {
-		const p = page.url.pathname;
-		if (exact) return p === href;
-		return p.startsWith(href);
-	};
+	// Judges with no other role only ever see Studio → Judging.
+	$effect(() => {
+		if (auth.ready && auth.user && isJudgeOnly() && !page.url.pathname.startsWith('/studio/judging')) goto('/studio/judging', { replaceState: true });
+	});
+
+	type Link = { href: string; label: string; show: boolean; active: (p: string) => boolean };
+	const links = $derived(([
+		{ href: hackPage ?? '/studio', label: 'Overview', show: !isJudgeOnly(), active: (p) => p === '/studio' || (!!hackPage && p === hackPage) },
+		{ href: '/studio/judging', label: isJudgeOnly() ? 'Judging' : 'My judging', show: auth.roles.some((r) => r.role === 'judge'), active: (p) => p.startsWith('/studio/judging') },
+		{ href: '/studio/events', label: 'Events', show: !isJudgeOnly() && (multiEvent || isOrganiser()), active: (p) => p.startsWith('/studio/events') && !(hackPage && p === hackPage) },
+		{ href: '/studio/review', label: 'Approvals', show: isAdmin(), active: (p) => p === '/studio/review' },
+		// Event ideas and Partner enquiries belong to the multi-event platform: admins see them only with the flag on.
+		{ href: '/studio/proposals', label: 'Event ideas', show: multiEvent && (isAdmin() || myHostIds().length > 0), active: (p) => p === '/studio/proposals' },
+		{ href: '/studio/team', label: 'Team and roles', show: isAdmin() || isOrganiser(), active: (p) => p === '/studio/team' },
+		{ href: '/studio/enquiries', label: 'Partner enquiries', show: multiEvent && isAdmin(), active: (p) => p === '/studio/enquiries' }
+	] as Link[]).filter((l) => l.show));
+
+	const here = (l: Link) => l.active(page.url.pathname);
 
 	// Name of the current page for the phone top bar, where the sidebar is hidden.
 	const pageName = $derived.by(() => {
 		const p = page.url.pathname;
+		if (hackPage && p === hackPage) return 'Overview';
 		if (p === '/studio/events/new') return 'Create an event';
 		if (/^\/studio\/events\/[^/]+$/.test(p) && p !== '/studio/events/new') return 'Manage event';
 		if (/^\/studio\/judging\/[^/]+$/.test(p)) return 'Judging';
-		return links.find((l) => here(l.href, l.exact))?.label ?? 'Studio';
+		return links.find((l) => here(l))?.label ?? 'Studio';
 	});
 </script>
 
@@ -61,7 +74,7 @@
 			<a href="/studio" class="brand"><Logo mark height={32} /><span><b>Studio</b><small>{platformName}</small></span></a>
 			<nav aria-label="Studio">
 				{#each links as l}
-					<a href={l.href} aria-current={here(l.href, l.exact) ? 'page' : undefined}>{l.label}</a>
+					<a href={l.href} aria-current={here(l) ? 'page' : undefined}>{l.label}</a>
 				{/each}
 			</nav>
 			<div class="foot">
