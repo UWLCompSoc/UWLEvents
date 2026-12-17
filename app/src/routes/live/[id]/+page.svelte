@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import * as api from '$lib/api';
+	import { awardText } from '$lib/awards';
 	import { errText } from '$lib/supabase';
 	import { fDate, fTime } from '$lib/format';
 	import type { LeaderboardRow, LivePoll, LiveQuestion, PublicLiveAnnouncement, UwlEvent } from '$lib/types';
@@ -16,6 +17,7 @@
 	let poll = $state<LivePoll | null>(null);
 	let announcements = $state<PublicLiveAnnouncement[]>([]);
 	// Published results only: an organiser's draft ranking never goes on the big screen.
+	// Positions, tracks and awards only: scores stay in Studio.
 	let leaders = $state<LeaderboardRow[]>([]);
 	let loading = $state(true);
 	let error = $state('');
@@ -100,8 +102,7 @@
 							<li class:fin={r.rank! <= 3}>
 								<span class="brk">{r.rank}</span>
 								<Avatar name={r.team_name} size="lg" square src={photoUrl('team-logos', r.logo_path)} />
-								<div><b>{r.team_name}</b><small>{r.title}</small>{#if r.rank! <= 3}<span class="fin-tag">Finalist, pitching on stage</span>{/if}</div>
-								<span class="bsc">{r.score?.toFixed(2)}<small> / {event.score_max ?? 10}</small></span>
+								<div><b>{r.team_name}</b><small>{[r.title, r.track_name].filter(Boolean).join(' · ')}</small>{#each r.awards as a (`${a.track}-${a.placement}`)}<span class="fin-tag">{awardText(a)}</span>{/each}</div>
 							</li>
 						{/each}
 					</ol>
@@ -189,16 +190,14 @@
 	.panel-note { margin-top: 16px; font-size: 13px; }
 	.board { margin-top: 30px; }
 	.board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-	.board-list li { display: grid; grid-template-columns: 48px 64px 1fr auto; gap: 18px; align-items: center; padding: 12px 0; border-top: 1px solid #ffffff17; }
+	.board-list li { display: grid; grid-template-columns: 48px 64px 1fr; gap: 18px; align-items: center; padding: 12px 0; border-top: 1px solid #ffffff17; }
 	.board-list li > div { display: grid; gap: 2px; }
 	.board-list b { font-size: clamp(20px, 2.2vw, 28px); }
 	.board-list small { color: #a9bdd0; }
 	.brk { font-size: clamp(28px, 3vw, 40px); font-weight: 600; font-stretch: 88%; color: #9fb1c3; font-variant-numeric: tabular-nums; }
 	.fin .brk { color: #f3b6c6; }
 	.fin-tag { justify-self: start; margin-top: 4px; font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #652e43; color: #ffe3ea; }
-	.bsc { font-size: clamp(24px, 2.6vw, 34px); font-weight: 600; font-variant-numeric: tabular-nums; }
-	.bsc small { font-size: 15px; font-weight: 400; color: #9fb1c3; }
-	@media (max-width: 560px) { .board-list li { grid-template-columns: 32px 1fr auto; } .board-list li :global(.av) { display: none; } }
+	@media (max-width: 560px) { .board-list li { grid-template-columns: 32px 1fr; } .board-list li :global(.av) { display: none; } }
 	.updates-panel li { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-top: 1px solid #ffffff17; }
 	.updates-panel li p { margin: 0; }
 	.updates-panel small { margin: 0; }

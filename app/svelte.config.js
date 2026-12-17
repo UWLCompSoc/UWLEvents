@@ -14,7 +14,9 @@ const workers = [originOf(env.PUBLIC_ICS_FEED_URL), originOf(env.PUBLIC_BADGE_WO
 const images = [supabase, originOf(env.PUBLIC_BRAND_LOGO_URL)].filter(Boolean);
 // Without a Supabase URL at build time a strict connect-src would block every request, so fall back to any https/wss origin.
 if (!supabase && process.env.NODE_ENV !== 'development') console.warn('[csp] PUBLIC_SUPABASE_URL is not set: connect-src falls back to https: and wss:');
-const connect = supabase ? [supabase, sockets, ...workers] : ['https:', 'wss:'];
+// The project form checks a repository is public with GitHub's and GitLab's free, keyless APIs.
+const repoChecks = ['https://api.github.com', 'https://gitlab.com'];
+const connect = supabase ? [supabase, sockets, ...workers, ...repoChecks] : ['https:', 'wss:'];
 
 /** @type {import('@sveltejs/kit').Config} */
 export default {
@@ -34,7 +36,8 @@ export default {
 				'media-src': ['self', 'blob:'],
 				'worker-src': ['self', 'blob:'],
 				'manifest-src': ['self'],
-				'frame-src': ['none'],
+				// Judges watch YouTube demo videos inline, from the privacy-enhanced domain.
+				'frame-src': ['https://www.youtube-nocookie.com'],
 				'object-src': ['none'],
 				'base-uri': ['self'],
 				'form-action': ['self']

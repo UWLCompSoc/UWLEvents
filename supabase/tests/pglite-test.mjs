@@ -35,6 +35,10 @@ for (const f of fs.readdirSync(dir).filter((f) => /^\d\d_.*\.sql$/.test(f)).sort
 }
 globalThis.db = db;
 const q = async (sql, params) => (await db.query(sql, params)).rows;
+// A submitted project needs these (44): a 100-character description, a public repo, a demo video and a live link.
+const DESC = 'Students struggle to find teammates. Our app matches people by skills and keeps profiles private by default.';
+const SUB_FIELDS = `description, repository_url, demo_url, live_url`;
+const SUB_VALUES = `'${DESC}', 'https://github.com/uwl/project', 'https://youtu.be/dQw4w9WgXcQ', 'https://project.example'`;
 const as = async (uid, fn) => {
   await db.exec(`set test.uid = '${uid ?? ''}'; set role ${uid ? 'authenticated' : 'anon'};`);
   try { return await fn(); } finally { await db.exec(`reset role; set test.uid = '';`); }
@@ -304,11 +308,19 @@ const submissionTeam = await q(`select tm.team_id, tm.user_id from public.team_m
 if (!submissionTeam.length) throw new Error('Auto-match fixture should have placed the submitter on a team.');
 const otherTeamUser = (await q(`select user_id from public.team_members where event_id=$1 and team_id<>$2 limit 1`, [matchEventId, submissionTeam[0].team_id]))[0].user_id;
 await as(matchUsers[4], () => tryq('waitlisted attendee cannot save a project (should fail)', q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8)`, [matchEventId, 'Demo App', 'A short pitch', '', '', '', [], false])));
-const projectArgs = [matchEventId, 'Campus Connect', 'Find your next project teammate.', 'A simple student networking app built during the hackathon.', 'https://github.com/uwl/campus-connect', 'https://campus-connect.example', ['Svelte', 'Supabase']];
+const projectArgs = [matchEventId, 'Campus Connect', 'Find your next project teammate.', DESC, 'https://github.com/uwl/campus-connect', 'https://youtu.be/dQw4w9WgXcQ', ['Svelte', 'Supabase']];
 await as(matchUsers[0], () => q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8)`, [...projectArgs, false]));
+// Submitting checks every required field and names what's missing; drafts don't.
+await as(matchUsers[0], () => q(`select public.save_team_submission($1,'Half done','A pitch','','','','{}'::text[],false)`, [matchEventId]));
+const missingMsg = await as(matchUsers[0], () => q(`select public.save_team_submission($1,'Half done','A pitch','short','https://example.com/x','','{}'::text[],true)`, [matchEventId]).then(() => '', (e) => e.message));
+if (!/a description of at least 100 characters, a public GitHub or GitLab repository link, a demo video link and a live link/.test(missingMsg)) throw new Error(`Submitting an incomplete project should list what's missing: ${missingMsg}`);
+const longPitch = await as(matchUsers[0], () => q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],true,null,'https://campus-connect.example')`, [matchEventId, 'Campus Connect', 'x'.repeat(121), DESC, 'https://github.com/uwl/campus-connect', 'https://youtu.be/dQw4w9WgXcQ', []]).then(() => '', (e) => e.message));
+if (!/120 characters/.test(longPitch)) throw new Error(`A pitch over 120 characters should be refused: ${longPitch}`);
+await q(`update public.team_submissions set status = 'draft' where team_id = $1`, [submissionTeam[0].team_id]);
 const savedProject = await as(matchUsers[0], () => q(`select public.my_team_submission($1) as project`, [matchEventId]));
 if (savedProject[0].project.status !== 'draft') throw new Error('Saving without submit should leave a draft.');
-await as(matchUsers[0], () => q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8)`, [...projectArgs, true]));
+await as(matchUsers[0], () => q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8,null,'https://campus-connect.example',true)`, [...projectArgs, true]));
+if (!(await q(`select repo_unreachable from public.team_submissions where team_id = $1`, [submissionTeam[0].team_id]))[0].repo_unreachable) throw new Error('The repo warning should be stored with the submission.');
 const otherTeamProject = await as(otherTeamUser, () => q(`select public.my_team_submission($1) as project`, [matchEventId]));
 if (otherTeamProject[0].project !== null) throw new Error('A different team must not receive another team’s private project draft.');
 await as(null, () => tryq('anonymous cannot read a team project draft (should fail)', q(`select public.my_team_submission($1)`, [matchEventId])));
@@ -321,8 +333,8 @@ await as(matchUsers[0], () => tryq('project links must use HTTPS (should fail)',
 console.log('  ok   project drafts, approved-member access, organiser review and public submitted-project showcase');
 
 // judging: only invited judges can score, all rubric criteria are required, conflicts recuse a judge, results stay organiser-only.
-const secondProjectArgs = [matchEventId, 'Study Buddy', 'Turn study sessions into shared progress.', 'A collaborative study planner.', '', '', ['TypeScript']];
-await as(otherTeamUser, () => q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8)`, [...secondProjectArgs, true]));
+const secondProjectArgs = [matchEventId, 'Study Buddy', 'Turn study sessions into shared progress.', DESC, 'https://gitlab.com/uwl/study-buddy', 'https://www.loom.com/share/abc', ['TypeScript']];
+await as(otherTeamUser, () => q(`select public.save_team_submission($1,$2,$3,$4,$5,$6,$7::text[],$8,null,'https://study.example')`, [...secondProjectArgs, true]));
 const submissionRows = await as(org, () => q(`select * from public.event_submissions($1) order by title`, [matchEventId]));
 const projectA = submissionRows.find((p) => p.title === 'Campus Connect');
 const projectB = submissionRows.find((p) => p.title === 'Study Buddy');
@@ -354,7 +366,9 @@ await as(judgeTwo, () => q(`select public.submit_judge_score($1,$2::jsonb,$3)`, 
 await as(judgeTwo, () => q(`select public.submit_judge_score($1,$2::jsonb,$3)`, [projectB.submission_id, scorePayload(10, 10), '']));
 await as(judgeTwo, () => q(`select public.declare_judge_conflict($1,'I advised this team before the event.')`, [projectA.submission_id]));
 const recusedQueue = await as(judgeTwo, () => q(`select * from public.judge_event_submissions($1)`, [matchEventId]));
-if (recusedQueue.length !== 1 || recusedQueue[0].submission_id !== projectB.submission_id) throw new Error('Conflict declaration must recuse the judge from that team.');
+if (recusedQueue.length !== 2 || !recusedQueue.find((r) => r.submission_id === projectA.submission_id).conflict
+  || recusedQueue.find((r) => r.submission_id === projectA.submission_id).scores !== null
+  || recusedQueue.find((r) => r.submission_id === projectB.submission_id).conflict) throw new Error('Conflict declaration must recuse the judge from that team and show it as a conflict.');
 const judgingResults = await as(org, () => q(`select * from public.judging_results($1)`, [matchEventId]));
 const rankedA = judgingResults.find((r) => r.submission_id === projectA.submission_id);
 const rankedB = judgingResults.find((r) => r.submission_id === projectB.submission_id);
@@ -477,7 +491,7 @@ await as(stu, () => tryq('students cannot run the purge (should fail)', q(`selec
   // Teams, submission before the deadline, published podium result.
   const bTeam = await as(bStu, () => q(`select public.create_team($1, 'Badge Builders', 'An idea', array['Design']) as id`, [hackB.id]));
   if (!(await keysOf(bStu)).includes('team-player')) throw new Error('Creating a team should earn Team Player.');
-  await q(`insert into public.team_submissions (event_id, team_id, title, tagline, status, submitted_at) values ($1, $2, 'Badge app', 'It awards badges', 'submitted', now())`, [hackB.id, bTeam[0].id]);
+  await q(`insert into public.team_submissions (event_id, team_id, title, tagline, ${SUB_FIELDS}, status, submitted_at) values ($1, $2, 'Badge app', 'It awards badges', ${SUB_VALUES}, 'submitted', now())`, [hackB.id, bTeam[0].id]);
   if (!(await keysOf(bStu)).includes('shipped-it')) throw new Error('Submitting before the deadline should earn Shipped It.');
   await as(bOrg, () => q(`select public.set_team_result($1, $2, null, 'winner', 2)`, [hackB.id, bTeam[0].id]));
   if ((await keysOf(bStu)).includes('podium')) throw new Error('Podium must wait until results are published.');
@@ -553,6 +567,7 @@ const hk = {};
   await q(`update public.events set slug = 'hackuwl-b4335' where id = $1`, [hk.ev.id]);
   // Re-running 43 now that the event exists adds the criteria, scale and tracks; running it twice changes nothing.
   for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(`${dir}/43_hackuwl_event_setup.sql`, 'utf8'));
+  for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(`${dir}/44_leaderboard_phases_and_submissions.sql`, 'utf8'));
   const crit = await q(`select name, weight::float as w from public.judging_criteria where event_id = $1 and track_id is null order by position`, [hk.ev.id]);
   must(crit.length === 6 && crit.reduce((s, c) => s + c.w, 0) === 100 && crit[2].name === 'Secure by design' && crit[2].w === 25, `HackUWL criteria wrong: ${JSON.stringify(crit)}`);
   const [{ score_max }] = await q(`select score_max from public.events where id = $1`, [hk.ev.id]);
@@ -569,7 +584,8 @@ const hk = {};
   }
   for (let i = 0; i < 5; i++) {
     const [t] = await as(hk.students[i], () => q(`select public.create_team($1, $2, 'Idea', '{}') as id`, [hk.ev.id, `Team ${i + 1}`]));
-    const [s] = await q(`insert into public.team_submissions (event_id, team_id, title, tagline, status, submitted_at) values ($1, $2, $3, 'A useful thing', 'submitted', now()) returning id`, [hk.ev.id, t.id, `Project ${i + 1}`]);
+    const [s] = await q(`insert into public.team_submissions (event_id, team_id, title, tagline, ${SUB_FIELDS}, track_id, status, submitted_at) values ($1, $2, $3, 'A useful thing', ${SUB_VALUES},
+      (select id from public.event_tracks where event_id = $1 and kind = 'main' order by position limit 1), 'submitted', now()) returning id`, [hk.ev.id, t.id, `Project ${i + 1}`]);
     hk.teams.push(t.id); hk.subs.push(s.id);
   }
   hk.judge = await mk('hk.judge@example.com', 'Jo Judge');
@@ -666,15 +682,43 @@ const hk = {};
   must(Number(t2.score) === Number(t3.score), `tie set up: ${t2.score} vs ${t3.score}`);
   must(t3.rank < t2.rank && Number(t3.secure_score) > Number(t2.secure_score), 'ties go to the higher Secure by design score');
 
-  // Publish: everyone sees the ranking; only your own team's breakdown.
+  // Live board (44): progress only, public once the event has started, never scores.
+  const live = (uid) => as(uid, () => q(`select * from public.event_live_leaderboard($1)`, [hk.ev.id]));
+  const [was] = await q(`select starts_at, ends_at, submission_deadline from public.events where id = $1`, [hk.ev.id]);
+  await q(`update public.events set starts_at = now() + interval '1 day', ends_at = now() + interval '2 days', submission_deadline = null where id = $1`, [hk.ev.id]);
+  must((await live(null)).length === 0, 'the live board is empty before the event starts');
+  await q(`update public.events set starts_at = now() - interval '1 hour' where id = $1`, [hk.ev.id]);
+  const [cp] = await q(`insert into public.event_checkpoints (event_id, title, due_at) values ($1, 'Checkpoint 1', now() + interval '1 hour') returning id`, [hk.ev.id]);
+  await q(`insert into public.checkpoint_submissions (checkpoint_id, event_id, team_id, data) values ($1, $2, $3, '{}')`, [cp.id, hk.ev.id, hk.teams[3]]);
+  const [qu] = await q(`insert into public.event_quests (event_id, title) values ($1, 'Ship a dark mode') returning id`, [hk.ev.id]);
+  await q(`insert into public.quest_claims (event_id, quest_id, team_id, claimed_by, status) values ($1, $2, $3, $4, 'approved')`, [hk.ev.id, qu.id, hk.teams[4], hk.students[4]]);
+  const lv = await live(null);
+  must(lv.length === 5 && lv[0].team_name === 'Team 4' && lv[0].rank === 1 && lv[0].checkpoints[0] === 'Checkpoint 1', `checkpoints rank first: ${JSON.stringify(lv.map((r) => [r.rank, r.team_name]))}`);
+  must(lv[1].team_name === 'Team 5' && lv[1].quests === 1 && lv[1].project_submitted, 'then a submitted project with quests');
+  must(lv[1].track_name === 'Build for West London', `each team shows its track: ${lv[1].track_name}`);
+  must(lv.slice(2).every((r) => r.rank === 3), 'equal progress shares a rank');
+  must(!/score|breakdown|judge/i.test(JSON.stringify(Object.keys(lv[0]))) && !JSON.stringify(lv).includes('Nice work'), 'no scores in the live board');
+  await q(`update public.events set starts_at = $2, ends_at = $3, submission_deadline = $4 where id = $1`, [hk.ev.id, was.starts_at, was.ends_at, was.submission_deadline]);
+  // Hardware & IoT: the live link is optional (43 adds the track, 44 marks it).
+  const noLive = (track) => q(`update public.team_submissions set live_url = '', track_id = (select id from public.event_tracks where event_id = $1 and name = $2) where id = $3`, [hk.ev.id, track, hk.subs[4]]).then(() => '', (e) => e.message);
+  must(/a live link/.test(await noLive('Games & digital play')), 'a live link is required outside hardware');
+  must((await noLive('Hardware & IoT')) === '', 'hardware projects can skip the live link');
+
+  // Publish: everyone sees position, team, track and awards. Scores and breakdowns only for organisers and lecturers.
+  await as(hk.org, () => q(`select public.set_team_result($1, $2, null, 'winner', 1)`, [hk.ev.id, hk.teams[0]]));
   await as(hk.org, () => q(`select public.publish_results($1, true)`, [hk.ev.id]));
   const pub = await lb(hk.students[1]);
   must(pub.length === 5 && pub.every((r) => !r.draft), 'published ranking visible to attendees');
-  must(pub.filter((r) => r.breakdown).length === 1 && pub.find((r) => r.is_mine).team_name === 'Team 2', 'only your own team has a breakdown');
+  must(pub.every((r) => r.score === null && r.secure_score === null && r.breakdown === null && r.judge_count === null), 'no scores for attendees, even their own team');
+  must(pub.find((r) => r.is_mine).team_name === 'Team 2', 'your own team is marked');
+  must(pub[0].awards.length === 1 && pub[0].awards[0].track === 'Overall' && pub[0].awards[0].placement === 1, `awards listed: ${JSON.stringify(pub[0].awards)}`);
+  must(pub[0].track_name === 'Build for West London', 'final rows show the track');
   const anonRows = await lb(null);
-  must(anonRows.length === 5 && anonRows.every((r) => r.breakdown === null && !r.is_mine), 'the public sees the ranking, no breakdowns');
+  must(anonRows.length === 5 && anonRows.every((r) => r.score === null && r.breakdown === null && !r.is_mine), 'the public sees the ranking, no scores');
+  must(anonRows.map((r) => r.rank).join() === '1,2,3,4,', `positions stay: ${anonRows.map((r) => r.rank)}`);
+  must(Number((await lb(hk.org))[0].score) === 5, 'organisers still get scores');
   must(!JSON.stringify(pub).includes(hk.judge) && !JSON.stringify(pub).includes('Nice work'), 'no judge ids or comments in the leaderboard');
-  console.log('  ok   leaderboard: weighted score, Secure by design tie-break, hidden until published, own breakdown only');
+  console.log('  ok   leaderboard: weighted score, Secure by design tie-break, progress-only live board, no public scores, awards');
 }
 
 // ---------- Lecturers, judges and invitation links (41, 42) ----------

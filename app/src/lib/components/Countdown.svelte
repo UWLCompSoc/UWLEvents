@@ -4,7 +4,8 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import FlipDigit from './FlipDigit.svelte';
 
-	let { eventId = '' }: { eventId?: string } = $props();
+	// to and label: count down to another moment (the leaderboard counts to hacking starting).
+	let { eventId = '', to = hackTimes.checkIn, label = `Until ${HACKATHON.name} begins` }: { eventId?: string; to?: number; label?: string } = $props();
 
 	const reduce = new MediaQuery('(prefers-reduced-motion: reduce)');
 	// The app renders on the client only, so there is no server markup to mismatch; `now` starts as the real time.
@@ -20,13 +21,13 @@
 		return () => clearTimeout(timer);
 	});
 
-	const phase = $derived(hackPhase(now));
-	const left = $derived(remaining(hackTimes.checkIn, now));
+	const phase = $derived(now < to ? 'before' : hackPhase(now));
+	const left = $derived(remaining(to, now));
 	// The screen-reader text only changes once a minute, so it isn't read out every second.
 	const minute = $derived(Math.floor(now / 60_000));
 	const spoken = $derived.by(() => {
 		void minute;
-		return remainingText(remaining(hackTimes.checkIn, minute * 60_000));
+		return remainingText(remaining(to, minute * 60_000));
 	});
 	const pad = (n: number) => String(n).padStart(2, '0');
 	const tiles = $derived([
@@ -39,7 +40,7 @@
 
 {#if phase === 'before'}
 	<div class="cd" role="timer" aria-labelledby="cd-h">
-		<p class="cd-h" id="cd-h">Until {HACKATHON.name} begins</p>
+		<p class="cd-h" id="cd-h">{label}</p>
 		<div class="tiles" aria-hidden="true">
 			{#each tiles as t (t.label.replace(/s$/, ''))}
 				<div class="tile">

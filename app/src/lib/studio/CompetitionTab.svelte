@@ -48,7 +48,7 @@
 	}
 
 	type Level = 'off' | 'optional' | 'required';
-	type TrDraft = { id?: string; kind: 'main' | 'partner'; name: string; brief: string; prize: string; partner_id: string };
+	type TrDraft = { id?: string; kind: 'main' | 'partner'; name: string; brief: string; prize: string; partner_id: string; live_url_optional?: boolean };
 	type CpDraft = { id?: string; title: string; description: string; due: string; allow_late: boolean; req: Record<RequirementKey, Level> };
 	type CrDraft = { id?: string; name: string; description: string; weight: number; track: string };
 
@@ -74,7 +74,7 @@
 			const [c, k, t, p] = await Promise.all([api.checkpoints(e.id), api.criteria(e.id), api.tracks(e.id), api.eventPartners(e.id)]);
 			cps = c.map((x: Checkpoint) => ({ id: x.id, title: x.title, description: x.description, due: isoToLondonInput(x.due_at), allow_late: !!x.allow_late, req: toReq(x.requirements) }));
 			crs = k.map((x: Criterion) => ({ id: x.id, name: x.name, description: x.description, weight: Number(x.weight), track: x.track_id ?? '' }));
-			trs = t.map((x: Track) => ({ id: x.id, kind: x.kind, name: x.name, brief: x.brief, prize: x.prize, partner_id: x.partner_id ?? '' }));
+			trs = t.map((x: Track) => ({ id: x.id, kind: x.kind, name: x.name, brief: x.brief, prize: x.prize, partner_id: x.partner_id ?? '', live_url_optional: !!x.live_url_optional }));
 			partners = p;
 		} catch (x) {
 			toast(errText(x), true);
@@ -90,7 +90,7 @@
 	async function saveTrack(t: TrDraft, n: number) {
 		if (t.name.trim().length < 2) { toast('Give the track a name', true); return; }
 		try {
-			await api.saveTrack({ id: t.id, event_id: e.id, kind: t.kind, name: t.name.trim(), brief: t.brief.trim(), prize: t.prize.trim(), partner_id: t.partner_id || null, position: n });
+			await api.saveTrack({ id: t.id, event_id: e.id, kind: t.kind, name: t.name.trim(), brief: t.brief.trim(), prize: t.prize.trim(), partner_id: t.partner_id || null, live_url_optional: t.kind === 'main' && !!t.live_url_optional, position: n });
 			await load();
 			toast('Track saved');
 		} catch (x) { toast(errText(x), true); }
@@ -222,6 +222,7 @@
 						</select>
 					</div>
 					<textarea aria-label="Track {n + 1} brief" rows="2" placeholder="The brief: what teams should build for this track" maxlength="2000" bind:value={t.brief}></textarea>
+					{#if t.kind === 'main'}<label class="check small"><input type="checkbox" bind:checked={t.live_url_optional} /> Live link optional (for example hardware: teams show it working in their video)</label>{/if}
 				</div>
 				<div class="acts">
 					<button class="btn xs pri" type="button" aria-label="{t.id ? 'Save' : 'Add'} track {n + 1}" onclick={() => saveTrack(t, n)}>{t.id ? 'Save' : 'Add'}</button>

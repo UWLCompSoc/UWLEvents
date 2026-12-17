@@ -215,6 +215,8 @@ export interface Track {
 	prize: string;
 	position: number;
 	partner_id: string | null;
+	/** Main tracks only: teams may submit without a live link (e.g. hardware). */
+	live_url_optional?: boolean;
 }
 export interface TeamState {
 	team_id: string;
@@ -366,6 +368,11 @@ export interface TeamSubmission {
 	description: string;
 	repository_url: string;
 	demo_url: string;
+	/** The running project. Required except for tracks with live_url_optional (44). */
+	live_url: string;
+	track_id: string | null;
+	/** The repo check couldn't open the repository when the team submitted. */
+	repo_unreachable: boolean;
 	technologies: string[];
 	status: 'draft' | 'submitted';
 	submitted_at: string | null;
@@ -375,6 +382,8 @@ export interface ManagedSubmission extends Omit<TeamSubmission, 'id' | 'event_id
 	submission_id: string;
 	event_id: string;
 	team_name: string;
+	logo_path?: string | null;
+	members?: string[];
 }
 export interface PublicSubmission {
 	submission_id: string;
@@ -406,12 +415,20 @@ export interface JudgeSubmission {
 	submission_id: string;
 	team_id: string;
 	team_name: string;
+	logo_path: string | null;
+	members: string[];
+	/** The team's main track. */
+	track_id: string | null;
 	title: string;
 	tagline: string;
 	description: string;
 	repository_url: string;
 	demo_url: string;
+	live_url: string;
+	repo_unreachable: boolean;
 	technologies: string[];
+	/** This judge declared a conflict: no scores, can't score. */
+	conflict: boolean;
 	scores: Record<string, number> | null;
 	comment: string | null;
 	judged_at: string | null;
@@ -517,12 +534,30 @@ export interface LeaderboardRow {
 	submission_id: string;
 	title: string;
 	tagline: string;
+	track_name: string | null;
+	/** Wins: 'Overall' or a track's name, with the placement if one was set. */
+	awards: { track: string; placement: number | null }[];
+	/** Scores, judge counts and breakdowns: organisers and lecturers only (44). Null for everyone else. */
 	score: number | null;
 	secure_score: number | null;
-	judge_count: number;
+	judge_count: number | null;
 	is_mine: boolean;
 	draft: boolean;
 	breakdown: { criterion: string; weight: number; average: number }[] | null;
+}
+
+/** One row of the live, progress-only leaderboard (44_leaderboard_phases_and_submissions.sql). Never has scores. */
+export interface LiveLeaderboardRow {
+	rank: number;
+	team_id: string;
+	team_name: string;
+	logo_path: string | null;
+	track_name: string | null;
+	/** Titles of the checkpoints the team has submitted, in order. */
+	checkpoints: string[];
+	project_submitted: boolean;
+	quests: number;
+	is_mine: boolean;
 }
 
 /** Judging progress per judge, without email addresses (42_studio_roles.sql). */

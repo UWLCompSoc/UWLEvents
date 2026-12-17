@@ -2,7 +2,7 @@ import { badgeWorkerBase, supabase } from './supabase';
 import type {
 	Achievement, AchievementAward, AwardCandidate,
 	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
-	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview, LeaderboardRow, JudgeProgress, StudioPerson,
+	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview, LeaderboardRow, LiveLeaderboardRow, JudgeProgress, StudioPerson,
 	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
 	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
 	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
@@ -158,10 +158,14 @@ export async function publicEventRecap(slug: string): Promise<EventRecap | null>
 	const rows = must(await supabase.rpc('public_event_recap', { p_slug: slug })) as EventRecap[];
 	return rows[0] ?? null;
 }
-/** The hackathon ranking: empty until results are published, except for organisers (a draft). */
+/** The hackathon ranking: empty until results are published, except for organisers (a draft). Scores only for organisers and lecturers. */
 export async function eventLeaderboard(eventId: string): Promise<LeaderboardRow[]> {
 	const rows = must(await supabase.rpc('event_leaderboard', { p_event: eventId })) as LeaderboardRow[];
-	return rows.map((r) => ({ ...r, score: r.score === null ? null : Number(r.score), secure_score: r.secure_score === null ? null : Number(r.secure_score) }));
+	return rows.map((r) => ({ ...r, awards: r.awards ?? [], score: r.score === null ? null : Number(r.score), secure_score: r.secure_score === null ? null : Number(r.secure_score) }));
+}
+/** The live, progress-only ranking during the hack: checkpoints, project submitted, quests. Never scores. */
+export async function eventLiveLeaderboard(eventId: string): Promise<LiveLeaderboardRow[]> {
+	return must(await supabase.rpc('event_live_leaderboard', { p_event: eventId })) as LiveLeaderboardRow[];
 }
 
 export async function seasonLeaderboard(start: string, end: string): Promise<SeasonLeader[]> {
@@ -410,7 +414,8 @@ export async function saveTeamSubmission(eventId: string, submission: Omit<TeamS
 	return must(await supabase.rpc('save_team_submission', {
 		p_event: eventId, p_title: submission.title, p_tagline: submission.tagline,
 		p_description: submission.description, p_repository_url: submission.repository_url,
-		p_demo_url: submission.demo_url, p_technologies: submission.technologies, p_submit: submit
+		p_demo_url: submission.demo_url, p_technologies: submission.technologies, p_submit: submit,
+		p_track: submission.track_id, p_live_url: submission.live_url, p_repo_unreachable: submission.repo_unreachable
 	})) as string;
 }
 export async function eventSubmissions(eventId: string): Promise<ManagedSubmission[]> {
