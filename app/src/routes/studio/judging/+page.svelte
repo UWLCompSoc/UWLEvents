@@ -4,13 +4,21 @@
 	import { errText } from '$lib/supabase';
 	import { fWhen } from '$lib/format';
 	import type { JudgeEvent } from '$lib/types';
+	import { isOrganiser } from '$lib/auth.svelte';
+	import { preview } from '$lib/preview.svelte';
+	import { isCompetition } from '$lib/eventTypes';
 
 	let events = $state<JudgeEvent[]>([]);
 	let loading = $state(true);
 	let error = $state('');
 
+	// "View as Judge": the competitions this organiser manages, as a judge with every team would see them.
 	onMount(async () => {
-		try { events = await api.myJudgingEvents(); }
+		try {
+			events = isOrganiser() && preview.role === 'judge'
+				? (await api.managedEvents()).filter((e) => e.can_manage && isCompetition(e.type)).map((e) => ({ event_id: e.id, title: e.title, starts_at: e.starts_at, ends_at: e.ends_at, submissions: 0, scored: 0 }))
+				: await api.myJudgingEvents();
+		}
 		catch (x) { error = errText(x); }
 		finally { loading = false; }
 	});

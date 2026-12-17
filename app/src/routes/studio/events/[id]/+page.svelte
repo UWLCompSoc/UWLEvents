@@ -26,7 +26,9 @@
 	import QuestionsTab from '$lib/studio/QuestionsTab.svelte';
 	import PartnersTab from '$lib/studio/PartnersTab.svelte';
 	import QuestsMentorsTab from '$lib/studio/QuestsMentorsTab.svelte';
-	import { auth } from '$lib/auth.svelte';
+	import { auth, isOrganiser } from '$lib/auth.svelte';
+	import { preview } from '$lib/preview.svelte';
+	import JudgeBriefing from '$lib/studio/JudgeBriefing.svelte';
 	import { configAgenda, isHackathon } from '$lib/hackathonEvent';
 	import { HACKATHON } from '$lib/hackathon';
 
@@ -67,9 +69,11 @@
 	const id = $derived(page.params.id!);
 	$effect(() => { load(id); });
 
-	const canManage = $derived(stats?.can_manage ?? false);
+	// "View as" preview: the tabs and read-only rules of the previewed role (lib/preview.svelte.ts).
+	const as = $derived(isOrganiser() ? preview.role : null);
+	const canManage = $derived(!as && (stats?.can_manage ?? false));
 	// Lecturers: a read-only view (enforced in the database too: 42_studio_roles.sql).
-	const lecturer = $derived(!canManage && !!e && auth.roles.some((r) => r.role === 'lecturer' && r.event_id === e!.id));
+	const lecturer = $derived(as === 'lecturer' || (!as && !canManage && !!e && auth.roles.some((r) => r.role === 'lecturer' && r.event_id === e!.id)));
 	const tabs = $derived.by(() => {
 		if (!e) return [] as { k: Tab; label: string }[];
 		if (lecturer) {
@@ -188,6 +192,7 @@
 			</div>
 			{#if lecturer}
 				<p class="notice">You have read-only access as a lecturer: teams, submissions, judging progress and results. Nothing here can be changed from your account.</p>
+				{#if isHackathon(e)}<div class="brief"><JudgeBriefing audience="lecturer" /></div>{/if}
 			{/if}
 			{#if !lecturer}
 			<div class="dash">
@@ -232,7 +237,7 @@
 		{:else if tab === 'registrations'}
 			<RegistrationsTab {e} onchange={refreshStats} />
 		{:else if tab === 'checkin'}
-			<CheckinTab {e} />
+			<CheckinTab {e} preview={as === 'checkin'} />
 		{:else if tab === 'announcements'}
 			<AnnouncementsTab {e} />
 		{:else if tab === 'live'}
@@ -274,6 +279,7 @@
 	.kpi small { font-size: 16px; color: var(--mute); letter-spacing: 0; }
 	.kpi .bar { margin-top: 10px; }
 	.sched { margin-top: 16px; }
+	.brief { margin-top: 16px; }
 	.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
 	.days .t { min-width: 96px; color: var(--mute); font-variant-numeric: tabular-nums; }
 </style>

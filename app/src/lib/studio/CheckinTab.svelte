@@ -8,7 +8,8 @@
 	import type { UwlEvent } from '$lib/types';
 	import Scanner from '$lib/components/Scanner.svelte';
 
-	let { e }: { e: UwlEvent } = $props();
+	// preview: Studio's "View as" check-in preview. Read-only: no scanning, checking in or syncing.
+	let { e, preview = false }: { e: UwlEvent; preview?: boolean } = $props();
 
 	type Result = { ok: boolean; title: string; detail: string; at: number; offline?: boolean };
 	type Queued = { token: string; at: string };
@@ -57,7 +58,7 @@
 
 	async function handle(token: string): Promise<boolean> {
 		token = token.trim();
-		if (!token) return false;
+		if (!token || preview) return false;
 		const at = new Date().toISOString();
 		if (!navigator.onLine) return queueIt(token, at);
 		try {
@@ -94,7 +95,7 @@
 	}
 
 	async function sync() {
-		if (syncing || !queue.length || !navigator.onLine) return;
+		if (preview || syncing || !queue.length || !navigator.onLine) return;
 		syncing = true;
 		let sent = 0;
 		while (queue.length) {
@@ -146,7 +147,7 @@
 				<h2 class="h3 grow">Scan tickets</h2>
 				<span class="tag {online ? 'ok' : 'warn'}">{online ? 'Online' : 'Offline'}</span>
 			</div>
-			<Scanner onscan={handle} />
+			{#if preview}<p class="notice">The camera scanner is off in preview. Volunteers scan tickets here, or type a code below.</p>{:else}<Scanner onscan={handle} />{/if}
 			<form class="row" onsubmit={submitCode}>
 				<label for="code" class="sr">Ticket code</label>
 				<input id="code" class="grow mono" placeholder="Type a ticket code, e.g. EVT-7K2M9QXA" autocomplete="off" autocapitalize="characters" bind:value={code} />
@@ -182,7 +183,7 @@
 						<li class="row">
 							<span class="grow"><b>{m.full_name}</b><small class="mono">{m.ticket_code}</small></span>
 							{#if m.checked_in_at}<span class="tag ok">In {fTime(m.checked_in_at)}</span>
-							{:else}<button class="btn xs pri" type="button" onclick={() => handle(m.ticket_code)}>Check in</button>{/if}
+							{:else}<button class="btn xs pri" type="button" data-write onclick={() => handle(m.ticket_code)}>Check in</button>{/if}
 						</li>
 					{/each}
 				</ul>

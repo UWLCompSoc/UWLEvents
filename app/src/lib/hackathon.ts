@@ -19,6 +19,8 @@ export interface AgendaItem {
 	title: string;
 	/** start: hacking begins. checkpoint: something is due. */
 	kind?: 'start' | 'checkpoint';
+	/** Judges are needed for this slot: listed on the judges' briefing in Studio. */
+	judges?: boolean;
 }
 export interface AgendaDay {
 	label: string;
@@ -77,7 +79,7 @@ export const HACKATHON = {
 				{ time: '11:30', title: 'Guest talk' },
 				{ time: '12:00', title: 'Hacking starts', kind: 'start' },
 				{ time: '13:00', title: 'Lunch' },
-				{ time: '15:00', end: '18:00', title: 'Mentors and judges visit every team' },
+				{ time: '15:00', end: '18:00', title: 'Mentors and judges visit every team', judges: true },
 				{ time: '18:00', title: 'Checkpoint 1, Day 1 ends', kind: 'checkpoint' }
 			]
 		},
@@ -88,8 +90,8 @@ export const HACKATHON = {
 				{ time: '09:00', title: 'Doors open, breakfast until 10:00' },
 				{ time: '10:00', title: 'Hacking continues' },
 				{ time: '13:00', title: 'Final submission, then lunch', kind: 'checkpoint' },
-				{ time: '14:00', end: '15:30', title: 'Judging at tables, with guest talks' },
-				{ time: '15:30', title: 'Finalist demos' },
+				{ time: '14:00', end: '15:30', title: 'Judging at tables, with guest talks', judges: true },
+				{ time: '15:30', end: '16:15', title: 'Finalist demos', judges: true },
 				{ time: '16:15', title: 'Networking' },
 				{ time: '16:30', title: 'Prizes and awards' },
 				{ time: '16:50', title: 'Photos and thank-yous' },
@@ -104,6 +106,8 @@ export const HACKATHON = {
 	 */
 	judging: {
 		scale: 5,
+		/** Equal weighted scores are ranked by this criterion (supabase/40_hackathon_leaderboard.sql does the same). */
+		tieBreak: 'Secure by design',
 		criteria: [
 			{ name: 'Idea and impact', description: 'Is it a real problem, for real people? How much would it help?', weight: 20 },
 			{ name: 'Technical execution', description: 'Does it work? How well is it built for two days?', weight: 20 },
