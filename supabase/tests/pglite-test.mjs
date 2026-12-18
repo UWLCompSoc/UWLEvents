@@ -16,7 +16,7 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on functions to anon, authenticated;
 create schema auth;
 grant usage on schema auth to anon, authenticated;
-create table auth.users (id uuid primary key default gen_random_uuid(), email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}'::jsonb);
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}'::jsonb, raw_app_meta_data jsonb default '{}'::jsonb);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
 grant execute on function auth.uid() to anon, authenticated;
 create schema storage;
@@ -568,6 +568,8 @@ const hk = {};
   // Re-running 43 now that the event exists adds the criteria, scale and tracks; running it twice changes nothing.
   for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(`${dir}/43_hackuwl_event_setup.sql`, 'utf8'));
   for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(`${dir}/44_leaderboard_phases_and_submissions.sql`, 'utf8'));
+  // 44 replaces functions that 45 extends, so 45 runs again after it.
+  for (let i = 0; i < 2; i++) await db.exec(fs.readFileSync(`${dir}/45_profiles_and_judges.sql`, 'utf8'));
   const crit = await q(`select name, weight::float as w from public.judging_criteria where event_id = $1 and track_id is null order by position`, [hk.ev.id]);
   must(crit.length === 6 && crit.reduce((s, c) => s + c.w, 0) === 100 && crit[2].name === 'Secure by design' && crit[2].w === 25, `HackUWL criteria wrong: ${JSON.stringify(crit)}`);
   const [{ score_max }] = await q(`select score_max from public.events where id = $1`, [hk.ev.id]);
@@ -810,4 +812,72 @@ const hk = {};
   await as(hk.org, () => q(`select public.remove_event_member($1, 'member', $2)`, [ev, lm.id]));
   await refused('a removed lecturer', lec2, `select * from public.event_submissions($1)`, [ev]);
   console.log('  ok   studio roles: lecturer read-only, judge assignments and privacy, one-click invitation links');
+}
+
+// ---------- Profiles, judges on show, team members for judges (45) ----------
+{
+  const ev = hk.ev.id;
+  const me = hk.students[0];
+  // Profile fields: own row only, links checked for https and the right site.
+  await as(me, () => q(`update public.profiles set headline = 'Year 2 Computer Science, UWL', linkedin_url = 'https://www.linkedin.com/in/student-one',
+    github_url = 'https://github.com/student-one', website_url = 'https://student.one', social_url = 'https://x.com/student_one' where id = $1`, [me]));
+  for (const [col, bad] of [['linkedin_url', 'http://linkedin.com/in/x'], ['linkedin_url', 'https://evil.com/linkedin.com'], ['github_url', 'https://gitlab.com/x'],
+    ['social_url', 'https://facebook.com/x'], ['website_url', 'javascript:alert(1)'], ['headline', 'x'.repeat(81)], ['bio', 'x'.repeat(201)]]) {
+    await refused(`saving ${col} = ${bad.slice(0, 30)}`, me, `update public.profiles set ${col} = $2 where id = $1 returning id`, [me, bad]);
+  }
+  const otherRow = await as(me, () => q(`update public.profiles set headline = 'Hacked' where id = $1 returning id`, [hk.students[1]]));
+  must(otherRow.length === 0, 'nobody can edit someone else\'s profile');
+
+  // GitHub sign-ins get their GitHub link; other sign-ins don't.
+  const [gh] = await q(`insert into auth.users (email, email_confirmed_at, raw_user_meta_data, raw_app_meta_data) values ('octo@example.com', now(), $1, $2) returning id`,
+    [{ full_name: 'Octo Cat', user_name: 'octo-cat', avatar_url: 'https://avatars.githubusercontent.com/u/1' }, { provider: 'github' }]);
+  const [ghp] = await q(`select full_name, github_url from public.profiles where id = $1`, [gh.id]);
+  must(ghp.full_name === 'Octo Cat' && ghp.github_url === 'https://github.com/octo-cat', `GitHub sign-in prefill: ${JSON.stringify(ghp)}`);
+  const [plain] = await q(`select full_name, github_url from public.profiles where id = $1`, [hk.students[2]]);
+  must(plain.github_url === '', 'email sign-ins get no GitHub link');
+
+  // Teammates and judges see name, "what you do", photo and links, never emails.
+  const [st] = await as(me, () => q(`select public.my_team_state($1) as s`, [ev]));
+  const card = st.s.members.find((m) => m.user_id === me);
+  must(card.headline === 'Year 2 Computer Science, UWL' && card.github_url === 'https://github.com/student-one' && 'confirmed' in card, 'my_team_state has member cards');
+  must(!JSON.stringify(st.s).includes('@'), 'my_team_state has no email addresses');
+  const js = await as(hk.judge, () => q(`select team_id, members, conflict from public.judge_event_submissions($1)`, [ev]));
+  const t1 = js.find((r) => r.team_id === hk.teams[0]);
+  must(t1.members.length === 1 && t1.members[0].full_name === 'Student 1' && t1.members[0].linkedin_url.includes('linkedin'), `judge sees team members: ${JSON.stringify(t1.members)}`);
+  must(!JSON.stringify(js).includes('@'), 'judges see no email addresses');
+  await q(`insert into public.submission_judge_conflicts (event_id, team_id, judge_id) values ($1, $2, $3) on conflict do nothing`, [ev, hk.teams[0], hk.judge]);
+  const jc = (await as(hk.judge, () => q(`select members, conflict, scores from public.judge_event_submissions($1) where team_id = $2`, [ev, hk.teams[0]])))[0];
+  must(jc.conflict === true && jc.scores === null && jc.members.length === 1, 'a conflicted judge still sees who is in the team');
+  await q(`delete from public.submission_judge_conflicts where event_id = $1 and team_id = $2 and judge_id = $3`, [ev, hk.teams[0], hk.judge]);
+  const os = await as(hk.org, () => q(`select members from public.event_submissions($1) limit 1`, [ev]));
+  must(Array.isArray(os[0].members) && !JSON.stringify(os).includes('@'), 'organisers see member cards without emails');
+
+  // Meet the judges: only complete, opted-in, not hidden; anyone can read it; no emails.
+  const list = () => as(null, () => q(`select * from public.public_event_judges($1)`, [ev]));
+  must((await list()).every((j) => j.full_name !== 'Jo Judge'), 'a judge without a title and organisation is not listed');
+  await as(hk.judge, () => q(`update public.profiles set job_title = 'Head of security', organisation = 'Acme', bio = 'Builds safe things.' where id = $1`, [hk.judge]));
+  let pub = await list();
+  const jo = pub.find((j) => j.full_name === 'Jo Judge');
+  must(jo && jo.organisation === 'Acme' && jo.role === 'judge', `the judge is listed: ${JSON.stringify(pub)}`);
+  must(!JSON.stringify(pub).includes('@'), 'the public judges list has no email addresses');
+  await as(hk.judge, () => q(`update public.profiles set show_as_judge = false where id = $1`, [hk.judge]));
+  must(!(await list()).some((j) => j.full_name === 'Jo Judge'), 'unticking "Show me" removes the judge');
+  await as(hk.judge, () => q(`update public.profiles set show_as_judge = true where id = $1`, [hk.judge]));
+  const [jm] = await q(`select id from public.members where user_id = $1 and role = 'judge' and event_id = $2`, [hk.judge, ev]);
+  await refused('a judge hiding themselves via the organiser call', hk.judge, `select public.set_member_on_site($1, $2, false)`, [ev, jm.id]);
+  await as(hk.org, () => q(`select public.set_member_on_site($1, $2, false)`, [ev, jm.id]));
+  must(!(await list()).some((j) => j.full_name === 'Jo Judge'), 'an organiser can hide a judge');
+  const people = await as(hk.org, () => q(`select hidden_from_site, opted_in, profile_done from public.event_studio_people($1) where user_id = $2`, [ev, hk.judge]));
+  must(people[0].hidden_from_site === true && people[0].opted_in === true && people[0].profile_done === true, 'Team and roles shows the site status');
+  await as(hk.org, () => q(`select public.set_member_on_site($1, $2, true)`, [ev, jm.id]));
+  must((await list()).some((j) => j.full_name === 'Jo Judge'), 'showing the judge again');
+  // A lecturer who doesn't judge isn't listed; one who also judges is, as a lecturer.
+  const lj = await mk('lj@uwl.ac.uk', 'Lee Lecturer');
+  await q(`update public.profiles set job_title = 'Senior lecturer', organisation = 'UWL' where id = $1`, [lj]);
+  await q(`insert into public.members (user_id, role, event_id, created_by) values ($1, 'lecturer', $2, $3)`, [lj, ev, hk.org]);
+  must(!(await list()).some((j) => j.full_name === 'Lee Lecturer'), 'a lecturer who does not judge is not listed');
+  await q(`insert into public.members (user_id, role, event_id, created_by) values ($1, 'judge', $2, $3)`, [lj, ev, hk.org]);
+  pub = await list();
+  must(pub.find((j) => j.full_name === 'Lee Lecturer')?.role === 'lecturer' && pub.filter((j) => j.full_name === 'Lee Lecturer').length === 1, 'a lecturer who judges is listed once, as a lecturer');
+  console.log('  ok   profiles: links checked, GitHub prefill, member cards for teammates and judges, public judges list');
 }

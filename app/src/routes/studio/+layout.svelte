@@ -2,14 +2,15 @@
 	import { onDestroy, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { auth, canCreateEvents, displayName, hasStudio, isAdmin, isJudgeOnly, isOrganiser, myHostIds, roleSummary, signOut } from '$lib/auth.svelte';
+	import { auth, displayName, hasStudio, isAdmin, isJudgeOnly, isOrganiser, needsJudgeProfile, roleSummary, signOut } from '$lib/auth.svelte';
+	import JudgeProfileStep from '$lib/studio/JudgeProfileStep.svelte';
 	import * as api from '$lib/api';
 	import { HACKATHON } from '$lib/hackathon';
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 	import Logo from '$lib/components/Logo.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import { photoUrl } from '$lib/photos';
-	import { multiEvent, platformName } from '$lib/siteConfig';
+	import { platformName } from '$lib/siteConfig';
 	import { PREVIEW_ROLES, preview, previewLabel, previewLock, setPreview, type PreviewRole } from '$lib/preview.svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -20,10 +21,10 @@
 	});
 	$effect(() => { void page.url.pathname; navOpen = false; });
 
-	// Single-event mode: Overview is the hackathon's own page in Studio, so the sidebar points straight at it.
+	// Studio is HackUWL's: Overview is the hackathon's own page, so the sidebar points straight at it.
 	let hackId = $state<string | null>(null);
 	$effect(() => {
-		if (multiEvent || !auth.user) return;
+		if (!auth.user) return;
 		api.eventBySlug(HACKATHON.slug).then((ev) => (hackId = ev?.id ?? null)).catch(() => {});
 	});
 	const hackPage = $derived(hackId ? `/studio/events/${hackId}` : null);
@@ -42,7 +43,7 @@
 	function viewAs(v: string) {
 		const r = (v || null) as PreviewRole | null;
 		setPreview(r);
-		goto(r === 'judge' ? judgeHome : hackPage ?? (multiEvent ? '/studio/events' : '/studio'));
+		goto(r === 'judge' ? judgeHome : hackPage ?? '/studio');
 	}
 
 	// Judges with no other role only ever see Studio → Judging.
@@ -51,19 +52,14 @@
 	});
 	// Previewing a lecturer or check-in volunteer: only the pages they can reach.
 	$effect(() => {
-		if ((as === 'lecturer' || as === 'checkin') && !/^\/studio(\/events(\/(?!new$)[^/]+)?)?$/.test(page.url.pathname)) goto(hackPage ?? '/studio', { replaceState: true });
+		if ((as === 'lecturer' || as === 'checkin') && !/^\/studio(\/events\/[^/]+)?$/.test(page.url.pathname)) goto(hackPage ?? '/studio', { replaceState: true });
 	});
 
 	type Link = { href: string; label: string; show: boolean; active: (p: string) => boolean };
 	const links = $derived(([
 		{ href: hackPage ?? '/studio', label: 'Overview', show: !judgeOnly, active: (p) => p === '/studio' || (!!hackPage && p === hackPage) },
 		{ href: judgeHome, label: judgeOnly ? 'Judging' : 'My judging', show: judges, active: (p) => p.startsWith('/studio/judging') },
-		{ href: '/studio/events', label: 'Events', show: !judgeOnly && (multiEvent || organiser), active: (p) => p.startsWith('/studio/events') && !(hackPage && p === hackPage) },
-		{ href: '/studio/review', label: 'Approvals', show: admin, active: (p) => p === '/studio/review' },
-		// Event ideas and Partner enquiries belong to the multi-event platform: admins see them only with the flag on.
-		{ href: '/studio/proposals', label: 'Event ideas', show: !as && multiEvent && (isAdmin() || myHostIds().length > 0), active: (p) => p === '/studio/proposals' },
-		{ href: '/studio/team', label: 'Team and roles', show: admin || organiser, active: (p) => p === '/studio/team' },
-		{ href: '/studio/enquiries', label: 'Partner enquiries', show: multiEvent && admin, active: (p) => p === '/studio/enquiries' }
+		{ href: '/studio/team', label: 'Team and roles', show: admin || organiser, active: (p) => p === '/studio/team' }
 	] as Link[]).filter((l) => l.show));
 
 	const here = (l: Link) => l.active(page.url.pathname);
@@ -72,8 +68,7 @@
 	const pageName = $derived.by(() => {
 		const p = page.url.pathname;
 		if (hackPage && p === hackPage) return 'Overview';
-		if (p === '/studio/events/new') return 'Create an event';
-		if (/^\/studio\/events\/[^/]+$/.test(p) && p !== '/studio/events/new') return 'Manage event';
+		if (/^\/studio\/events\/[^/]+$/.test(p)) return 'Manage event';
 		if (/^\/studio\/judging\/[^/]+$/.test(p)) return 'Judging';
 		return links.find((l) => here(l))?.label ?? 'Studio';
 	});
@@ -86,8 +81,8 @@
 {:else if !hasStudio()}
 	<main id="main" class="wrap band" style="max-width:640px">
 		<h1 class="h2">You don’t have access to Studio yet</h1>
-		<p class="lead">{multiEvent ? 'Studio is where staff and society organisers run events. Ask the events team' : 'Studio is where the organisers, judges and volunteers run the hackathon. Ask an organiser'} to add <b>{auth.user.email}</b>, then sign in again.</p>
-		<p style="margin-top:20px"><a class="btn pri" href="/">Back to {multiEvent ? 'events' : platformName}</a></p>
+		<p class="lead">Studio is where the organisers, judges and volunteers run the hackathon. Ask an organiser to add <b>{auth.user.email}</b>, then sign in again.</p>
+		<p style="margin-top:20px"><a class="btn pri" href="/">Back to {platformName}</a></p>
 	</main>
 {:else}
 	{#if navOpen}<button class="scrim" type="button" aria-label="Close Studio navigation" onclick={() => (navOpen = false)}></button>{/if}
@@ -124,7 +119,6 @@
 						</select>
 					</label>
 				{/if}
-				{#if !as && multiEvent && canCreateEvents() && page.url.pathname !== '/studio/events/new'}<a class="btn sm pri" href="/studio/events/new">Create an event</a>{/if}
 			</header>
 			{#if as}
 				<div class="previewbar" role="status">
@@ -133,7 +127,8 @@
 				</div>
 			{/if}
 			<main id="main" class="content" use:previewLock={!!as}>
-				{@render children()}
+				<!-- Judges fill in a short public profile the first time they open Judging (not in a preview). -->
+				{#if !as && needsJudgeProfile() && page.url.pathname.startsWith('/studio/judging')}<JudgeProfileStep />{:else}{@render children()}{/if}
 			</main>
 		</div>
 	</div>

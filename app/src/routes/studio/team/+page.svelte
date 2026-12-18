@@ -3,7 +3,6 @@
 	import { auth, isAdmin, isOrganiser } from '$lib/auth.svelte';
 	import StudioPeople from '$lib/studio/StudioPeople.svelte';
 	import { HACKATHON } from '$lib/hackathon';
-	import { multiEvent } from '$lib/siteConfig';
 	import { ROLES } from '$lib/eventTypes';
 	import { ago } from '$lib/format';
 	import { errText } from '$lib/supabase';
@@ -34,10 +33,10 @@
 			.finally(() => (loading = false));
 	$effect(() => { if (isAdmin()) load(); else loading = false; });
 
-	// Single-event mode: organisers invite judges and lecturers for the hackathon here.
+	// Organisers invite judges and lecturers for the hackathon here, and choose who is shown on the site.
 	let hack = $state<{ id: string; title: string } | null>(null);
 	$effect(() => {
-		if (multiEvent || !isOrganiser()) return;
+		if (!isOrganiser()) return;
 		api.managedEvents().then((m) => {
 			const h = m.find((x) => x.slug === HACKATHON.slug && x.can_manage);
 			hack = h ? { id: h.id, title: h.title } : null;

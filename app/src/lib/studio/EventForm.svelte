@@ -2,21 +2,19 @@
 	import { untrack } from 'svelte';
 	// Create and edit form for an event. There is no price field: every event on UWL Events is free.
 	import * as api from '$lib/api';
-	import { canPublishFor, isAdmin, myHostIds } from '$lib/auth.svelte';
+	import { isAdmin, myHostIds } from '$lib/auth.svelte';
 	import { MODES, TYPES, TYPE_KEYS, isCompetition } from '$lib/eventTypes';
 	import { isoToLondonInput, londonInputToISO } from '$lib/format';
 	import type { AgendaItem, EventMode, EventPartner, EventType, Faq, Host, Perk, Speaker, UwlEvent } from '$lib/types';
 	import { dayCount } from '$lib/ticketDesign';
 	import { isUniversityMode, organisationName } from '$lib/siteConfig';
 
-	type Mode = 'create' | 'edit';
+	// Edits the HackUWL event's details (Studio → Details). Studio no longer creates events.
 	let {
 		initial = null,
-		mode = 'create',
 		onsave
 	}: {
 		initial?: UwlEvent | null;
-		mode?: Mode;
 		onsave: (input: api.EventInput, intent: 'draft' | 'publish' | 'save') => Promise<void>;
 	} = $props();
 
@@ -80,7 +78,6 @@
 	});
 
 	const myHosts = $derived(isAdmin() ? hostList : hostList.filter((h) => h.name === 'Independent' || myHostIds().includes(h.id) || h.id === initial?.host_id));
-	const canPublish = $derived(canPublishFor(host_id));
 
 	function build(): api.EventInput | null {
 		error = '';
@@ -163,7 +160,7 @@
 	}
 </script>
 
-<form class="form" onsubmit={(e) => { e.preventDefault(); submit(mode === 'edit' ? 'save' : 'draft'); }}>
+<form class="form" onsubmit={(e) => { e.preventDefault(); submit('save'); }}>
 	<section class="card stack">
 		<h2 class="h3">The basics</h2>
 		<div class="field">
@@ -183,9 +180,6 @@
 					</button>
 				{/each}
 			</div>
-			{#if isCompetition(type) && mode === 'create'}
-				<p class="hint">After you save, set the team size, checkpoints and judging criteria in the event’s <b>Competition setup</b> tab.</p>
-			{/if}
 		</div>
 		<div class="grid g2">
 			<div class="field">
@@ -274,7 +268,7 @@
 						<div class="grid g3">
 							<input aria-label="Session {n + 1} speaker" placeholder="Speaker" maxlength="120" bind:value={a.speaker} />
 							<select aria-label="Session {n + 1} partner" bind:value={a.partner_id} disabled={!partners.length}>
-								<option value={undefined}>{partners.length ? 'No partner' : mode === 'edit' ? 'Add partners in the Partners tab' : 'Partners can be added after saving'}</option>
+								<option value={undefined}>{partners.length ? 'No partner' : 'Add partners in the Partners tab'}</option>
 								{#each partners as p (p.partner_id)}<option value={p.partner_id}>{p.partner.name}</option>{/each}
 							</select>
 							<input aria-label="Session {n + 1} replay link" type="url" placeholder="Replay link (after the session)" maxlength="300" bind:value={a.replay_url} />
@@ -340,14 +334,7 @@
 	{#if error}<p class="notice bad" role="alert" bind:this={errorEl}>{error}</p>{/if}
 
 	<div class="actions savebar">
-		{#if mode === 'create'}
-			<button class="btn" type="submit" disabled={busy}>Save as draft</button>
-			<button class="btn pri" type="button" disabled={busy} onclick={() => submit('publish')}>
-				{canPublish ? 'Publish now' : 'Submit for approval'}
-			</button>
-		{:else}
-			<button class="btn pri" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
-		{/if}
+		<button class="btn pri" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
 	</div>
 </form>
 

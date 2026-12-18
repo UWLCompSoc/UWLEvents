@@ -1,8 +1,6 @@
 <script lang="ts">
-	// Multi-event platform: the season leaderboard. Single-event (HackUWL) site: the hackathon ranking.
-	import { multiEvent } from '$lib/siteConfig';
-	import SeasonLeaderboard from '$lib/components/SeasonLeaderboard.svelte';
+	// The hackathon ranking: progress before judging, awards once results are published.
 	import HackathonLeaderboard from '$lib/components/HackathonLeaderboard.svelte';
 </script>
 
-{#if multiEvent}<SeasonLeaderboard />{:else}<HackathonLeaderboard />{/if}
+<HackathonLeaderboard />

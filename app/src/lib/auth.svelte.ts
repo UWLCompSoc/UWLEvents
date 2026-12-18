@@ -1,7 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { configured, supabase } from './supabase';
 import type { Member, Profile } from './types';
-import { multiEvent } from './siteConfig';
 
 export const auth = $state({
 	ready: false,
@@ -47,13 +46,14 @@ async function load(user: User | null) {
 		}));
 	} else {
 		const fallbackProfile = cached?.profile as Pick<Profile, 'id' | 'full_name'> | null | undefined;
-		auth.profile = !p.error ? (p.data as Profile) ?? null : fallbackProfile ? {
+		// Offline: just enough to show a name. No headline key, so "Finish your profile" never shows offline.
+		auth.profile = !p.error ? (p.data as Profile) ?? null : fallbackProfile ? ({
 			id: fallbackProfile.id, email: null, full_name: fallbackProfile.full_name,
 			university: '', course: '', year_of_study: '', skills: [], is_uwl: false,
 			networking_opt_in: false, calendar_feed_token: null,
 			event_email_opt_in: false,
 			leaderboard_opt_in: false, passport_public_opt_in: false
-		} : null;
+		} as unknown as Profile) : null;
 		auth.roles = !r.error ? (r.data as unknown as Member[]) ?? [] : cached?.roles ?? [];
 	}
 }
@@ -90,14 +90,27 @@ export async function signOut() {
 
 // ---------- role helpers ----------
 export const isAdmin = () => auth.roles.some((r) => r.role === 'admin');
-// Single-event mode (the default): Studio is for people with a role (admins, organisers, judges, check-in
-// volunteers), and only admins can create events. See multiEvent in siteConfig.ts.
-export const hasStudio = () => (multiEvent ? !!auth.user || auth.roles.length > 0 : auth.roles.length > 0);
+// Studio is for people with a role: admins, organisers, judges, lecturers and check-in volunteers.
+export const hasStudio = () => auth.roles.length > 0;
 /** Organisers (or admins): can invite judges and lecturers from Team and roles. */
 export const isOrganiser = () => auth.roles.some((r) => r.role === 'admin' || r.role === 'organiser' || r.role === 'student_organiser');
 /** Judges with no other role see only Studio → Judging. */
 export const isJudgeOnly = () => auth.roles.length > 0 && auth.roles.every((r) => r.role === 'judge');
-export const canCreateEvents = () => (multiEvent ? !!auth.user : isAdmin());
+/**
+ * "Finish your profile" (45): a full name and "what you do" are needed before anything else. Only once the
+ * database has the headline column, so a deploy that runs before migration 45 never locks anyone out.
+ */
+export const profileIncomplete = () => {
+	const p = auth.profile;
+	if (!auth.user || !p || !('headline' in p)) return false;
+	return !p.full_name?.trim() || !p.headline?.trim();
+};
+/** Judges fill in a title and organisation before judging (45). */
+export const isJudge = () => auth.roles.some((r) => r.role === 'judge');
+export const needsJudgeProfile = () => {
+	const p = auth.profile;
+	return isJudge() && !!p && 'job_title' in p && (!p.job_title?.trim() || !p.organisation?.trim());
+};
 /** Hosts the person can create events for. Admins can use any host. */
 export const myHostIds = () =>
 	auth.roles.filter((r) => (r.role === 'organiser' || r.role === 'student_organiser') && r.host_id).map((r) => r.host_id!);

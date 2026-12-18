@@ -9,16 +9,14 @@
 	import type { Announcement, MyTeamResult, Registration, Ticket, UwlEvent } from '$lib/types';
 	import { outcomeLabel } from '$lib/competition';
 	import DateBox from '$lib/components/DateBox.svelte';
-	import EventCard from '$lib/components/EventCard.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import TicketPass from '$lib/components/TicketPass.svelte';
-	import { multiEvent, platformName } from '$lib/siteConfig';
+	import { platformName } from '$lib/siteConfig';
 	import { HACKATHON } from '$lib/hackathon';
 
 	type Row = Registration & { event: UwlEvent };
 	let rows = $state<Row[]>([]);
 	let anns = $state<Announcement[]>([]);
-	let suggest = $state<UwlEvent[]>([]);
 	let results = $state<Record<string, MyTeamResult>>({});
 	let loading = $state(true);
 	let error = $state('');
@@ -33,11 +31,6 @@
 		api.myRegistrations(uid)
 			.then(async (r) => {
 				rows = r;
-				// A short list leaves the page bare, so suggest what's on next.
-				if (r.filter((x) => !isPast(x.event)).length < 3) {
-					const mineIds = new Set(r.map((x) => x.event_id));
-					api.publishedEvents().then((evs) => (suggest = evs.filter((e) => !mineIds.has(e.id) && !isPast(e)).slice(0, 3))).catch(() => {});
-				}
 				const live = r.filter((x) => !isPast(x.event) && x.status !== 'declined').map((x) => x.event_id);
 				anns = await api.myAnnouncements(live).catch(() => []);
 				// Published hackathon results, so people see how their team did without hunting for it.
@@ -100,16 +93,11 @@
 		{#if !list.length}
 			<div class="empty act">
 				{#if tab === 'upcoming'}
-					{#if multiEvent}
-						<p>You haven’t booked anything yet. Every ticket is free.</p>
-						<a class="btn sm pri" href="/explore">Find an event</a>
-					{:else}
-						<p>You don’t have a ticket for {HACKATHON.name} yet. It’s free.</p>
-						<a class="btn sm pri" href="/events/{HACKATHON.slug}?register=1">Get your free ticket</a>
-					{/if}
+					<p>You don’t have a ticket for {HACKATHON.name} yet. It’s free.</p>
+					<a class="btn sm pri" href="/events/{HACKATHON.slug}?register=1">Get your free ticket</a>
 				{:else}
 					<p>Events you go to will show up here, with any results and certificates.</p>
-					<a class="btn sm" href={multiEvent ? '/explore' : '/'}>See what’s coming up</a>
+					<a class="btn sm" href="/">See what’s coming up</a>
 				{/if}
 			</div>
 		{:else}
@@ -141,14 +129,6 @@
 			</ul>
 		{/if}
 
-		{#if multiEvent && tab === 'upcoming' && upcoming.length < 3 && suggest.length}
-			<section class="sec">
-				<div class="row-h"><h2 class="h3">Coming up next</h2><a href="/explore">See all events</a></div>
-				<div class="grid g3">
-					{#each suggest as e (e.id)}<EventCard {e} />{/each}
-				</div>
-			</section>
-		{/if}
 	{/if}
 </div>
 
@@ -166,8 +146,6 @@
 	.b { flex: 1; display: flex; flex-direction: column; min-width: 200px; }
 	.b a { color: var(--ink); text-decoration: none; }
 	.b a:hover { text-decoration: underline; }
-	.row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-	.row-h h2 { margin: 0; }
 	.s { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 	.s .cancel { margin-left: 4px; }
 	.s .cancel:hover { color: var(--bad); }

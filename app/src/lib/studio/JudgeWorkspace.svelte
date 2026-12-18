@@ -11,6 +11,9 @@
 	import { photoUrl } from '$lib/photos';
 	import { youtubeEmbed, youtubeId } from '$lib/projectLinks';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import MemberCards from '$lib/components/MemberCards.svelte';
+	import { asMemberCards } from '$lib/profileLinks';
+	import { plural } from '$lib/format';
 	import JudgeBriefing from './JudgeBriefing.svelte';
 	import type { Criterion, JudgePair, JudgeSubmission, JudgingMethod, Track, UwlEvent } from '$lib/types';
 
@@ -66,7 +69,7 @@
 		if (m !== method) view = m === 'rubric' ? 'score' : 'compare';
 		method = m;
 		criteria = rubric;
-		submissions = projects.map((p) => ({ ...p, members: p.members ?? [], technologies: p.technologies ?? [] }));
+		submissions = projects.map((p) => ({ ...p, members: asMemberCards(p.members), technologies: p.technologies ?? [] }));
 		tracks = trs;
 		entered = ent;
 		// Nothing is picked until the judge chooses: no default score to wave through.
@@ -81,7 +84,7 @@
 		return [
 			api.criteria(eventId),
 			api.eventSubmissions(eventId).then((rows) => rows.filter((r) => r.status === 'submitted').map((r): JudgeSubmission => ({
-				submission_id: r.submission_id, team_id: r.team_id, team_name: r.team_name, logo_path: r.logo_path ?? null, members: r.members ?? [],
+				submission_id: r.submission_id, team_id: r.team_id, team_name: r.team_name, logo_path: r.logo_path ?? null, members: asMemberCards(r.members),
 				track_id: r.track_id ?? null, title: r.title, tagline: r.tagline, description: r.description,
 				repository_url: r.repository_url, demo_url: r.demo_url, live_url: r.live_url ?? '', repo_unreachable: !!r.repo_unreachable,
 				technologies: r.technologies ?? [], conflict: false, scores: null, comment: null, judged_at: null
@@ -334,6 +337,7 @@
 						{#if p.tagline}<span class="pp">{p.tagline}</span>{/if}
 						<span class="pf">
 							{#if trackName(p.track_id)}<span class="tag">{trackName(p.track_id)}</span>{/if}
+							{#if p.members.length}<span class="tag grey">{plural(p.members.length, 'member')}</span>{/if}
 							<span class="tag {st.cls}">{st.text}</span>
 						</span>
 					</a>
@@ -385,7 +389,10 @@
 
 			{#if p.description}<section><h3 class="h4">About the project</h3><p class="prose">{p.description}</p></section>{/if}
 			{#if p.technologies.length}<section><h3 class="h4">Technologies</h3><div class="tags">{#each p.technologies as tech (`${p.submission_id}-${tech}`)}<span class="tag grey">{tech}</span>{/each}</div></section>{/if}
-			{#if p.members.length}<section><h3 class="h4">Team</h3><p>{p.members.join(', ')}</p></section>{/if}
+			{#if p.members.length}
+				<!-- Shown even with a conflict: seeing who is in the team is how a judge spots one. No emails. -->
+				<section><h3 class="h4">Team <span class="muted small">({plural(p.members.length, 'member')})</span></h3><MemberCards members={p.members} label="Members of {p.team_name}" /></section>
+			{/if}
 
 			{#if p.conflict}
 				<p class="notice">You declared a conflict of interest for this team, so you won’t score it.</p>

@@ -18,7 +18,7 @@ export const configured = (/^https:\/\/.+/.test(url) || localDev) && key.length 
  */
 export const writeGuard = { on: false };
 export const PREVIEW_BLOCKED = 'Preview only: nothing is saved while you preview a role.';
-const READ_RPC = /^(public_|my_|event_|can_|judge_event_|judge_next_pair$|judge_submission_tracks$|judging_|managed_events$|checkin_roster$|team_list$|team_match_optin_count$|season_leaderboard$|quest_leaderboard$|people_choice_tallies$|email_quota_today$|career_booths_|career_meetings_manage$|partner_enquiry_list$|preview_team_matches$|review_event_proposals$|studio_live_questions$)/;
+const READ_RPC = /^(public_|my_|event_|can_|judge_event_|judge_next_pair$|judge_submission_tracks$|judging_|managed_events$|checkin_roster$|team_list$|team_match_optin_count$|quest_leaderboard$|people_choice_tallies$|email_quota_today$|preview_team_matches$|studio_live_questions$)/;
 export function isWriteRequest(method: string, href: string): boolean {
 	const u = new URL(href, 'http://x');
 	if (!/\/(rest|storage)\/v1\//.test(u.pathname)) return false; // sign-in and token refresh are not data writes

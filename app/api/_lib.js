@@ -7,8 +7,8 @@ export function config(env = process.env) {
 	return {
 		supabaseUrl: (env.PUBLIC_SUPABASE_URL || '').replace(/\/+$/, ''),
 		anonKey: env.PUBLIC_SUPABASE_ANON_KEY || '',
-		// Single-event mode (the default) always uses the hackathon's name, whatever PUBLIC_PLATFORM_NAME says.
-		platformName: env.PUBLIC_MULTI_EVENT === 'true' ? env.PUBLIC_PLATFORM_NAME || 'Events at UWL' : 'HackUWL',
+		// The site is HackUWL's (src/lib/hackathon.ts).
+		platformName: 'HackUWL',
 		scopeName: env.PUBLIC_EVENT_SCOPE_NAME || 'University of West London'
 	};
 }

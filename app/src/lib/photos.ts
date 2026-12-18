@@ -78,3 +78,17 @@ export async function removePersonAvatar(userId: string) {
 	const old = must(await supabase.rpc('remove_person_avatar', { p_user: userId })) as string | null;
 	await removeFile('avatars', old);
 }
+
+/** Only GitHub's own avatar host: the one picture a sign-in provider gives us that we copy. */
+export const isGithubAvatar = (url: unknown): url is string =>
+	typeof url === 'string' && /^https:\/\/avatars\.githubusercontent\.com\/[^\s]+$/.test(url);
+
+/** Copies a GitHub sign-in's photo into our own storage, as if the person had uploaded it. */
+export async function importGithubAvatar(userId: string, url: string): Promise<string> {
+	if (!isGithubAvatar(url)) throw new Error('That photo can’t be used');
+	const res = await fetch(url);
+	if (!res.ok) throw new Error('Could not fetch your GitHub photo');
+	const blob = await res.blob();
+	const file = new File([blob], 'github', { type: /^image\/(jpeg|png|webp)$/.test(blob.type) ? blob.type : 'image/png' });
+	return setMyAvatar(userId, file);
+}

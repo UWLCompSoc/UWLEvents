@@ -18,7 +18,7 @@ If something here disagrees with the code, trust the code and fix this file.
 
 - **App:** SvelteKit 2 with Svelte 5 runes, a static SPA (`adapter-static`, fallback `index.html`) in `app/`.
 - **Hosting:** Vercel at https://hackuwl.vercel.app/ (earlier https://uwl-events-app.vercel.app/).
-- **Mode:** since 15 Dec the site is the single-event **HackUWL** site by default. See "HackUWL single-event site" below.
+- **Mode:** the site is the single-event **HackUWL** site. The multi-event platform was removed on 18 Dec: see "Removed: the multi-event platform" below.
 - **Data and auth:** Supabase project `dvjbkoddiilpqpwwsoyj`.
 - **Brand:** runs as the Computing Society platform (`PUBLIC_ORGANISATION_MODE=society`) until the university approves it. After that the logo and wording switch to the university's.
 - **Email:** a Cloudflare Worker in `workers/email` drains the `email_outbox` table.
@@ -207,11 +207,8 @@ Separate from Open Badges (`17_open_badges.sql`, unchanged).
 ### HackUWL single-event site (15 Dec)
 
 - **One config file:** `app/src/lib/hackathon.ts`: slug `hackuwl-b4335`, name, tagline, venue, dates, UK-time `times` (check-in, hacking starts and ends, close), tracks, agenda, prizes, partners, organisers and FAQ. Plain data, no imports, because `scripts/copy-404.mjs` loads it at build time (Vite's `transformWithOxc`) to write the title, description and Open Graph tags. Time maths is in `lib/hackathonTime.ts`. README has "Reusing this for next year".
-- **Flag:** `multiEvent` in `lib/siteConfig.ts` (`PUBLIC_MULTI_EVENT=true` turns it on; off by default). Off means:
-  - `/explore`, `/propose` and `/partners` redirect home: `+page.ts` load functions (`lib/singleEvent.ts`) plus 302 `redirects` in `app/vercel.json`. Remove those redirects if the flag goes back on. `/leaderboard` shows the hackathon ranking instead of the season leaderboard (see below).
-  - Studio shows only for people with a role (`hasStudio`). This includes judges and check-in volunteers, who need it. Only admins can create events (`canCreateEvents`), and the "Create an event" button, Event ideas and Partner enquiries are hidden. `/studio` opens straight into the HackUWL event for anyone who can manage it.
-  - The multi-event footer, Follows on the profile and the passport's leaderboard link are hidden. Their code is kept.
-- **Home** (`routes/(public)/+page.svelte`) is the landing page. The hero keeps the skyline and day/night variables. Below the skyline, `lib/components/Countdown.svelte` shows the countdown on the ground. Then come #about, #tracks, #schedule, #prizes, #partners, #faq and a final call to action. The home page no longer uses TermLine, search, "Happening now" or the Explore sections.
+- **Single event only:** there is no flag any more. Studio is for people with a role (`hasStudio`) and `/studio` opens straight into the HackUWL event. Old addresses of removed pages redirect home (302s in `app/vercel.json`).
+- **Home** (`routes/(public)/+page.svelte`) is the landing page. The hero keeps the skyline and day/night variables. Below the skyline, `lib/components/Countdown.svelte` shows the countdown on the ground. Then come #about, #tracks, #schedule, #prizes, #judges (only when a judge has chosen to be shown), #partners, #faq and a final call to action. The home page no longer uses TermLine, search, "Happening now" or the Explore sections.
   - The call to action follows the ticket state: "Get your free ticket" goes to `/events/<slug>?register=1`, which opens the form (and keeps `?register=1` through sign-in). An approved ticket shows "Go to your hackathon home", a pending one "See your ticket request", and after the event "See the recap".
   - Countdown: `role="timer"`, tiles `aria-hidden`, and screen-reader text that changes once a minute. Only the digit that changes slides in (280ms); with reduced motion the number just swaps. The font is self-hosted and preloaded (`static/fonts/`), so the page doesn't shift (CLS 0). From check-in until close it shows "HackUWL is live" with links to the hackathon home and the live screen. After close it shows "That's a wrap" with a link to the recap.
 - **Header:** a "HackUWL" text wordmark with Schedule, FAQ and My ticket. **Footer:** "Want to mentor, judge or sponsor?" emails all three organisers; a brand column (wordmark, blurb, date card) and one row of links (Schedule, FAQ, My ticket, Contact, Privacy, Code of conduct), two columns on phones; "© year HackUWL · Comp Society".
@@ -261,6 +258,37 @@ Organisers and admins see everything for their scope, plus "View as".
 - **Sign-in:** `/auth/callback` always shows the real error, a Try again button and a link to type the 6-digit code. A stray `?code=` on any page (Supabase falling back to the Site URL) is exchanged inside `initAuth` before `auth.ready`, then removed from the address. Failures go to the callback page.
 - **Icons:** the new H favicon, PNG icons and `og-default.png` were rendered with the harness script `hack-icons.mjs`.
 
+### Profiles, judges on show, single-hackathon cleanup (18 Dec, SQL 45)
+
+#### Profile fields (everyone)
+
+- **New columns on `profiles`:** `headline` ("What you do", up to 80 characters), `linkedin_url`, `github_url`, `website_url` and `social_url` (X or Instagram). Each link is empty or https on the right site; check constraints in 45 and the same rules in `lib/profileLinks.ts` (`LINKS`, `tidyLink` adds `https://`, `linkProblems`). Column-level update grants are in 45.
+- **"Finish your profile"** (`lib/components/FinishProfile.svelte`, from the root layout): after any sign-in, if the full name or "What you do" is empty, this page replaces every page except `/auth/callback`, `/privacy`, `/code-of-conduct` and `/live/…`. There is nothing to dismiss; the only other way out is Sign out. Fields: full name and "What you do" (required), photo (optional, the normal avatar upload), the four links (optional). Errors show when the form is sent; a link box showing an error is re-checked as you type, so nothing moves under the pointer on blur.
+- **Gate only after 45:** `profileIncomplete()` in `auth.svelte.ts` returns false while the `headline` column doesn't exist, so a deploy before the SQL runs never locks anyone out. The offline profile fallback also skips it.
+- **Prefill from GitHub:** `handle_auth_user` (45) stores `https://github.com/<user_name>` for GitHub sign-ins, and 45 backfills existing GitHub accounts. The page also prefills the name from the sign-in metadata and offers "Use my GitHub photo" (ticked), which copies `avatars.githubusercontent.com/…` into our `avatars` bucket on save (`importGithubAvatar` in `lib/photos.ts`; the CSP allows that host for img-src and connect-src). Email-code sign-ins have no name, so they always get the page.
+- **`/profile`** has the same fields (plus the judge fields for judges). The season-leaderboard tick box, the public passport, the skills record and Following are gone.
+- **Who sees what:** teammates (`my_team_state`, shown by `TeamManagement` with `MemberCards.svelte`) and judges (`judge_event_submissions`) get each member's name, "What you do", photo and links through `private.member_card`. Never an email address. The privacy notice says so.
+
+#### Judge profiles
+
+- **Columns on `profiles`:** `job_title`, `organisation`, `bio` (up to 200) and `show_as_judge` (default true). `members.hidden_from_site` is the organiser's switch.
+- **"Before you judge"** (`lib/studio/JudgeProfileStep.svelte`): the Studio layout shows it in place of any `/studio/judging…` page while a judge has no title or organisation (`needsJudgeProfile()`), so it also catches the invite link, which lands on Judging. Not in "View as". Fields: full name, role or title, organisation (required), short bio, photo, links, "Show me as a judge on the HackUWL site" (on). If "What you do" is empty it is set to "Title, Organisation".
+- **"Meet the judges"** (`JudgeCards.svelte`): on the home page (`#judges`, before Partners) and the hackathon home (`#judges`, in the section menu). Data from `public_event_judges(event)` (anon can call it): judges who ticked "Show me", have a name, title and organisation, and aren't hidden. Photo, name, "title, organisation", bio and link icons. A lecturer who also judges is listed with a "Lecturer" tag and the heading becomes "Judges and mentors"; lecturers who don't judge aren't listed.
+- **Studio → Team and roles** (`StudioPeople.svelte`): each judge shows "Shown on the site", "Chose not to be shown", "Not shown until they add a title and organisation" or "Hidden from the site", with Hide from site / Show on site (`set_member_on_site`, organisers only). `event_studio_people` returns `hidden_from_site`, `opted_in` and `profile_done`.
+- **Judging cards:** each card shows the member count; the sheet's "Team" section lists every member with photo, name, "What you do" and links. Members are shown even when the judge declared a conflict (that's how they spot one).
+
+#### Removed: the multi-event platform
+
+Deleted, not hidden:
+
+- **Public:** `/explore`, `/partners`, `/propose`, `/passport/<token>`, the Explore and Events navigation, the multi-event footer, "Coming up next" on My ticket, Following on the profile. Components `EventCard`, `TermLine`, `AgendaRow`, `SeasonLeaderboard`, `CareerFairBookings`.
+- **Studio:** the Events list (`/studio/events`), "Create an event" (`/studio/events/new`), Approvals (`/studio/review`), Event ideas (`/studio/proposals`), Partner enquiries (`/studio/enquiries`) and the Careers/Employers tab (`CareersTab`). `/studio` opens the HackUWL event; the sidebar is Overview, Judging (judges) and Team and roles.
+- **Code:** `PUBLIC_MULTI_EVENT`, `multiEvent`, `lib/singleEvent.ts`, `canCreateEvents`, `contactLink`/`PUBLIC_ORGANISATION_URL` (the footer contact emails the organisers), 29 unused API functions, their read-RPC allowlist entries, and the multi-event e2e tests (explore, create an event, approvals, careers fair, partners page, season leaderboard badges). The harness now runs every spec against one server.
+- **Kept, because they're about HackUWL:** `/badges/credential/<id>` and `/badges/verify` (the HackUWL Open Badge certificate, still issued from the profile), `/recap/<slug>` (HackUWL's recap, linked from the home page after the event) and `/leaderboard` (the hackathon ranking).
+- **Removed `/passport`:** it was a cross-event attendance record with a season-leaderboard link. The Open Badge covers what's left for one event.
+- **Tables now unused (nothing dropped; decide later):** `follows`, `event_proposals`, `partner_enquiries`, `career_booths`, `career_meetings`, `passport_shares`. Also unused: the profile columns `leaderboard_opt_in` and `passport_public_opt_in`, the functions behind them (`season_leaderboard`, `set_public_passport`, `public_skills_passport`, the career and proposal functions), and `partners` rows used only by the old partners page's past-partners list (`event_partners` is still used by HackUWL's partner tiers). `hosts` is still needed (events have a host).
+- **Sign-in email sender name:** still "Events at UWL". Change it in Supabase → Authentication → SMTP settings → Sender name (only there; the app doesn't set it).
+
 ### Next steps the owner asked for ("make the UI/UX the best")
 
 1. Done (11 Dec): chip tap target, phone screenshot review, empty states, Explore cover variety, My tickets suggestions. The Studio event tabs already have scroll-edge shadows, so no change.
@@ -268,14 +296,14 @@ Organisers and admins see everything for their scope, plus "View as".
 
 ## What the owner still has to do (confirm before assuming)
 
-- **HackUWL (new):** in Vercel, set `PUBLIC_PLATFORM_NAME=HackUWL` (or delete it) and leave `PUBLIC_MULTI_EVENT` unset. The event with slug `hackuwl-b4335` must exist and be published. In Supabase Auth → URL configuration, set the Site URL to `https://hackuwl.vercel.app` and add `https://hackuwl.vercel.app/auth/callback` to the redirect URLs.
+- **HackUWL:** in Vercel you can delete `PUBLIC_PLATFORM_NAME`, `PUBLIC_MULTI_EVENT` and `PUBLIC_ORGANISATION_URL`; nothing reads them now. The event with slug `hackuwl-b4335` must exist and be published. In Supabase Auth → URL configuration, set the Site URL to `https://hackuwl.vercel.app` and add `https://hackuwl.vercel.app/auth/callback` to the redirect URLs.
 
-- **SQL:** run `27` to `44` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume. `36` adds achievement badges and backfills them. `41` must run on its own before `42` (a new enum value). `43` does nothing until the `hackuwl-b4335` event exists; run it again after creating it. `44` (leaderboard phases, submission rules) marks HackUWL's Hardware & IoT track as live-link-optional, so run it again after `43` adds the tracks. It changes the return columns of `event_leaderboard`, `judge_event_submissions` and `event_submissions` (drop and recreate) and replaces `save_team_submission`, so deploy the app with it.
+- **SQL:** run `27` to `45` in the Supabase SQL editor, in order, if not done yet. Ask; don't assume. `36` adds achievement badges and backfills them. `41` must run on its own before `42` (a new enum value). `43` does nothing until the `hackuwl-b4335` event exists; run it again after creating it. `44` (leaderboard phases, submission rules) marks HackUWL's Hardware & IoT track as live-link-optional, so run it again after `43` adds the tracks. It changes the return columns of `event_leaderboard`, `judge_event_submissions` and `event_submissions` (drop and recreate) and replaces `save_team_submission`, so deploy the app with it. `45` (profiles and judges) must run after `44`, and again if `44` is ever re-run, because 44 recreates functions that 45 extends.
 - **Email worker:** redeploy it for the judge and lecturer invitation link (`/invite/<token>`).
 - **Badges:** decide the Founding member cut-off (default 1 Feb 2027) and change it in `private.achievement_settings` if needed.
-- **Vercel environment (optional, new):** `PUBLIC_ORGANISATION_URL` (footer contact fallback) and `PUBLIC_AUTH_EMAIL_FROM` (sender shown on sign-in, only if custom SMTP is set up).
+- **Vercel environment (optional):** `PUBLIC_AUTH_EMAIL_FROM` (sender shown on sign-in, only if custom SMTP is set up).
+- **Sign-in email sender name:** Supabase → Authentication → SMTP settings → Sender name still says "Events at UWL"; change it to HackUWL.
 - **Vercel environment:** add `PUBLIC_EMAIL_DAILY_LIMIT`, set to the same number as `EMAIL_DAILY_RECIPIENT_LIMIT` in `workers/email/wrangler.toml`.
-- **Optional secret:** set `partner_enquiry_email` in `private.app_secrets` (see `supabase/README.md`).
 - **Email worker:** redeploy it, because it has new templates for results, answered questions and partner enquiries.
 - **After a deploy:** paste an event link into WhatsApp or LinkedIn to check the preview.
 - **Vercel environment:** `PUBLIC_SUPABASE_URL` must be set when the site builds. The CSP reads it, and without it the CSP falls back to allowing any `https:` and `wss:` address. The post-build script `app/scripts/copy-404.mjs` makes og:image absolute using `PUBLIC_SITE_URL` or Vercel's `VERCEL_PROJECT_PRODUCTION_URL`.
@@ -289,9 +317,8 @@ The end-to-end harness is **not in the repo**. It lives in a temporary scratchpa
 ### What's in it
 
 - **Server setup:**
-  - Playwright runs on Chrome against two Vite dev servers (`--bypass-lock`, because Vite 8 allows one per project by default):
-    - project `multi`: port 5199 with `PUBLIC_MULTI_EVENT=true`, running specs `01`–`11`, `98` and `99`;
-    - project `single`: port 5198 with the flag off, running `12-hackuwl`.
+  - Playwright runs on Chrome against one Vite dev server on port 5198 (`--bypass-lock`, because Vite 8 allows one per project by default), project `single`, running every spec.
+  - `fake.signInAs(email, name, opts)` gives new people a finished profile ("What you do", and a title and organisation for judges) so "Finish your profile" and "Before you judge" don't stand in front of every test. Pass `{ finish: false }` (also to `loginAs`) to get an unfinished one, and `{ meta, app }` to fake a GitHub sign-in.
   - Probes (`probe.config.mjs`, `probe/*.spec.mjs`) use 5198.
   - `fake-supabase.mjs` runs PGlite and loads every `supabase/NN_*.sql` file.
 - **Fixtures:**
@@ -300,7 +327,7 @@ The end-to-end harness is **not in the repo**. It lives in a temporary scratchpa
   - Run RPCs as a user with `fake.db.transaction` plus `set_config('request.jwt.claims', …)` and `set local role authenticated`.
 - **Specs:**
   - `01` to `11`: feature specs (`11` is achievement badges).
-  - `12-hackuwl.spec.mjs`: the landing page, countdown phases (`page.clock`), reduced motion, the ticket flow, redirects, Studio, the `?code=` fallback (`fake.issueAuthCode` plus a PKCE grant in the fake) and the callback error page.
+  - `12-hackuwl.spec.mjs`: the landing page, countdown phases (`page.clock`), reduced motion, the ticket flow, removed pages, Studio, the `?code=` fallback (`fake.issueAuthCode` plus a PKCE grant in the fake), the callback error page, "Finish your profile", the GitHub prefill, judge profiles and "Meet the judges", and member cards for judges and teammates.
   - `98-showcase-shots.spec.mjs`: seeds realistic demo events and writes screenshots to `shots-new/`.
   - `99-responsive-audit.spec.mjs`: checks overflow plus axe at 320, 375, 768, 1024 and 1440 px, and writes `audit/report.json` and screenshots.
 - **Scripts:**
@@ -322,7 +349,7 @@ The end-to-end harness is **not in the repo**. It lives in a temporary scratchpa
 ### Watch out for
 
 - Each Playwright run starts with a **fresh** fake database. A spec can't rely on data from another run, only from earlier specs in the same run.
-- Vite allows one dev server per project unless you pass `--bypass-lock` (the harness does). Stop leftover servers on 5198 and 5199 before a full run.
+- Vite allows one dev server per project unless you pass `--bypass-lock` (the harness does). Stop leftover servers on 5198 before a full run.
 - Don't run `npm run build` while the tests are running. It rewrites `.svelte-kit/` under the dev server and breaks the run (this was mistaken for a CSP bug once).
 
 ### If the harness is gone

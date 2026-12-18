@@ -12,7 +12,8 @@
 	import { platformName } from '$lib/siteConfig';
 	import { outcomeLabel, safeUrl } from '$lib/competition';
 	import { dayCount } from '$lib/ticketDesign';
-	import type { Announcement, CheckpointStep, Criterion, EventPartner, EventTeam, MyTeamResult, Registration, TeamState, TeamSubmission, Ticket, Track, UwlEvent } from '$lib/types';
+	import JudgeCards from '$lib/components/JudgeCards.svelte';
+	import type { PublicJudge, Announcement, CheckpointStep, Criterion, EventPartner, EventTeam, MyTeamResult, Registration, TeamState, TeamSubmission, Ticket, Track, UwlEvent } from '$lib/types';
 	import TypeTag from '$lib/components/TypeTag.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Modal from '$lib/components/Modal.svelte';
@@ -40,6 +41,7 @@
 	let teamState = $state<TeamState | null>(null);
 	let tracks = $state<Track[]>([]);
 	let partners = $state<EventPartner[]>([]);
+	let judges = $state<PublicJudge[]>([]);
 	let result = $state<MyTeamResult | null>(null);
 	let ticketOpen = $state(false);
 	let role = $state<'attendee' | 'organiser' | 'judge' | 'crew'>('attendee');
@@ -95,6 +97,7 @@
 			teamState = st;
 			tracks = isHackathon(ev) ? configTracks(trs, ev.id) : trs;
 			partners = ps;
+			api.publicEventJudges(ev.id).then((j) => (judges = j)).catch(() => {});
 			result = res;
 		} catch (x) {
 			error = errText(x);
@@ -179,12 +182,14 @@
 	const mainWeight = $derived(mainCrit.reduce((s, c) => s + Number(c.weight), 0));
 	const isCaptain = $derived(!!team && team.captain_id === auth.user?.id);
 
+	const judgesTitle = $derived(judges.some((j) => j.role === 'lecturer') ? 'Judges and mentors' : 'Meet the judges');
 	const sections = $derived([
 		result ? { id: 'result', label: 'Your result' } : null,
 		anns.length ? { id: 'updates', label: 'Updates' } : null,
 		schedule.length ? { id: 'schedule', label: 'Schedule' } : null,
 		sessions.upcoming.length || sessions.finished.length ? { id: 'sessions', label: 'Sessions' } : null,
 		tracks.length ? { id: 'tracks', label: 'Tracks and prizes' } : null,
+		judges.length ? { id: 'judges', label: judgesTitle } : null,
 		hasInfo ? { id: 'information', label: 'Information' } : null,
 		role === 'attendee' && e?.max_team_size ? { id: 'team', label: 'Your project and team' } : null,
 		e && isLive(e) ? { id: 'live', label: 'Live Q&A and polls' } : null,
@@ -350,6 +355,13 @@
 							<p class="small muted">{isCaptain ? 'As team leader, choose your team’s main track and any partner challenges.' : 'Your team leader chooses which tracks your team enters.'}</p>
 						{/if}
 						<TrackList {tracks} {partners} teamId={teamState?.team_id ?? ''} chosen={teamState?.tracks ?? []} canChoose={isCaptain && tracksChoosable(tracks)} locked={tracksLocked} onchange={refreshTeam} />
+					</section>
+				{/if}
+
+				{#if judges.length}
+					<section class="sec" id="judges" aria-labelledby="judges-h">
+						<h2 class="h3" id="judges-h">{judgesTitle}</h2>
+						<JudgeCards {judges} label={judgesTitle} />
 					</section>
 				{/if}
 

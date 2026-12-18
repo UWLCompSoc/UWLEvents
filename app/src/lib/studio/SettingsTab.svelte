@@ -40,7 +40,7 @@
 			if (e.logo_path) await api.removeMedia(e.logo_path);
 			await api.deleteEvent(e.id);
 			toast('Event deleted');
-			goto('/studio/events');
+			goto('/studio');
 		} catch (x) {
 			toast(errText(x), true);
 			busy = false;

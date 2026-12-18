@@ -1,7 +1,9 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount, type Snippet } from 'svelte';
-	import { initAuth } from '$lib/auth.svelte';
+	import { initAuth, profileIncomplete } from '$lib/auth.svelte';
+	import { page } from '$app/state';
+	import FinishProfile from '$lib/components/FinishProfile.svelte';
 	import { goto } from '$app/navigation';
 	import { initTheme } from '$lib/theme.svelte';
 	import { configured, supabase } from '$lib/supabase';
@@ -11,6 +13,11 @@
 	import { HACKATHON } from '$lib/hackathon';
 
 	let { children }: { children: Snippet } = $props();
+
+	// "Finish your profile" comes before anything else, except pages someone may need first: the sign-in
+	// callback, the privacy notice and code of conduct, and the live screen on a projector.
+	const exempt = (path: string) => /^\/(auth\/callback|privacy|code-of-conduct|live\/)/.test(path);
+	const finishing = $derived(profileIncomplete() && !exempt(page.url.pathname));
 
 	// Offline support is a bonus: any failure (private mode, blocked by the host,
 	// an old browser) is ignored and never shows an error. Skipped in development
@@ -68,7 +75,7 @@
 
 <a class="skip" href="#main">Skip to content</a>
 {#if configured}
-	{@render children()}
+	{#if finishing}<FinishProfile />{:else}{@render children()}{/if}
 	<BadgeUnlock />
 {:else}
 	<Setup />

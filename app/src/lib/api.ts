@@ -1,15 +1,13 @@
 import { badgeWorkerBase, supabase } from './supabase';
 import type {
-	Achievement, AchievementAward, AwardCandidate,
-	Announcement, Checkpoint, Criterion, EventRegistrationRow, Host, ManagedEvent, Registration,
-	RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview, LeaderboardRow, LiveLeaderboardRow, JudgeProgress, StudioPerson,
-	TeamSubmission, ManagedSubmission, PublicSubmission, JudgeEvent, JudgeAssignment,
-	JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion,
-	StudioLiveQuestion, LivePoll, PublicLiveAnnouncement, NetworkingPerson, CareerBooth, CareerMeeting, ManagedCareerMeeting, PassportEvent,
-	EventFeedback, ManagedFeedback, EventRecap, SeasonLeader, PublicPassport, OpenBadgeRow, ManagedOpenBadge, OpenBadgeCredential, EventEmailUsage,
-	Track, TeamState, CheckpointSubmissionRow, TeamResultRow, MyTeamResult, PublicResult, Outcome, EventQuestion, InboxQuestion,
-	Partner, EventPartner, PartnerTier, PastPartner, PartnerEnquiry, PlatformStats, JudgingMethod, JudgePair, JudgeComparison, EmailQuota,
-	Quest, QuestClaim, QuestLeader, MyMentorRequest, MentorRequest, MyProposal, ReviewProposal, EventType
+	Achievement, AchievementAward, AwardCandidate, PublicJudge, Announcement, Checkpoint, Criterion, EventRegistrationRow, Host,
+	ManagedEvent, Registration, RegStatus, TeamRow, Ticket, UwlEvent, MemberRole, Audience, EventTeam, TeamMatchPreview,
+	LeaderboardRow, LiveLeaderboardRow, JudgeProgress, StudioPerson, TeamSubmission, ManagedSubmission, PublicSubmission,
+	JudgeEvent, JudgeAssignment, JudgeSubmission, JudgingResult, JudgeFeedback, PeopleChoiceTally, LiveQuestion, StudioLiveQuestion,
+	LivePoll, PublicLiveAnnouncement, NetworkingPerson, PassportEvent, EventFeedback, ManagedFeedback, EventRecap, OpenBadgeRow,
+	ManagedOpenBadge, OpenBadgeCredential, EventEmailUsage, Track, TeamState, CheckpointSubmissionRow, TeamResultRow, MyTeamResult,
+	PublicResult, Outcome, EventQuestion, InboxQuestion, Partner, EventPartner, PartnerTier, JudgingMethod, JudgePair,
+	JudgeComparison, EmailQuota, Quest, QuestClaim, QuestLeader, MyMentorRequest, MentorRequest
 } from './types';
 
 const EVENT_COLS = '*, host:hosts!events_host_id_fkey(name), cohost:hosts!events_cohost_id_fkey(name)';
@@ -36,19 +34,7 @@ export function hosts(): Promise<Host[]> {
 }
 
 // ---------- public events ----------
-export async function publishedEvents(opts: { from?: string; to?: string; past?: boolean } = {}): Promise<UwlEvent[]> {
-	let q = supabase.from('events').select(EVENT_COLS).eq('status', 'published');
-	const now = new Date().toISOString();
-	if (opts.past) q = q.lt('ends_at', now).order('starts_at', { ascending: false }).limit(60);
-	else q = q.gte('ends_at', opts.from ?? now).order('starts_at', { ascending: true }).limit(200);
-	return must(await q) as UwlEvent[];
-}
 
-/** The next public event that hasn't ended (as TermLine's "Next up"), for the footer card. */
-export async function nextPublicEvent(): Promise<UwlEvent | null> {
-	const rows = must(await supabase.from('events').select(EVENT_COLS).eq('status', 'published').gte('ends_at', new Date().toISOString()).order('starts_at', { ascending: true }).limit(1)) as UwlEvent[];
-	return rows[0] ?? null;
-}
 export async function eventBySlug(slug: string): Promise<UwlEvent | null> {
 	return (must(await supabase.from('events').select(EVENT_COLS).eq('slug', slug).maybeSingle()) as UwlEvent) ?? null;
 }
@@ -103,36 +89,9 @@ export async function resetCalendarFeedToken(): Promise<string> {
 	return must(await supabase.rpc('reset_calendar_feed_token', {})) as string;
 }
 
-// ---------- networking, careers and attendance passport ----------
+// ---------- networking and attendance ----------
 export async function eventNetworkingDirectory(eventId: string): Promise<NetworkingPerson[]> {
 	return must(await supabase.rpc('event_networking_directory', { p_event: eventId })) as NetworkingPerson[];
-}
-export async function careerBoothsPublic(eventId: string): Promise<CareerBooth[]> {
-	return must(await supabase.rpc('career_booths_public', { p_event: eventId })) as CareerBooth[];
-}
-export async function myCareerMeetings(eventId: string): Promise<CareerMeeting[]> {
-	return must(await supabase.rpc('my_career_meetings', { p_event: eventId })) as CareerMeeting[];
-}
-export async function bookCareerMeeting(boothId: string, slot: string, note: string): Promise<string> {
-	return must(await supabase.rpc('book_career_meeting', { p_booth: boothId, p_slot: slot, p_note: note })) as string;
-}
-export async function cancelCareerMeeting(meetingId: string) {
-	must(await supabase.rpc('cancel_career_meeting', { p_meeting: meetingId }));
-}
-export async function careerBoothsManage(eventId: string): Promise<CareerBooth[]> {
-	return must(await supabase.rpc('career_booths_manage', { p_event: eventId })) as CareerBooth[];
-}
-export async function saveCareerBooth(eventId: string, id: string | null, company: string, contact: string, description: string, slots: string[], capacity: number): Promise<string> {
-	return must(await supabase.rpc('save_career_booth', { p_event: eventId, p_id: id, p_company: company, p_contact: contact, p_description: description, p_slots: slots, p_capacity: capacity })) as string;
-}
-export async function deleteCareerBooth(id: string) {
-	must(await supabase.rpc('delete_career_booth', { p_booth: id }));
-}
-export async function careerMeetingsManage(eventId: string): Promise<ManagedCareerMeeting[]> {
-	return must(await supabase.rpc('career_meetings_manage', { p_event: eventId })) as ManagedCareerMeeting[];
-}
-export async function setCareerMeetingStatus(id: string, status: 'accepted' | 'declined') {
-	must(await supabase.rpc('set_career_meeting_status', { p_meeting: id, p_status: status }));
 }
 export async function mySkillsPassport(): Promise<PassportEvent[]> {
 	return must(await supabase.rpc('my_skills_passport', {})) as PassportEvent[];
@@ -168,22 +127,6 @@ export async function eventLiveLeaderboard(eventId: string): Promise<LiveLeaderb
 	return must(await supabase.rpc('event_live_leaderboard', { p_event: eventId })) as LiveLeaderboardRow[];
 }
 
-export async function seasonLeaderboard(start: string, end: string): Promise<SeasonLeader[]> {
-	return must(await supabase.rpc('season_leaderboard', { p_start: start, p_end: end })) as SeasonLeader[];
-}
-export async function setLeaderboardOptIn(enabled: boolean) {
-	must(await supabase.rpc('set_leaderboard_opt_in', { p_enabled: enabled }));
-}
-export async function setPublicPassport(enabled: boolean): Promise<string | null> {
-	return must(await supabase.rpc('set_public_passport', { p_enabled: enabled })) as string | null;
-}
-export async function myPublicPassport(): Promise<string | null> {
-	return must(await supabase.rpc('my_public_passport', {})) as string | null;
-}
-export async function publicSkillsPassport(token: string): Promise<PublicPassport | null> {
-	const rows = must(await supabase.rpc('public_skills_passport', { p_token: token })) as PublicPassport[];
-	return rows[0] ?? null;
-}
 export async function myOpenBadges(): Promise<OpenBadgeRow[]> {
 	return must(await supabase.rpc('my_open_badges', {})) as OpenBadgeRow[];
 }
@@ -252,15 +195,6 @@ export async function deleteAnnouncement(id: string) {
 	must(await supabase.from('announcements').delete().eq('id', id));
 }
 
-// ---------- follows ----------
-export async function myFollows(): Promise<string[]> {
-	return (must(await supabase.from('follows').select('host_id')) as { host_id: string }[]).map((r) => r.host_id);
-}
-export async function setFollow(userId: string, hostId: string, on: boolean) {
-	if (on) must(await supabase.from('follows').upsert({ user_id: userId, host_id: hostId }));
-	else must(await supabase.from('follows').delete().eq('user_id', userId).eq('host_id', hostId));
-}
-
 // ---------- studio ----------
 export async function managedEvents(): Promise<ManagedEvent[]> {
 	return must(await supabase.rpc('managed_events')) as ManagedEvent[];
@@ -283,9 +217,6 @@ export async function setRegistrationStatus(regId: string, status: RegStatus) {
 
 export type EventInput = Partial<Omit<UwlEvent, 'id' | 'created_at' | 'updated_at' | 'host' | 'cohost' | 'created_by'>>;
 
-export async function createEvent(input: EventInput): Promise<UwlEvent> {
-	return must(await supabase.from('events').insert(input).select(EVENT_COLS).single()) as UwlEvent;
-}
 
 export async function updateEvent(id: string, patch: EventInput): Promise<UwlEvent> {
 	return must(await supabase.from('events').update(patch).eq('id', id).select(EVENT_COLS).single()) as UwlEvent;
@@ -295,10 +226,6 @@ export async function deleteEvent(id: string) {
 	must(await supabase.from('events').delete().eq('id', id));
 }
 
-export async function pendingReview(): Promise<UwlEvent[]> {
-	return must(await supabase.from('events').select(EVENT_COLS).eq('status', 'pending_review')
-		.order('updated_at', { ascending: true })) as UwlEvent[];
-}
 
 /** Upload a banner or logo and return its storage path. */
 export async function uploadMedia(eventId: string, kind: 'banner' | 'logo', blob: Blob, ext: string): Promise<string> {
@@ -455,6 +382,14 @@ export async function inviteEventMember(eventId: string, email: string, role: 'j
 }
 export async function eventStudioPeople(eventId: string): Promise<StudioPerson[]> {
 	return must(await supabase.rpc('event_studio_people', { p_event: eventId })) as StudioPerson[];
+}
+/** Organisers: show or hide a judge on the public "Meet the judges" list. */
+export async function setMemberOnSite(eventId: string, memberId: string, shown: boolean) {
+	must(await supabase.rpc('set_member_on_site', { p_event: eventId, p_member: memberId, p_shown: shown }));
+}
+/** Judges who chose to be shown on the site, for the public "Meet the judges" list. No emails. */
+export async function publicEventJudges(eventId: string): Promise<PublicJudge[]> {
+	return must(await supabase.rpc('public_event_judges', { p_event: eventId })) as PublicJudge[];
 }
 export async function removeEventMember(eventId: string, kind: StudioPerson['kind'], id: string) {
 	must(await supabase.rpc('remove_event_member', { p_event: eventId, p_kind: kind, p_id: id }));
@@ -625,23 +560,6 @@ export async function setEventPartner(eventId: string, partnerId: string, tier: 
 export async function removeEventPartner(eventId: string, partnerId: string) {
 	must(await supabase.from('event_partners').delete().eq('event_id', eventId).eq('partner_id', partnerId));
 }
-export async function publicPastPartners(): Promise<PastPartner[]> {
-	return must(await supabase.rpc('public_past_partners')) as PastPartner[];
-}
-export async function publicPlatformStats(): Promise<PlatformStats> {
-	return must(await supabase.rpc('public_platform_stats')) as PlatformStats;
-}
-export async function submitPartnerEnquiry(e: { name: string; email: string; organisation: string; interest: string; message: string }) {
-	must(await supabase.rpc('submit_partner_enquiry', {
-		p_name: e.name, p_email: e.email, p_organisation: e.organisation, p_interest: e.interest, p_message: e.message
-	}));
-}
-export async function partnerEnquiries(): Promise<PartnerEnquiry[]> {
-	return must(await supabase.rpc('partner_enquiry_list')) as PartnerEnquiry[];
-}
-export async function markPartnerEnquiry(id: string, handled: boolean) {
-	must(await supabase.rpc('mark_partner_enquiry', { p_id: id, p_handled: handled }));
-}
 
 // ---------- quests and mentors ----------
 export async function questsForMe(eventId: string): Promise<Quest[]> {
@@ -679,20 +597,6 @@ export async function mentorRequests(eventId: string): Promise<MentorRequest[]> 
 }
 export async function updateMentorRequest(id: string, status: 'open' | 'claimed' | 'resolved', mentor: string) {
 	must(await supabase.rpc('update_mentor_request', { p_id: id, p_status: status, p_mentor: mentor }));
-}
-
-// ---------- event proposals ----------
-export async function submitProposal(p: { title: string; type: EventType; summary: string; host_id: string | null; preferred_when: string; will_help: boolean }): Promise<string> {
-	return must(await supabase.rpc('submit_event_proposal', { p_title: p.title, p_type: p.type, p_summary: p.summary, p_host: p.host_id, p_when: p.preferred_when, p_will_help: p.will_help })) as string;
-}
-export async function myProposals(): Promise<MyProposal[]> {
-	return must(await supabase.rpc('my_event_proposals')) as MyProposal[];
-}
-export async function proposalsToReview(): Promise<ReviewProposal[]> {
-	return must(await supabase.rpc('review_event_proposals')) as ReviewProposal[];
-}
-export async function decideProposal(id: string, status: 'new' | 'accepted' | 'declined', note: string, eventId: string | null = null) {
-	must(await supabase.rpc('decide_event_proposal', { p_id: id, p_status: status, p_note: note, p_event: eventId }));
 }
 
 // ---------- achievement badges ----------

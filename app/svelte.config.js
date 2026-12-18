@@ -16,7 +16,10 @@ const images = [supabase, originOf(env.PUBLIC_BRAND_LOGO_URL)].filter(Boolean);
 if (!supabase && process.env.NODE_ENV !== 'development') console.warn('[csp] PUBLIC_SUPABASE_URL is not set: connect-src falls back to https: and wss:');
 // The project form checks a repository is public with GitHub's and GitLab's free, keyless APIs.
 const repoChecks = ['https://api.github.com', 'https://gitlab.com'];
-const connect = supabase ? [supabase, sockets, ...workers, ...repoChecks] : ['https:', 'wss:'];
+// "Finish your profile" offers a GitHub sign-in's own photo: shown, then copied into our storage.
+const githubAvatars = 'https://avatars.githubusercontent.com';
+images.push(githubAvatars);
+const connect = supabase ? [supabase, sockets, ...workers, ...repoChecks, githubAvatars] : ['https:', 'wss:'];
 
 /** @type {import('@sveltejs/kit').Config} */
 export default {

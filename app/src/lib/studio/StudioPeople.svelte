@@ -35,6 +35,23 @@
 		finally { busy = false; }
 	}
 
+	// The public "Meet the judges" list (45): judges choose to be shown; organisers can hide anyone.
+	function siteStatus(p: StudioPerson): string {
+		if (p.kind !== 'member' || p.hidden_from_site === undefined) return '';
+		if (p.hidden_from_site) return 'Hidden from the site';
+		if (p.role !== 'judge') return '';
+		if (!p.opted_in) return 'Chose not to be shown';
+		if (!p.profile_done) return 'Not shown until they add a title and organisation';
+		return 'Shown on the site';
+	}
+	async function toggleSite(p: StudioPerson) {
+		try {
+			await api.setMemberOnSite(eventId, p.id, p.hidden_from_site);
+			people = people.map((x) => (x.id === p.id ? { ...x, hidden_from_site: !p.hidden_from_site } : x));
+			toast(p.hidden_from_site ? 'They can be shown on the site again' : 'Hidden from the site');
+		} catch (x) { toast(errText(x), true); }
+	}
+
 	async function remove(p: StudioPerson) {
 		const who = p.full_name || p.email;
 		if (!confirm(p.kind === 'invite' ? `Cancel the invitation to ${who}?` : `Remove ${who}’s ${p.role} access? It ends straight away.`)) return;
@@ -49,7 +66,7 @@
 <section class="card stack" aria-labelledby="sp-h">
 	<div>
 		<h2 class="h3" id="sp-h">Judges and lecturers</h2>
-		<p class="small muted">For {eventTitle}. Judges see only Studio → Judging, and only the teams you assign them (all teams until you do). Lecturers get a read-only view: teams, submissions, judging progress and results, never attendee lists or emails.</p>
+		<p class="small muted">For {eventTitle}. Judges see only Studio → Judging, and only the teams you assign them (all teams until you do). Lecturers get a read-only view: teams, submissions, judging progress and results, never attendee lists or emails. Judges who agree appear under “Meet the judges” on the home page; use “Hide from site” to take anyone off.</p>
 	</div>
 	<form class="inv" onsubmit={invite}>
 		<div class="field grow"><label for="sp-email">Email</label><input id="sp-email" type="email" required bind:value={email} placeholder="name@uwl.ac.uk" autocomplete="off" /></div>
@@ -70,7 +87,11 @@
 			{#each people as p (p.kind + p.id)}
 				<li>
 					<div class="grow"><b>{p.full_name || p.email}</b> <span class="tag {p.role === 'judge' ? '' : 'grey'}">{p.role === 'judge' ? 'Judge' : 'Lecturer'}</span>
-						<span class="note">{p.kind === 'invite' ? `Invited ${ago(p.created_at)}, not accepted yet` : p.full_name ? p.email : ''}</span></div>
+						<span class="note">{p.kind === 'invite' ? `Invited ${ago(p.created_at)}, not accepted yet` : p.full_name ? p.email : ''}</span>
+						{#if siteStatus(p)}<span class="note site">{siteStatus(p)}</span>{/if}</div>
+					{#if p.kind === 'member' && p.hidden_from_site !== undefined && (p.role === 'judge' || p.hidden_from_site)}
+						<button class="linkbtn quiet" type="button" data-write onclick={() => toggleSite(p)}>{p.hidden_from_site ? 'Show on site' : 'Hide from site'}<span class="sr"> {p.full_name || p.email}</span></button>
+					{/if}
 					<button class="linkbtn quiet danger" type="button" onclick={() => remove(p)}>{p.kind === 'invite' ? 'Cancel' : 'Remove'}<span class="sr"> {p.full_name || p.email}</span></button>
 				</li>
 			{/each}
@@ -85,7 +106,7 @@
 	.roles legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
 	.roles label { display: flex; gap: 6px; align-items: center; font-weight: 500; }
 	.people { list-style: none; margin: 0; padding: 0; }
-	.people li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+	.people li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 	.people .grow { flex: 1; min-width: 0; }
 	.people .note { display: block; overflow-wrap: anywhere; }
 </style>

@@ -3,17 +3,25 @@
 	import { auth } from '$lib/auth.svelte';
 	import { HACKATHON } from '$lib/hackathon';
 	import { dayLabel, hackPhase, organiserMailto } from '$lib/hackathonTime';
-	import type { Registration, UwlEvent } from '$lib/types';
+	import type { PublicJudge, Registration, UwlEvent } from '$lib/types';
 	import SkylineArt from '$lib/components/SkylineArt.svelte';
 	import Countdown from '$lib/components/Countdown.svelte';
+	import JudgeCards from '$lib/components/JudgeCards.svelte';
 
 	const H = HACKATHON;
 	let ev = $state<UwlEvent | null>(null);
 	let reg = $state<Registration | null>(null);
 
+	let judges = $state<PublicJudge[]>([]);
 	$effect(() => {
 		api.eventBySlug(H.slug).then((e) => (ev = e)).catch(() => {});
 	});
+	// Judges who chose to be shown (45). Lecturers who judge make it "Judges and mentors".
+	$effect(() => {
+		const id = ev?.id;
+		if (id) api.publicEventJudges(id).then((j) => (judges = j)).catch(() => {});
+	});
+	const judgesTitle = $derived(judges.some((j) => j.role === 'lecturer') ? 'Judges and mentors' : 'Meet the judges');
 	$effect(() => {
 		const uid = auth.user?.id;
 		const id = ev?.id;
@@ -105,6 +113,13 @@
 			{/each}
 		</ul>
 	</section>
+
+	{#if judges.length}
+		<section id="judges" class="sect" aria-labelledby="judges-h">
+			<div class="sec-h"><div><h2 id="judges-h">{judgesTitle}</h2><p>The people scoring the projects, from industry and the university.</p></div></div>
+			<JudgeCards {judges} label={judgesTitle} />
+		</section>
+	{/if}
 
 	<section id="partners" class="sect" aria-labelledby="partners-h">
 		<div class="sec-h"><div><h2 id="partners-h">Partners</h2><p>Thank you to the organisations helping make {H.name} happen.</p></div></div>

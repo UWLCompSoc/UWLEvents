@@ -1,7 +1,7 @@
 // /sitemap.xml: the public pages plus every published event and recap.
 import { config, escapeXml, origin, supabaseGet } from './_lib.js';
 
-const STATIC = ['/', '/explore', '/leaderboard', '/partners', '/privacy', '/code-of-conduct'];
+const STATIC = ['/', '/leaderboard', '/privacy', '/code-of-conduct'];
 
 export function build(site, events) {
 	const now = new Date();

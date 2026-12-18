@@ -28,6 +28,46 @@ export interface Profile {
 	passport_public_opt_in: boolean;
 	calendar_feed_token: string | null;
 	avatar_path?: string | null;
+	/** "What you do", e.g. "Year 2 Computer Science, UWL" (45). Required by the profile step. */
+	headline: string;
+	linkedin_url: string;
+	github_url: string;
+	website_url: string;
+	/** X or Instagram. */
+	social_url: string;
+	/** Judge profile (45): shown on the site when show_as_judge is on. */
+	job_title: string;
+	organisation: string;
+	bio: string;
+	show_as_judge: boolean;
+}
+
+/** The links a person can add to their profile. */
+export interface ProfileLinks {
+	linkedin_url: string;
+	github_url: string;
+	website_url: string;
+	/** X or Instagram. */
+	social_url: string;
+}
+
+/** A team member as teammates and judges see them (45). Never an email address. */
+export interface MemberCard extends ProfileLinks {
+	user_id: string;
+	full_name: string;
+	headline: string;
+	avatar_path: string | null;
+}
+
+/** A judge on the public "Meet the judges" list (45). */
+export interface PublicJudge extends ProfileLinks {
+	full_name: string;
+	job_title: string;
+	organisation: string;
+	bio: string;
+	avatar_path: string | null;
+	/** 'lecturer' for a lecturer who also judges. */
+	role: 'judge' | 'lecturer';
 }
 
 export interface AgendaItem {
@@ -220,7 +260,7 @@ export interface Track {
 }
 export interface TeamState {
 	team_id: string;
-	members: { user_id: string; full_name: string; confirmed: boolean }[];
+	members: (MemberCard & { confirmed: boolean })[];
 	tracks: string[];
 	channel_url: string | null;
 	submissions: { checkpoint_id: string; data: Record<string, string | boolean>; submitted_at: string; late: boolean }[];
@@ -383,7 +423,7 @@ export interface ManagedSubmission extends Omit<TeamSubmission, 'id' | 'event_id
 	event_id: string;
 	team_name: string;
 	logo_path?: string | null;
-	members?: string[];
+	members?: MemberCard[];
 }
 export interface PublicSubmission {
 	submission_id: string;
@@ -416,7 +456,7 @@ export interface JudgeSubmission {
 	team_id: string;
 	team_name: string;
 	logo_path: string | null;
-	members: string[];
+	members: MemberCard[];
 	/** The team's main track. */
 	track_id: string | null;
 	title: string;
@@ -578,4 +618,10 @@ export interface StudioPerson {
 	full_name: string;
 	email: string;
 	created_at: string;
+	/** An organiser hid them from the public judges list. */
+	hidden_from_site: boolean;
+	/** They ticked "Show me as a judge". */
+	opted_in: boolean;
+	/** Name, title and organisation are filled in. */
+	profile_done: boolean;
 }

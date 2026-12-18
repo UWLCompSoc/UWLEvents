@@ -12,7 +12,6 @@ export function GET(request) {
 		'Disallow: /auth/',
 		'Disallow: /signin',
 		'Disallow: /live/',
-		'Disallow: /passport/',
 		'Disallow: /events/*/home',
 		'',
 		`Sitemap: ${site}/sitemap.xml`,

@@ -19,7 +19,6 @@
 	import SubmissionsTab from '$lib/studio/SubmissionsTab.svelte';
 	import JudgingManagementTab from '$lib/studio/JudgingManagementTab.svelte';
 	import LiveManagementTab from '$lib/studio/LiveManagementTab.svelte';
-	import CareersTab from '$lib/studio/CareersTab.svelte';
 	import RecapTab from '$lib/studio/RecapTab.svelte';
 	import OpenBadgesTab from '$lib/studio/OpenBadgesTab.svelte';
 	import ResultsTab from '$lib/studio/ResultsTab.svelte';
@@ -32,7 +31,7 @@
 	import { configAgenda, isHackathon } from '$lib/hackathonEvent';
 	import { HACKATHON } from '$lib/hackathon';
 
-	type Tab = 'overview' | 'details' | 'images' | 'partners' | 'registrations' | 'checkin' | 'announcements' | 'questions' | 'live' | 'teams' | 'quests' | 'submissions' | 'judging' | 'results' | 'competition' | 'careers' | 'recap' | 'badges' | 'settings';
+	type Tab = 'overview' | 'details' | 'images' | 'partners' | 'registrations' | 'checkin' | 'announcements' | 'questions' | 'live' | 'teams' | 'quests' | 'submissions' | 'judging' | 'results' | 'competition' | 'recap' | 'badges' | 'settings';
 
 	let e = $state<UwlEvent | null>(null);
 	let stats = $state<ManagedEvent | null>(null);
@@ -100,7 +99,6 @@
 		if (isCompetition(e.type)) t.push({ k: 'submissions', label: 'Submissions' });
 		if (isCompetition(e.type)) t.push({ k: 'judging', label: 'Judging' });
 		if (isCompetition(e.type)) t.push({ k: 'results', label: e.results_published_at ? 'Results' : 'Results (draft)' });
-		if (e.type === 'careers') t.push({ k: 'careers', label: 'Employers' });
 		t.push({ k: 'recap', label: 'Recap & feedback' });
 		t.push({ k: 'badges', label: 'Credentials' });
 		t.push({ k: 'settings', label: 'Settings' });
@@ -226,7 +224,7 @@
 		{:else if tab === 'details'}
 			<div class="stack" style="max-width:820px">
 				{#key formKey}
-					<EventForm initial={e} mode="edit" onsave={saveDetails} />
+					<EventForm initial={e} onsave={saveDetails} />
 				{/key}
 			</div>
 		{:else if tab === 'images'}
@@ -258,8 +256,6 @@
 			<PartnersTab {e} />
 		{:else if tab === 'competition'}
 			<CompetitionTab {e} onchange={updated} />
-		{:else if tab === 'careers'}
-			<CareersTab {e} />
 		{:else if tab === 'recap'}
 			<RecapTab {e} />
 		{:else if tab === 'badges'}

@@ -7,6 +7,9 @@
 	import type { EventTeam, UwlEvent } from '$lib/types';
 	import TeamProjectSubmission from '$lib/components/TeamProjectSubmission.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
+	import MemberCards from '$lib/components/MemberCards.svelte';
+	import { asMemberCards } from '$lib/profileLinks';
+	import type { MemberCard } from '$lib/types';
 	import { PHOTO_TYPES, clearTeamLogo, photoProblem, photoUrl, setTeamLogo } from '$lib/photos';
 
 	let { e, onchange }: { e: UwlEvent; onchange?: () => void } = $props();
@@ -21,6 +24,8 @@
 	let code = $state('');
 	let nextCaptain = $state('');
 	let matchOptIn = $state(false);
+	// Your teammates' cards: name, "what you do", photo and links (45). Empty until loaded.
+	let cards = $state<MemberCard[]>([]);
 
 	const mine = $derived(teams.find((t) => t.members.some((m) => m.user_id === auth.user?.id)) ?? null);
 	const myRequest = $derived(teams.find((t) => t.my_request_status === 'pending') ?? null);
@@ -36,7 +41,10 @@
 			idea = own.idea;
 			skills = own.looking_for.join(', ');
 			nextCaptain = own.members.find((m) => m.user_id !== auth.user?.id)?.user_id ?? '';
-		}
+			// Before migration 45 these have no photo or "what you do", so the older list below is used instead.
+			const raw = (await api.myTeamState(e.id).catch(() => null))?.members;
+			cards = raw?.length && 'headline' in raw[0] ? asMemberCards(raw) : [];
+		} else cards = [];
 	}
 
 	onMount(async () => {
@@ -134,6 +142,12 @@
 			</div>
 			{#if mine.idea}<p>{mine.idea}</p>{/if}
 			{#if mine.looking_for.length}<p class="small muted">Looking for: {mine.looking_for.join(', ')}</p>{/if}
+			{#if cards.length === mine.members.length}
+				{@const captain = mine.captain_id}
+				<MemberCards members={cards}>
+					{#snippet extra(m)}{#if m.user_id === auth.user?.id} <span class="tag grey">You</span>{/if}{#if m.user_id === captain} <span class="tag">Captain</span>{/if}{/snippet}
+				</MemberCards>
+			{:else}
 			<ul class="members" aria-label="Team members">
 				{#each mine.members as person (person.user_id)}
 					<li>
@@ -144,6 +158,7 @@
 					</li>
 				{/each}
 			</ul>
+			{/if}
 		</div>
 
 		{#if mine.captain_id === auth.user?.id}
